@@ -5066,8 +5066,17 @@
                     "type": "FIELD",
                     "name": "name",
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "simple_identifier"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "simple_identifier"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "self_expression"
+                        }
+                      ]
                     }
                   },
                   {
@@ -12549,6 +12558,10 @@
     [
       "_contextual_simple_identifier",
       "property_behavior_modifier"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_discard_operator"
     ],
     [
       "_contextual_simple_identifier",

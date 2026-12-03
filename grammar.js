@@ -228,6 +228,7 @@ module.exports = grammar({
     // These are keywords sometimes, but simple identifiers other times, and it just depends on the rest of their usage.
     [$._contextual_simple_identifier, $._modifierless_class_declaration],
     [$._contextual_simple_identifier, $.property_behavior_modifier],
+    [$._contextual_simple_identifier, $._discard_operator],
     [$._contextual_simple_identifier, $.parameter_modifier],
     [$._contextual_simple_identifier, $.type_parameter_pack],
     [$._contextual_simple_identifier, $.type_pack_expansion],
@@ -1268,7 +1269,7 @@ module.exports = grammar({
             PRECS.expr,
             seq(
               optional(field("external_name", $.simple_identifier)),
-              field("name", $.simple_identifier),
+              field("name", choice($.simple_identifier, $.self_expression)),
               ":",
               optional($.parameter_modifiers),
               field("type", $._possibly_implicitly_unwrapped_type)
