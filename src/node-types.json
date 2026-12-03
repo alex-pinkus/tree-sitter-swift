@@ -16735,6 +16735,10 @@
             "named": true
           },
           {
+            "type": "self_expression",
+            "named": true
+          },
+          {
             "type": "simple_identifier",
             "named": true
           },
