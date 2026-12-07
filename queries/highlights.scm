@@ -107,6 +107,28 @@
 (unsafe_expression
   "unsafe" @keyword)
 
+(class_declaration
+  declaration_kind: "actor" @keyword.type)
+
+(macro_declaration
+  "macro" @keyword.function)
+
+[
+  (type_parameter_pack
+    "each" @keyword)
+  (value_parameter_pack
+    "each" @keyword)
+]
+
+(discard_statement
+  "discard" @keyword)
+
+(consume_expression
+  [
+    "consume"
+    "copy"
+  ] @keyword)
+
 (shebang_line) @keyword.directive
 
 (class_body
