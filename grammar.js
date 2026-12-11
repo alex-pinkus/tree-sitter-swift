@@ -230,6 +230,8 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $.property_behavior_modifier],
     [$._contextual_simple_identifier, $._discard_operator],
     [$._contextual_simple_identifier, $.parameter_modifier],
+    // `-> sending (` can open a result type or a parenthesized parameter type.
+    [$._parameter_ownership_modifier, $._sending_result_specifier],
     [$._contextual_simple_identifier, $.type_parameter_pack],
     [$._contextual_simple_identifier, $.type_pack_expansion],
     [$._contextual_simple_identifier, $.visibility_modifier],
@@ -540,6 +542,8 @@ module.exports = grammar({
         optional($._async_keyword),
         optional(choice($.throws_clause, $.throws)),
         $._arrow_operator,
+        // A function type result may carry one `sending` specifier (`() async throws -> sending R`).
+        optional(alias($._sending_result_specifier, $.parameter_modifiers)),
         field("return_type", $._type)
       ),
     array_type: ($) =>
@@ -2388,6 +2392,7 @@ module.exports = grammar({
       choice("weak", "unowned", "unowned(safe)", "unowned(unsafe)"),
     _parameter_ownership_modifier: ($) =>
       choice("borrowing", "consuming", "sending", "isolated"),
+    _sending_result_specifier: ($) => alias("sending", $.parameter_modifier),
     use_site_target: ($) =>
       seq(
         choice(

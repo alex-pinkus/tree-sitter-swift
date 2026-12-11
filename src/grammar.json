@@ -1603,6 +1603,23 @@
           "name": "_arrow_operator"
         },
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_sending_result_specifier"
+              },
+              "named": true,
+              "value": "parameter_modifiers"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "FIELD",
           "name": "return_type",
           "content": {
@@ -11895,6 +11912,15 @@
         }
       ]
     },
+    "_sending_result_specifier": {
+      "type": "ALIAS",
+      "content": {
+        "type": "STRING",
+        "value": "sending"
+      },
+      "named": true,
+      "value": "parameter_modifier"
+    },
     "use_site_target": {
       "type": "SEQ",
       "members": [
@@ -12566,6 +12592,10 @@
     [
       "_contextual_simple_identifier",
       "parameter_modifier"
+    ],
+    [
+      "_parameter_ownership_modifier",
+      "_sending_result_specifier"
     ],
     [
       "_contextual_simple_identifier",
