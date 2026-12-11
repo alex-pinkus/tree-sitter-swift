@@ -602,3 +602,26 @@ let i: [Int].Index? = nil
               (type_identifier)))
           (type_identifier))))
     (nil_literal)))
+
+================================================================================
+Sending result on a function type
+================================================================================
+
+func f(_ body: () async throws -> sending Int) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (function_type
+        (tuple_type)
+        (throws)
+        (parameter_modifiers
+          (parameter_modifier))
+        (user_type
+          (type_identifier))))
+    (function_body)))

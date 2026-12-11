@@ -13194,9 +13194,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "parameter_modifiers",
+          "named": true
+        },
         {
           "type": "throws",
           "named": true
