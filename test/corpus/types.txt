@@ -602,3 +602,40 @@ let i: [Int].Index? = nil
               (type_identifier)))
           (type_identifier))))
     (nil_literal)))
+
+================================================================================
+Type alias with a where clause
+================================================================================
+
+public typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, Bound.Stride: SignedInteger
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (modifiers
+      (visibility_modifier))
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)))
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier))))
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier)
+            (simple_identifier))
+          (user_type
+            (type_identifier)))))))
