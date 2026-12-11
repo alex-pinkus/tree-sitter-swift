@@ -1794,7 +1794,9 @@ module.exports = grammar({
         field("name", alias($.simple_identifier, $.type_identifier)),
         optional($.type_parameters),
         $._equal_sign,
-        field("value", $._type)
+        field("value", $._type),
+        // `typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, ...`
+        optional($.type_constraints)
       ),
     function_declaration: ($) =>
       prec.right(
@@ -1920,8 +1922,11 @@ module.exports = grammar({
         $.type_parameter_pack
       ),
 
+    // No trailing comma: swiftc rejects `where A == B,`. Besides matching the compiler, this
+    // keeps a newline after the comma from ending the constraint list early (the implicit
+    // semicolon would otherwise terminate the member before the next constraint).
     type_constraints: ($) =>
-      prec.right(seq($.where_keyword, sep1Opt($.type_constraint, ","))),
+      prec.right(seq($.where_keyword, sep1($.type_constraint, ","))),
     type_constraint: ($) =>
       choice($.inheritance_constraint, $.equality_constraint),
     inheritance_constraint: ($) =>
@@ -2194,7 +2199,8 @@ module.exports = grammar({
         optional($.modifiers),
         "associatedtype",
         field("name", alias($.simple_identifier, $.type_identifier)),
-        optional(seq(":", field("must_inherit", $._type))),
+        // `associatedtype Index: Equatable, Comparable, Hashable`
+        optional(seq(":", sep1(field("must_inherit", $._type), ","))),
         optional($.type_constraints),
         optional(seq($._equal_sign, field("default_value", $._type)))
       ),

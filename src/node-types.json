@@ -29812,6 +29812,10 @@
           "named": true
         },
         {
+          "type": "type_constraints",
+          "named": true
+        },
+        {
           "type": "type_parameters",
           "named": true
         }
