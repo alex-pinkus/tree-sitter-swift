@@ -5705,11 +5705,95 @@
     "switch_pattern": {
       "type": "ALIAS",
       "content": {
-        "type": "SYMBOL",
-        "name": "_binding_pattern_with_expr"
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_binding_pattern_with_expr"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_pattern_range"
+          }
+        ]
       },
       "named": true,
       "value": "pattern"
+    },
+    "_pattern_range": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "start",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_tuple_pattern"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_range_start_case_pattern"
+              }
+            ]
+          }
+        },
+        {
+          "type": "FIELD",
+          "name": "op",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_range_operator"
+          }
+        },
+        {
+          "type": "FIELD",
+          "name": "end",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_expression"
+          }
+        }
+      ]
+    },
+    "_range_start_case_pattern": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "user_type"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_dot"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "simple_identifier"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_tuple_pattern"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
     },
     "do_statement": {
       "type": "PREC_RIGHT",
@@ -12522,6 +12606,11 @@
     ],
     [
       "_navigable_type_expression",
+      "_case_pattern"
+    ],
+    [
+      "_navigable_type_expression",
+      "_range_start_case_pattern",
       "_case_pattern"
     ],
     [
