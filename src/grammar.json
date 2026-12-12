@@ -9414,17 +9414,8 @@
           }
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "_equal_sign"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_eq_eq"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "_eq_eq"
         },
         {
           "type": "FIELD",
