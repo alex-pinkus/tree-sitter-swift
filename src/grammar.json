@@ -7138,10 +7138,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "associatedtype_declaration"
-        },
-        {
-          "type": "SYMBOL",
           "name": "macro_declaration"
         }
       ]
@@ -7192,10 +7188,6 @@
         {
           "type": "SYMBOL",
           "name": "precedence_group_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "associatedtype_declaration"
         }
       ]
     },
