@@ -2199,8 +2199,8 @@ module.exports = grammar({
         field("name", alias($.simple_identifier, $.type_identifier)),
         // `associatedtype Index: Equatable, Comparable, Hashable`
         optional(seq(":", sep1(field("must_inherit", $._type), ","))),
-        optional($.type_constraints),
-        optional(seq($._equal_sign, field("default_value", $._type)))
+        optional(seq($._equal_sign, field("default_value", $._type))),
+        optional($.type_constraints)
       ),
     ////////////////////////////////
     // Attributes - https://docs.swift.org/swift-book/ReferenceManual/Attributes.html

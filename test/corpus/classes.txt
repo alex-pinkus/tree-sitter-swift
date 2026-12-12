@@ -2161,3 +2161,66 @@ enum E { associatedtype A }
     (enum_class_body
       (ERROR
         (UNEXPECTED 'A')))))
+
+================================================================================
+Associated type default before a where clause
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable = [Int] where A.Element == Int }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (array_type
+          (user_type
+            (type_identifier)))
+        (type_constraints
+          (where_keyword)
+          (type_constraint
+            (equality_constraint
+              (identifier
+                (simple_identifier)
+                (simple_identifier))
+              (user_type
+                (type_identifier)))))))))
+
+================================================================================
+Reject an associated type default after a where clause
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable where A.Element == Int = [Int] }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (ERROR
+          (type_constraints
+            (where_keyword)
+            (type_constraint
+              (equality_constraint
+                (identifier
+                  (simple_identifier)
+                  (simple_identifier))
+                (user_type
+                  (type_identifier))))))
+        (array_type
+          (user_type
+            (type_identifier)))))))
