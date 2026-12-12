@@ -118,8 +118,21 @@
       "type": "CHOICE",
       "members": [
         {
+          "type": "SYMBOL",
+          "name": "_type_name"
+        },
+        {
           "type": "PATTERN",
-          "value": "[_\\p{XID_Start}\\p{Emoji}&&[^0-9#*]](\\p{EMod}|\\x{FE0F}\\x{20E3}?)?([_\\p{XID_Continue}\\p{Emoji}\\x{200D}](\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*"
+          "value": "as|associatedtype|break|case|catch|class|continue|default|defer|deinit|do|else|enum|extension|fallthrough|false|fileprivate|for|func|guard|if|import|in|init|inout|internal|is|let|nil|operator|precedencegroup|private|protocol|public|rethrows|return|self|static|struct|subscript|super|switch|throw|throws|true|try|typealias|var|where|while"
+        }
+      ]
+    },
+    "_type_name": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PATTERN",
+          "value": "([[_\\p{XID_Start}\\p{Emoji}&&[^0-9#*]]&&[^a-z]]|[a-z]+[[_\\p{XID_Continue}\\p{Emoji}\\x{200D}]&&[^a-z]])(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?([_\\p{XID_Continue}\\p{Emoji}\\x{200D}](\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*|(a(s(s(o(c(i(a(t(e(d(t(y(p(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^p]][a-z]*)?|[a-z&&[^y]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^d]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^s]][a-z]*)|[a-z&&[^s]][a-z]*)?|b(r(e(a(k([a-z][a-z]*)|[a-z&&[^k]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^r]][a-z]*)?|c(a(s(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|t(c(h([a-z][a-z]*)|[a-z&&[^h]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^st]][a-z]*)?|l(a(s(s([a-z][a-z]*)|[a-z&&[^s]][a-z]*)?|[a-z&&[^s]][a-z]*)?|[a-z&&[^a]][a-z]*)?|o(n(t(i(n(u(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^u]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^alo]][a-z]*)?|d(e(f(a(u(l(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^l]][a-z]*)?|[a-z&&[^u]][a-z]*)?|e(r([a-z][a-z]*)|[a-z&&[^r]][a-z]*)?|[a-z&&[^ae]][a-z]*)?|i(n(i(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^fi]][a-z]*)?|o([a-z][a-z]*)|[a-z&&[^eo]][a-z]*)?|e(l(s(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^s]][a-z]*)?|n(u(m([a-z][a-z]*)|[a-z&&[^m]][a-z]*)?|[a-z&&[^u]][a-z]*)?|x(t(e(n(s(i(o(n([a-z][a-z]*)|[a-z&&[^n]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^s]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^lnx]][a-z]*)?|f(a(l(l(t(h(r(o(u(g(h([a-z][a-z]*)|[a-z&&[^h]][a-z]*)?|[a-z&&[^g]][a-z]*)?|[a-z&&[^u]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^h]][a-z]*)?|[a-z&&[^t]][a-z]*)?|s(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^ls]][a-z]*)?|[a-z&&[^l]][a-z]*)?|i(l(e(p(r(i(v(a(t(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^v]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^p]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^l]][a-z]*)?|o(r([a-z][a-z]*)|[a-z&&[^r]][a-z]*)?|u(n(c([a-z][a-z]*)|[a-z&&[^c]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^aiou]][a-z]*)?|g(u(a(r(d([a-z][a-z]*)|[a-z&&[^d]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^u]][a-z]*)?|i(f([a-z][a-z]*)|m(p(o(r(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^p]][a-z]*)?|n(i(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|o(u(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^u]][a-z]*)?|t(e(r(n(a(l([a-z][a-z]*)|[a-z&&[^l]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^iot]][a-z]*)|s([a-z][a-z]*)|[a-z&&[^fmns]][a-z]*)?|l(e(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^e]][a-z]*)?|n(i(l([a-z][a-z]*)|[a-z&&[^l]][a-z]*)?|[a-z&&[^i]][a-z]*)?|o(p(e(r(a(t(o(r([a-z][a-z]*)|[a-z&&[^r]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^p]][a-z]*)?|p(r(e(c(e(d(e(n(c(e(g(r(o(u(p([a-z][a-z]*)|[a-z&&[^p]][a-z]*)?|[a-z&&[^u]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^g]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^n]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^d]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^c]][a-z]*)?|i(v(a(t(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^v]][a-z]*)?|o(t(o(c(o(l([a-z][a-z]*)|[a-z&&[^l]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^eio]][a-z]*)?|u(b(l(i(c([a-z][a-z]*)|[a-z&&[^c]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^l]][a-z]*)?|[a-z&&[^b]][a-z]*)?|[a-z&&[^ru]][a-z]*)?|r(e(t(h(r(o(w(s([a-z][a-z]*)|[a-z&&[^s]][a-z]*)?|[a-z&&[^w]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^r]][a-z]*)?|u(r(n([a-z][a-z]*)|[a-z&&[^n]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^hu]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^e]][a-z]*)?|s(e(l(f([a-z][a-z]*)|[a-z&&[^f]][a-z]*)?|[a-z&&[^l]][a-z]*)?|t(a(t(i(c([a-z][a-z]*)|[a-z&&[^c]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^t]][a-z]*)?|r(u(c(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^u]][a-z]*)?|[a-z&&[^ar]][a-z]*)?|u(b(s(c(r(i(p(t([a-z][a-z]*)|[a-z&&[^t]][a-z]*)?|[a-z&&[^p]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^r]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^s]][a-z]*)?|p(e(r([a-z][a-z]*)|[a-z&&[^r]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^bp]][a-z]*)?|w(i(t(c(h([a-z][a-z]*)|[a-z&&[^h]][a-z]*)?|[a-z&&[^c]][a-z]*)?|[a-z&&[^t]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^etuw]][a-z]*)?|t(h(r(o(w(s([a-z][a-z]*)|[a-z&&[^s]][a-z]*)|[a-z&&[^w]][a-z]*)?|[a-z&&[^o]][a-z]*)?|[a-z&&[^r]][a-z]*)?|r(u(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|y([a-z][a-z]*)|[a-z&&[^uy]][a-z]*)?|y(p(e(a(l(i(a(s([a-z][a-z]*)|[a-z&&[^s]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^i]][a-z]*)?|[a-z&&[^l]][a-z]*)?|[a-z&&[^a]][a-z]*)?|[a-z&&[^e]][a-z]*)?|[a-z&&[^p]][a-z]*)?|[a-z&&[^hry]][a-z]*)?|v(a(r([a-z][a-z]*)|[a-z&&[^r]][a-z]*)?|[a-z&&[^a]][a-z]*)?|w(h(e(r(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^r]][a-z]*)?|i(l(e([a-z][a-z]*)|[a-z&&[^e]][a-z]*)?|[a-z&&[^l]][a-z]*)?|[a-z&&[^ei]][a-z]*)?|[a-z&&[^h]][a-z]*)?|[a-z&&[^abcdefgilnoprstvw]][a-z]*)"
         },
         {
           "type": "PATTERN",
@@ -1362,34 +1375,30 @@
       ]
     },
     "_simple_user_type": {
-      "type": "PREC_RIGHT",
-      "value": -1,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "simple_identifier"
-            },
-            "named": true,
-            "value": "type_identifier"
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_type_name"
           },
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "type_arguments"
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
-          }
-        ]
-      }
+          "named": true,
+          "value": "type_identifier"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "type_arguments"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
     },
     "tuple_type": {
       "type": "CHOICE",
@@ -11267,7 +11276,7 @@
             "type": "ALIAS",
             "content": {
               "type": "SYMBOL",
-              "name": "simple_identifier"
+              "name": "_type_name"
             },
             "named": true,
             "value": "type_identifier"
@@ -12890,7 +12899,10 @@
     ],
     [
       "_simple_user_type",
-      "_expression"
+      "simple_identifier"
+    ],
+    [
+      "_simple_user_type"
     ],
     [
       "user_type"
@@ -12927,11 +12939,6 @@
     [
       "capture_list_item",
       "_expression"
-    ],
-    [
-      "capture_list_item",
-      "_expression",
-      "_simple_user_type"
     ],
     [
       "_primary_expression",

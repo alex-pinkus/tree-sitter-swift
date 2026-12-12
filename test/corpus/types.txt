@@ -661,7 +661,33 @@ typealias Items<T: Sequence> = [T] where T.Element = Int
         (type_identifier))))
   (ERROR
     (where_keyword)
-    (identifier
-      (simple_identifier)
-      (simple_identifier))
+    (user_type
+      (type_identifier)
+      (type_identifier))
     (UNEXPECTED 'I')))
+
+================================================================================
+Reject a reserved word as a type alias constraint
+================================================================================
+
+typealias A<T> = T where T: let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier))))))
+  (ERROR))
