@@ -2065,3 +2065,29 @@ protocol P {
                 (simple_identifier))
               (user_type
                 (type_identifier)))))))))
+
+================================================================================
+Reject assignment in an associated type same-type requirement
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable where A.Element = Int }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (ERROR
+          (where_keyword)
+          (identifier
+            (simple_identifier)
+            (simple_identifier)))
+        (user_type
+          (type_identifier))))))

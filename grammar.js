@@ -1940,7 +1940,7 @@ module.exports = grammar({
       seq(
         repeat($.attribute),
         field("constrained_type", $._constrained_type),
-        choice($._equal_sign, $._eq_eq),
+        $._eq_eq,
         field("must_equal", $._type)
       ),
     _constrained_type: ($) =>

@@ -639,3 +639,29 @@ public typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, Bound.
             (simple_identifier))
           (user_type
             (type_identifier)))))))
+
+================================================================================
+Reject assignment in a type alias same-type requirement
+================================================================================
+
+typealias Items<T: Sequence> = [T] where T.Element = Int
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)
+        (user_type
+          (type_identifier))))
+    (array_type
+      (user_type
+        (type_identifier))))
+  (ERROR
+    (where_keyword)
+    (identifier
+      (simple_identifier)
+      (simple_identifier))
+    (UNEXPECTED 'I')))
