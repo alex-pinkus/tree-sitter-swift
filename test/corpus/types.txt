@@ -720,3 +720,47 @@ typealias A = @Sendable (Int) async throws -> (Int) -> Bool
               (type_identifier))))
         name: (user_type
           (type_identifier))))))
+
+================================================================================
+Reject a reserved type alias name
+================================================================================
+
+typealias let = Int
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR)
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier
+        (MISSING "simple_identifier_token1")))
+    (simple_identifier)))
+
+================================================================================
+Reject a reserved type name after an array type
+================================================================================
+
+typealias X = [Int].let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (array_type
+      (user_type
+        (type_identifier))))
+  (ERROR))
+
+================================================================================
+Reject a reserved name in a suppressed constraint
+================================================================================
+
+typealias X = ~let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR))
