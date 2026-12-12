@@ -2091,3 +2091,25 @@ protocol P { associatedtype A: Sequence, Sendable where A.Element = Int }
             (simple_identifier)))
         (user_type
           (type_identifier))))))
+
+================================================================================
+Reject a function bound without parameter parentheses
+================================================================================
+
+protocol P { associatedtype A: Equatable, Int -> String }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier)))
+      (ERROR
+        (UNEXPECTED 'S')
+        (UNEXPECTED ' ')))))

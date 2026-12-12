@@ -1552,17 +1552,8 @@
           "type": "FIELD",
           "name": "params",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "tuple_type"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_unannotated_type"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "tuple_type"
           }
         },
         {
