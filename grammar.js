@@ -197,6 +197,11 @@ module.exports = grammar({
     [$.init_declaration, $.property_modifier],
     // Patterns, man
     [$._navigable_type_expression, $._case_pattern],
+    [
+      $._navigable_type_expression,
+      $._range_start_case_pattern,
+      $._case_pattern,
+    ],
     [$._no_expr_pattern_already_bound, $._binding_pattern_no_expr],
 
     // On encountering a closure starting with `{ @Foo ...`, we don't yet know if that attribute applies to the closure
@@ -1416,7 +1421,25 @@ module.exports = grammar({
         $.statements,
         optional("fallthrough")
       ),
-    switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
+    // A range over a non-expression pattern (`case (a + 1)...b:`, `case .min..<0:`). The
+    // left-hand side shapes here never parse as expressions, so only this branch survives
+    // once the range operator appears; plain patterns and expression ranges are untouched.
+    switch_pattern: ($) =>
+      alias(choice($._binding_pattern_with_expr, $._pattern_range), $.pattern),
+    _pattern_range: ($) =>
+      seq(
+        field("start", choice($._tuple_pattern, $._range_start_case_pattern)),
+        field("op", $._range_operator),
+        field("end", $._expression)
+      ),
+    // `switch_entry` already consumed `case`, so the range start takes no second one.
+    _range_start_case_pattern: ($) =>
+      seq(
+        optional($.user_type),
+        $._dot,
+        $.simple_identifier,
+        optional($._tuple_pattern)
+      ),
     do_statement: ($) =>
       prec.right(
         PRECS["do"],
