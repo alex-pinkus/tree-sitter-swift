@@ -618,7 +618,7 @@ module.exports = grammar({
         PRECS.ty,
         seq(
           choice($.array_type, $.dictionary_type),
-          repeat1(seq(".", alias($.simple_identifier, $.type_identifier)))
+          repeat1(seq(".", alias($._type_name, $.type_identifier)))
         )
       ),
     _quest: ($) => "?",
@@ -636,10 +636,7 @@ module.exports = grammar({
       ),
     suppressed_constraint: ($) =>
       prec.right(
-        seq(
-          "~",
-          field("suppressed", alias($.simple_identifier, $.type_identifier))
-        )
+        seq("~", field("suppressed", alias($._type_name, $.type_identifier)))
       ),
     ////////////////////////////////
     // Expressions - https://docs.swift.org/swift-book/ReferenceManual/Expressions.html
@@ -1896,7 +1893,7 @@ module.exports = grammar({
     _modifierless_typealias_declaration: ($) =>
       seq(
         "typealias",
-        field("name", alias($.simple_identifier, $.type_identifier)),
+        field("name", alias($._type_name, $.type_identifier)),
         optional($.type_parameters),
         $._equal_sign,
         field("value", $._type),
@@ -1970,7 +1967,7 @@ module.exports = grammar({
         choice(
           seq(
             field("declaration_kind", choice("class", "struct", "actor")),
-            field("name", alias($.simple_identifier, $.type_identifier)),
+            field("name", alias($._type_name, $.type_identifier)),
             optional($.type_parameters),
             optional(seq(":", $._inheritance_specifiers)),
             optional($.type_constraints),
@@ -1987,7 +1984,7 @@ module.exports = grammar({
           seq(
             optional("indirect"),
             field("declaration_kind", "enum"),
-            field("name", alias($.simple_identifier, $.type_identifier)),
+            field("name", alias($._type_name, $.type_identifier)),
             optional($.type_parameters),
             optional(seq(":", $._inheritance_specifiers)),
             optional($.type_constraints),
@@ -2022,10 +2019,7 @@ module.exports = grammar({
         optional(seq(":", $._type))
       ),
     _type_parameter_possibly_packed: ($) =>
-      choice(
-        alias($.simple_identifier, $.type_identifier),
-        $.type_parameter_pack
-      ),
+      choice(alias($._type_name, $.type_identifier), $.type_parameter_pack),
 
     // No trailing comma: swiftc rejects `where A == B,`. Besides matching the compiler, this
     // keeps a newline after the comma from ending the constraint list early (the implicit
@@ -2178,7 +2172,7 @@ module.exports = grammar({
         seq(
           optional($.modifiers),
           field("declaration_kind", "protocol"),
-          field("name", alias($.simple_identifier, $.type_identifier)),
+          field("name", alias($._type_name, $.type_identifier)),
           optional($.type_parameters),
           optional(seq(":", $._protocol_inheritance_specifiers)),
           optional($.type_constraints),

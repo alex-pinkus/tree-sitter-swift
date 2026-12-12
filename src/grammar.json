@@ -1835,7 +1835,7 @@
                   "type": "ALIAS",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "simple_identifier"
+                    "name": "_type_name"
                   },
                   "named": true,
                   "value": "type_identifier"
@@ -1975,7 +1975,7 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "simple_identifier"
+                "name": "_type_name"
               },
               "named": true,
               "value": "type_identifier"
@@ -8394,7 +8394,7 @@
             "type": "ALIAS",
             "content": {
               "type": "SYMBOL",
-              "name": "simple_identifier"
+              "name": "_type_name"
             },
             "named": true,
             "value": "type_identifier"
@@ -8837,7 +8837,7 @@
                   "type": "ALIAS",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "simple_identifier"
+                    "name": "_type_name"
                   },
                   "named": true,
                   "value": "type_identifier"
@@ -9002,7 +9002,7 @@
                   "type": "ALIAS",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "simple_identifier"
+                    "name": "_type_name"
                   },
                   "named": true,
                   "value": "type_identifier"
@@ -9293,7 +9293,7 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
-            "name": "simple_identifier"
+            "name": "_type_name"
           },
           "named": true,
           "value": "type_identifier"
@@ -10366,7 +10366,7 @@
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "simple_identifier"
+                "name": "_type_name"
               },
               "named": true,
               "value": "type_identifier"
