@@ -3217,3 +3217,1059 @@ func f() throws {
                 (value_arguments
                   (value_argument
                     (simple_identifier)))))))))))
+
+================================================================================
+Unsafe binary comparison and trailing closure in conditions
+================================================================================
+
+func f(_ a: Int, _ b: Int) -> Bool {
+  if unsafe a == b {
+    return true
+  }
+  return false
+}
+
+func h() {
+  if unsafe g { 1 } { return }
+  while unsafe g { 1 } { break }
+  switch unsafe a.b { 1 } { default: break }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (if_statement
+          (unsafe_expression
+            (equality_expression
+              (simple_identifier)
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement
+              (boolean_literal))))
+        (control_transfer_statement
+          (boolean_literal)))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (unsafe_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (statements
+            (control_transfer_statement)))
+        (while_statement
+          (unsafe_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (statements
+            (control_transfer_statement)))
+        (switch_statement
+          (unsafe_expression
+            (call_expression
+              (navigation_expression
+                (simple_identifier)
+                (navigation_suffix
+                  (simple_identifier)))
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))))))
+
+================================================================================
+Await binary comparison in an if condition
+================================================================================
+
+func f(_ a: Int, _ b: Int) async -> Bool {
+  if await a == b {
+    return true
+  }
+  return false
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (if_statement
+          (await_expression
+            (equality_expression
+              (simple_identifier)
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement
+              (boolean_literal))))
+        (control_transfer_statement
+          (boolean_literal))))))
+
+================================================================================
+Await and unsafe cover a whole binary chain in a condition
+================================================================================
+
+func f(_ a: Bool, _ b: Bool, _ c: Bool) async -> Bool {
+  if await a == b && c {
+    return true
+  }
+  if unsafe a == b || c {
+    return true
+  }
+  return false
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (if_statement
+          (await_expression
+            (conjunction_expression
+              (equality_expression
+                (simple_identifier)
+                (simple_identifier))
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement
+              (boolean_literal))))
+        (if_statement
+          (unsafe_expression
+            (disjunction_expression
+              (equality_expression
+                (simple_identifier)
+                (simple_identifier))
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement
+              (boolean_literal))))
+        (control_transfer_statement
+          (boolean_literal))))))
+
+================================================================================
+Consume binary comparison in a while condition
+================================================================================
+
+func f(_ a: Int, _ b: Int) -> Bool {
+  while consume a == b {
+    break
+  }
+  return false
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (while_statement
+          (equality_expression
+            (consume_expression
+              (simple_identifier))
+            (simple_identifier))
+          (statements
+            (control_transfer_statement)))
+        (control_transfer_statement
+          (boolean_literal))))))
+
+================================================================================
+Copy binary comparison in an if condition
+================================================================================
+
+func f(_ a: Int, _ b: Int) -> Bool {
+  if copy a == b {
+    return true
+  }
+  return false
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (if_statement
+          (equality_expression
+            (consume_expression
+              (simple_identifier))
+            (simple_identifier))
+          (statements
+            (control_transfer_statement
+              (boolean_literal))))
+        (control_transfer_statement
+          (boolean_literal))))))
+
+================================================================================
+Consume and copy take a postfix operand
+================================================================================
+
+let x = consume a + b
+let y = copy a ? b : c
+consume f(x) { 1 }
+copy f(x) { 1 }
+consume f() { 1 }
+consume g { 1 }
+
+func f() {
+  if consume g { 1 } { }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (additive_expression
+      (consume_expression
+        (simple_identifier))
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (consume_expression
+        (simple_identifier))
+      (simple_identifier)
+      (simple_identifier)))
+  (consume_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (consume_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (consume_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments)
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (consume_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (consume_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal)))))))))))
+
+================================================================================
+Consume binary operand in a condition followed by two blocks
+================================================================================
+
+if consume a + b { 1 } { 2 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (if_statement
+      (additive_expression
+        (consume_expression
+          (simple_identifier))
+        (simple_identifier))
+      (statements
+        (integer_literal)))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (integer_literal))))))
+
+================================================================================
+Generic initializer under unsafe or consume in a condition
+================================================================================
+
+func load(_ x: Int, _ d: Int) throws {
+  if unsafe Box<Int>(x) { }
+  if let b = unsafe Box<Int>(x: d) { }
+  if try unsafe Box<Int>(x) { }
+  switch unsafe Box<Int>(x) { default: break }
+  if consume Box<Int>(x) { }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (throws)
+    (function_body
+      (statements
+        (if_statement
+          (unsafe_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))))))
+        (if_statement
+          (value_binding_pattern)
+          (simple_identifier)
+          (unsafe_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (value_argument_label
+                      (simple_identifier))
+                    (simple_identifier)))))))
+        (if_statement
+          (try_expression
+            (try_operator)
+            (unsafe_expression
+              (constructor_expression
+                (user_type
+                  (type_identifier)
+                  (type_arguments
+                    (user_type
+                      (type_identifier))))
+                (constructor_suffix
+                  (value_arguments
+                    (value_argument
+                      (simple_identifier))))))))
+        (switch_statement
+          (unsafe_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier))))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))
+        (if_statement
+          (consume_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))))))))))
+
+================================================================================
+Consume operand starts with a name, not try or a prefix operator
+================================================================================
+
+func f(_ a: Int, _ b: Int) {
+  while consume a == b { }
+}
+func g() { if consume !a {} }
+if consume try f() == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (function_body
+      (statements
+        (while_statement
+          (equality_expression
+            (consume_expression
+              (simple_identifier))
+            (simple_identifier))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (ERROR
+        (consume_expression
+          (call_expression
+            (prefix_expression
+              (bang)
+              (simple_identifier))
+            (call_suffix
+              (lambda_literal)))))))
+  (ERROR
+    (consume_expression
+      (call_expression
+        (equality_expression
+          (try_expression
+            (try_operator)
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (simple_identifier))
+        (call_suffix
+          (lambda_literal))))))
+
+================================================================================
+Consumption of a member or postfix operand cannot start with try
+================================================================================
+
+if consume a.b == b {}
+func g() { if copy try f().z == b {} }
+func h() { if consume try f()! == b {} }
+if consume try f().z == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (equality_expression
+      (consume_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier))))
+      (simple_identifier)))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (ERROR
+        (consume_expression
+          (call_expression
+            (equality_expression
+              (navigation_expression
+                (try_expression
+                  (try_operator)
+                  (call_expression
+                    (simple_identifier)
+                    (call_suffix
+                      (value_arguments))))
+                (navigation_suffix
+                  (simple_identifier)))
+              (simple_identifier))
+            (call_suffix
+              (lambda_literal)))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (ERROR
+        (consume_expression
+          (call_expression
+            (equality_expression
+              (postfix_expression
+                (try_expression
+                  (try_operator)
+                  (call_expression
+                    (simple_identifier)
+                    (call_suffix
+                      (value_arguments))))
+                (bang))
+              (simple_identifier))
+            (call_suffix
+              (lambda_literal)))))))
+  (ERROR
+    (consume_expression
+      (call_expression
+        (equality_expression
+          (navigation_expression
+            (try_expression
+              (try_operator)
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments))))
+            (navigation_suffix
+              (simple_identifier)))
+          (simple_identifier))
+        (call_suffix
+          (lambda_literal))))))
+
+================================================================================
+Generic constructor members under condition markers
+================================================================================
+
+if unsafe Box<Int>(x).flag {}
+if consume Box<Int>(x).flag {}
+while copy Box<Int>(x).flag {}
+guard await Box<Int>(x).flag else {}
+switch unsafe Box<Int>(x).flag { default: break }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (unsafe_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))))
+  (if_statement
+    (consume_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))))
+  (while_statement
+    (consume_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))))
+  (guard_statement
+    (await_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier))))
+    (else))
+  (switch_statement
+    (unsafe_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Forced generic constructors under condition markers
+================================================================================
+
+if await Box<Int>(x)! {}
+while unsafe Box<Int>(x)! {}
+guard consume Box<Int>(x)! else {}
+switch copy Box<Int>(x)! { default: break }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (await_expression
+      (postfix_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (bang))))
+  (while_statement
+    (unsafe_expression
+      (postfix_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (bang))))
+  (guard_statement
+    (consume_expression
+      (postfix_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (bang)))
+    (else))
+  (switch_statement
+    (consume_expression
+      (postfix_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (bang)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Optional member chains on generic constructors under condition markers
+================================================================================
+
+if consume Box<Int>(x).value?.flag {}
+while await Box<Int>(x)?.flag {}
+guard copy Box<Int>(x).value?.flag else {}
+func t() async { switch await unsafe Box<Int>(x).value?.flag { default: break } }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (consume_expression
+      (navigation_expression
+        (navigation_expression
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (navigation_suffix
+          (simple_identifier)))))
+  (while_statement
+    (await_expression
+      (navigation_expression
+        (constructor_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (constructor_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))))
+  (guard_statement
+    (consume_expression
+      (navigation_expression
+        (navigation_expression
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (navigation_suffix
+          (simple_identifier))))
+    (else))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (switch_statement
+          (await_expression
+            (unsafe_expression
+              (navigation_expression
+                (navigation_expression
+                  (constructor_expression
+                    (user_type
+                      (type_identifier)
+                      (type_arguments
+                        (user_type
+                          (type_identifier))))
+                    (constructor_suffix
+                      (value_arguments
+                        (value_argument
+                          (simple_identifier)))))
+                  (navigation_suffix
+                    (simple_identifier)))
+                (navigation_suffix
+                  (simple_identifier)))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))))))
+
+================================================================================
+Comparisons of members keep their marker scope
+================================================================================
+
+if unsafe Box<Int>(x).count == b {}
+while consume Box<Int>(x).count == b {}
+func t() { guard copy root.member?.flag == b else { return } }
+switch await unsafe Box<Int>(x).count == b { default: break }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (unsafe_expression
+      (equality_expression
+        (navigation_expression
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (simple_identifier))))
+  (while_statement
+    (equality_expression
+      (consume_expression
+        (navigation_expression
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier))))
+      (simple_identifier)))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (guard_statement
+          (equality_expression
+            (consume_expression
+              (navigation_expression
+                (navigation_expression
+                  (simple_identifier)
+                  (navigation_suffix
+                    (simple_identifier)))
+                (navigation_suffix
+                  (simple_identifier))))
+            (simple_identifier))
+          (else)
+          (statements
+            (control_transfer_statement))))))
+  (switch_statement
+    (await_expression
+      (unsafe_expression
+        (equality_expression
+          (navigation_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))))
+            (navigation_suffix
+              (simple_identifier)))
+          (simple_identifier))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Generic initializers take one trailing closure in conditions
+================================================================================
+
+func t() { if consume Box<Int>(x) { 1 } { return } else { return } }
+func t() async { if await unsafe Box<Int>(x) { 1 } { return } }
+func t() { while consume Box<Int>(x) { 1 } { break } }
+func t() { switch unsafe Box<Int>(x) { 1 } { default: break } }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (consume_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (statements
+            (control_transfer_statement))
+          (else)
+          (statements
+            (control_transfer_statement))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (await_expression
+            (unsafe_expression
+              (constructor_expression
+                (user_type
+                  (type_identifier)
+                  (type_arguments
+                    (user_type
+                      (type_identifier))))
+                (constructor_suffix
+                  (value_arguments
+                    (value_argument
+                      (simple_identifier)))
+                  (lambda_literal
+                    (statements
+                      (integer_literal)))))))
+          (statements
+            (control_transfer_statement))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (while_statement
+          (consume_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (statements
+            (control_transfer_statement))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (switch_statement
+          (unsafe_expression
+            (constructor_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (constructor_suffix
+                (value_arguments
+                  (value_argument
+                    (simple_identifier)))
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))))))
