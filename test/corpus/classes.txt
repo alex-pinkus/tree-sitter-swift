@@ -2113,3 +2113,51 @@ protocol P { associatedtype A: Equatable, Int -> String }
       (ERROR
         (UNEXPECTED 'S')
         (UNEXPECTED ' ')))))
+
+================================================================================
+Reject an associated type at file scope
+================================================================================
+
+associatedtype A
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (simple_identifier)
+  (ERROR
+    (UNEXPECTED 'A')))
+
+================================================================================
+Reject an associated type in a struct
+================================================================================
+
+struct S { associatedtype A: Equatable, Sendable }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR
+    (simple_identifier)
+    (ERROR
+      (UNEXPECTED 'A'))
+    (inheritance_specifier
+      (user_type
+        (type_identifier)))
+    (inheritance_specifier
+      (user_type
+        (type_identifier)))))
+
+================================================================================
+Reject an associated type in an enum
+================================================================================
+
+enum E { associatedtype A }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (ERROR
+        (UNEXPECTED 'A')))))

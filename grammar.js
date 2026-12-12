@@ -1742,7 +1742,6 @@ module.exports = grammar({
         $.protocol_declaration,
         $.operator_declaration,
         $.precedence_group_declaration,
-        $.associatedtype_declaration,
         $.macro_declaration
       ),
     _type_level_declaration: ($) =>
@@ -1757,8 +1756,7 @@ module.exports = grammar({
         $.deinit_declaration,
         $.subscript_declaration,
         $.operator_declaration,
-        $.precedence_group_declaration,
-        $.associatedtype_declaration
+        $.precedence_group_declaration
       ),
     _local_declaration: ($) =>
       choice(

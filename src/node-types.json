@@ -5232,10 +5232,6 @@
       "required": false,
       "types": [
         {
-          "type": "associatedtype_declaration",
-          "named": true
-        },
-        {
           "type": "class_declaration",
           "named": true
         },
@@ -10106,10 +10102,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "associatedtype_declaration",
-          "named": true
-        },
         {
           "type": "class_declaration",
           "named": true
@@ -25184,10 +25176,6 @@
         },
         {
           "type": "assignment",
-          "named": true
-        },
-        {
-          "type": "associatedtype_declaration",
           "named": true
         },
         {
