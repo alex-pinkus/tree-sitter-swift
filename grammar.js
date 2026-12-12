@@ -97,13 +97,38 @@ const BIN_DIGITS = token(sep1(/[01]+/, /_+/));
 const REAL_EXPONENT = token(seq(/[eE]/, optional(/[+-]/), DEC_DIGITS));
 const HEX_REAL_EXPONENT = token(seq(/[pP]/, optional(/[+-]/), DEC_DIGITS));
 
-var LEXICAL_IDENTIFIER;
+const EMOJI = tree_sitter_version_supports_emoji();
 
-if (tree_sitter_version_supports_emoji()) {
-  LEXICAL_IDENTIFIER =
-    /[_\p{XID_Start}\p{Emoji}&&[^0-9#*]](\p{EMod}|\x{FE0F}\x{20E3}?)?([_\p{XID_Continue}\p{Emoji}\x{200D}](\p{EMod}|\x{FE0F}\x{20E3}?)?)*/;
-} else {
-  LEXICAL_IDENTIFIER = /[_\p{XID_Start}][_\p{XID_Continue}]*/;
+const ID_START = EMOJI
+  ? String.raw`[_\p{XID_Start}\p{Emoji}&&[^0-9#*]]`
+  : String.raw`[_\p{XID_Start}]`;
+const ID_CONTINUE = EMOJI
+  ? String.raw`[_\p{XID_Continue}\p{Emoji}\x{200D}]`
+  : String.raw`[_\p{XID_Continue}]`;
+const MODIFIER = EMOJI ? String.raw`(\p{EMod}|\x{FE0F}\x{20E3}?)?` : "";
+const ID_TAIL = `${MODIFIER}(${ID_CONTINUE}${MODIFIER})*`;
+const LEXICAL_IDENTIFIER = new RegExp(ID_START + ID_TAIL);
+const RESERVED_WORDS = (
+  "as associatedtype break case catch class continue default defer deinit do " +
+  "else enum extension fallthrough false fileprivate for func guard if import " +
+  "in init inout internal is let nil operator precedencegroup private protocol " +
+  "public rethrows return self static struct subscript super switch throw " +
+  "throws true try typealias var where while"
+).split(" ");
+const TYPE_NAME = new RegExp(
+  `([${ID_START}&&[^a-z]]|[a-z]+[${ID_CONTINUE}&&[^a-z]])${ID_TAIL}|` +
+    non_keyword_words(["", ...RESERVED_WORDS])
+);
+
+function non_keyword_words(words) {
+  const letters = [...new Set(words.filter(Boolean).map((word) => word[0]))];
+  const alternatives = letters.map((letter) => {
+    const tails = words.filter((w) => w[0] === letter).map((w) => w.slice(1));
+    return letter + non_keyword_words(tails);
+  });
+  const other = letters.length ? `[a-z&&[^${letters.join("")}]]` : "[a-z]";
+  alternatives.push(`${other}[a-z]*`);
+  return `(${alternatives.join("|")})${words.includes("") ? "" : "?"}`;
 }
 
 module.exports = grammar({
@@ -113,7 +138,8 @@ module.exports = grammar({
     [$.attribute],
     [$._attribute_argument],
     // Is `foo { ... }` a constructor invocation or function invocation?
-    [$._simple_user_type, $._expression],
+    [$._simple_user_type, $.simple_identifier],
+    [$._simple_user_type],
     // To support nested types A.B not being interpreted as `(navigation_expression ... (type_identifier)) (navigation_suffix)`
     [$.user_type],
     // How to tell the difference between Foo.bar(with:and:), and Foo.bar(with: smth, and: other)? You need GLR
@@ -135,7 +161,6 @@ module.exports = grammar({
     [$._referenceable_operator, $._prefix_unary_operator],
     // `{ [self, b, c] ...` could be a capture list or an array literal depending on what else happens.
     [$.capture_list_item, $._expression],
-    [$.capture_list_item, $._expression, $._simple_user_type],
     [$._primary_expression, $.capture_list_item],
     // a ? b : c () could be calling c(), or it could be calling a function that's produced by the result of
     // `(a ? b : c)`. We have a small hack to force it to be the former of these by intentionally introducing a
@@ -328,8 +353,10 @@ module.exports = grammar({
     comment: ($) => token(prec(PRECS.comment, seq("//", /.*/))),
     // Identifiers
     simple_identifier: ($) =>
+      choice($._type_name, new RegExp(RESERVED_WORDS.join("|"))),
+    _type_name: ($) =>
       choice(
-        LEXICAL_IDENTIFIER,
+        TYPE_NAME,
         /`[^\r\n`]+`/,
         /\$[0-9]+/,
         token(seq("$", LEXICAL_IDENTIFIER)),
@@ -500,13 +527,7 @@ module.exports = grammar({
     // The grammar just calls this whole thing a `type-identifier` but that's a bit confusing.
     user_type: ($) => sep1($._simple_user_type, $._dot),
     _simple_user_type: ($) =>
-      prec.right(
-        PRECS.ty,
-        seq(
-          alias($.simple_identifier, $.type_identifier),
-          optional($.type_arguments)
-        )
-      ),
+      seq(alias($._type_name, $.type_identifier), optional($.type_arguments)),
     tuple_type: ($) =>
       choice(
         seq(
@@ -2196,7 +2217,7 @@ module.exports = grammar({
       seq(
         optional($.modifiers),
         "associatedtype",
-        field("name", alias($.simple_identifier, $.type_identifier)),
+        field("name", alias($._type_name, $.type_identifier)),
         // `associatedtype Index: Equatable, Comparable, Hashable`
         optional(seq(":", sep1(field("must_inherit", $._type), ","))),
         optional(seq($._equal_sign, field("default_value", $._type))),
