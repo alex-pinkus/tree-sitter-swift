@@ -9870,7 +9870,7 @@
                   },
                   {
                     "type": "SYMBOL",
-                    "name": "_inheritance_specifiers"
+                    "name": "_protocol_inheritance_specifiers"
                   }
                 ]
               },
@@ -9901,6 +9901,72 @@
           }
         ]
       }
+    },
+    "_protocol_inheritance_specifiers": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_inheritance_specifiers"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_class_constraint"
+              },
+              "named": true,
+              "value": "inheritance_specifier"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "STRING",
+                      "value": ","
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_inheritance_specifiers"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "_class_constraint": {
+      "type": "FIELD",
+      "name": "inherits_from",
+      "content": {
+        "type": "ALIAS",
+        "content": {
+          "type": "SYMBOL",
+          "name": "_class_constraint_type"
+        },
+        "named": true,
+        "value": "user_type"
+      }
+    },
+    "_class_constraint_type": {
+      "type": "ALIAS",
+      "content": {
+        "type": "STRING",
+        "value": "class"
+      },
+      "named": true,
+      "value": "type_identifier"
     },
     "protocol_body": {
       "type": "SEQ",
