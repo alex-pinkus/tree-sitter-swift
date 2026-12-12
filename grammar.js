@@ -197,7 +197,11 @@ module.exports = grammar({
     [$.init_declaration, $.property_modifier],
     // Patterns, man
     [$._navigable_type_expression, $._case_pattern],
-    [$._navigable_type_expression, $._range_start_case_pattern, $._case_pattern],
+    [
+      $._navigable_type_expression,
+      $._range_start_case_pattern,
+      $._case_pattern,
+    ],
     [$._no_expr_pattern_already_bound, $._binding_pattern_no_expr],
 
     // On encountering a closure starting with `{ @Foo ...`, we don't yet know if that attribute applies to the closure
