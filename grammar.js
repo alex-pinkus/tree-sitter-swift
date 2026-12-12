@@ -99,15 +99,15 @@ const HEX_REAL_EXPONENT = token(seq(/[pP]/, optional(/[+-]/), DEC_DIGITS));
 
 const EMOJI = tree_sitter_version_supports_emoji();
 
-const ID_START = EMOJI
-  ? String.raw`[_\p{XID_Start}\p{Emoji}&&[^0-9#*]]`
-  : String.raw`[_\p{XID_Start}]`;
-const ID_CONTINUE = EMOJI
-  ? String.raw`[_\p{XID_Continue}\p{Emoji}\x{200D}]`
-  : String.raw`[_\p{XID_Continue}]`;
+const NON_LOWER_START = EMOJI
+  ? String.raw`(_|[^a-z\P{XID_Start}]|[^0-9#*\P{Emoji}])`
+  : String.raw`(_|[^a-z\P{XID_Start}])`;
+const NON_LOWER_CONTINUE = EMOJI
+  ? String.raw`([^a-z\P{XID_Continue}]|[\p{Emoji}\x{200D}])`
+  : String.raw`[^a-z\P{XID_Continue}]`;
 const MODIFIER = EMOJI ? String.raw`(\p{EMod}|\x{FE0F}\x{20E3}?)?` : "";
-const ID_TAIL = `${MODIFIER}(${ID_CONTINUE}${MODIFIER})*`;
-const LEXICAL_IDENTIFIER = new RegExp(ID_START + ID_TAIL);
+const ID_TAIL = `${MODIFIER}(([a-z]|${NON_LOWER_CONTINUE})${MODIFIER})*`;
+const LEXICAL_IDENTIFIER = new RegExp(`([a-z]|${NON_LOWER_START})${ID_TAIL}`);
 const RESERVED_WORDS = (
   "as associatedtype break case catch class continue default defer deinit do " +
   "else enum extension fallthrough false fileprivate for func guard if import " +
@@ -116,7 +116,7 @@ const RESERVED_WORDS = (
   "throws true try typealias var where while"
 ).split(" ");
 const TYPE_NAME = new RegExp(
-  `([${ID_START}&&[^a-z]]|[a-z]+[${ID_CONTINUE}&&[^a-z]])${ID_TAIL}|` +
+  `(${NON_LOWER_START}|[a-z]+${NON_LOWER_CONTINUE})${ID_TAIL}|` +
     non_keyword_words(["", ...RESERVED_WORDS])
 );
 
@@ -126,8 +126,10 @@ function non_keyword_words(words) {
     const tails = words.filter((w) => w[0] === letter).map((w) => w.slice(1));
     return letter + non_keyword_words(tails);
   });
-  const other = letters.length ? `[a-z&&[^${letters.join("")}]]` : "[a-z]";
-  alternatives.push(`${other}[a-z]*`);
+  const other = [..."abcdefghijklmnopqrstuvwxyz"]
+    .filter((letter) => !letters.includes(letter))
+    .join("");
+  alternatives.push(`[${other}][a-z]*`);
   return `(${alternatives.join("|")})${words.includes("") ? "" : "?"}`;
 }
 
