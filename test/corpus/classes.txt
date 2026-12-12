@@ -2238,3 +2238,55 @@ protocol P { associatedtype A: Equatable, let }
         (user_type
           (type_identifier)))
       (ERROR))))
+
+================================================================================
+Class-only protocol
+================================================================================
+
+protocol P: class {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    name: (type_identifier)
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    body: (protocol_body)))
+
+================================================================================
+Class constraint before inherited protocols
+================================================================================
+
+protocol P: class, Codable {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    name: (type_identifier)
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    body: (protocol_body)))
+
+================================================================================
+Reject a class constraint after an inherited protocol
+================================================================================
+
+protocol P: Codable, class {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (inheritance_specifier
+      (user_type
+        (type_identifier)))
+    (ERROR)
+    (protocol_body)))

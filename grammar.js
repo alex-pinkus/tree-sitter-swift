@@ -2180,11 +2180,22 @@ module.exports = grammar({
           field("declaration_kind", "protocol"),
           field("name", alias($.simple_identifier, $.type_identifier)),
           optional($.type_parameters),
-          optional(seq(":", $._inheritance_specifiers)),
+          optional(seq(":", $._protocol_inheritance_specifiers)),
           optional($.type_constraints),
           field("body", $.protocol_body)
         )
       ),
+    _protocol_inheritance_specifiers: ($) =>
+      choice(
+        $._inheritance_specifiers,
+        seq(
+          alias($._class_constraint, $.inheritance_specifier),
+          optional(seq(",", $._inheritance_specifiers))
+        )
+      ),
+    _class_constraint: ($) =>
+      field("inherits_from", alias($._class_constraint_type, $.user_type)),
+    _class_constraint_type: ($) => alias("class", $.type_identifier),
     protocol_body: ($) =>
       seq("{", optional($._protocol_member_declarations), "}"),
     _protocol_member_declarations: ($) =>
