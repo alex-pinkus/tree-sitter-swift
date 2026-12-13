@@ -494,6 +494,27 @@ let regex2 = /([ab])|\d+/
     (regex_literal)))
 
 ================================================================================
+Single line regex literals with escaped slashes
+================================================================================
+
+let regex1 = /a\/b/
+let regex2 = /a([^:@\/+]+)b/
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
+================================================================================
 Multiline regex literals
 ================================================================================
 

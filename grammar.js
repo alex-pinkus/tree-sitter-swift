@@ -496,7 +496,10 @@ module.exports = grammar({
           PRECS.regex,
           seq(
             "/",
-            token.immediate(/[^ \t\n]?[^/\n]*[^ \t\n/]/),
+            // An escaped character (e.g. `\/`) is part of the body.
+            token.immediate(
+              /([^ \t\n\\]|\\[^\n])?([^/\n\\]|\\[^\n])*([^ \t\n/\\]|\\[^\n])/
+            ),
             token.immediate("/")
           )
         )
