@@ -764,3 +764,123 @@ typealias X = ~let
 
 (source_file
   (ERROR))
+
+================================================================================
+Tuple metatypes with type-only elements
+================================================================================
+
+_ = (Int, any P).self
+_ = (some P, Int).self
+_ = (Int, A.B<String>).self
+withTaskGroup(of: (String, any P).self) { g in 1 }
+_ = (a: Int, b: any P).self
+_ = ((Int, any P), Int,).self
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (existential_type
+            (user_type
+              (type_identifier)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (opaque_type
+            (user_type
+              (type_identifier))))
+        (tuple_type_item
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (user_type
+            (type_identifier)
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))))
+      (navigation_suffix
+        (simple_identifier))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (value_argument_label
+            (simple_identifier))
+          (navigation_expression
+            (tuple_type
+              (tuple_type_item
+                (user_type
+                  (type_identifier)))
+              (tuple_type_item
+                (existential_type
+                  (user_type
+                    (type_identifier)))))
+            (navigation_suffix
+              (simple_identifier)))))
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier))))
+        (statements
+          (integer_literal)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (simple_identifier)
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (simple_identifier)
+          (existential_type
+            (user_type
+              (type_identifier)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (tuple_type
+            (tuple_type_item
+              (user_type
+                (type_identifier)))
+            (tuple_type_item
+              (existential_type
+                (user_type
+                  (type_identifier))))))
+        (tuple_type_item
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier)))))

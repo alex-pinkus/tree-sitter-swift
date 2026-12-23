@@ -18971,6 +18971,10 @@
             "named": true
           },
           {
+            "type": "tuple_type",
+            "named": true
+          },
+          {
             "type": "unsafe_expression",
             "named": true
           },
