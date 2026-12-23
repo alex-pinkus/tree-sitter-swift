@@ -2233,6 +2233,19 @@
                 {
                   "type": "SYMBOL",
                   "name": "_parenthesized_type"
+                },
+                {
+                  "type": "PREC_DYNAMIC",
+                  "value": -1,
+                  "content": {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_metatype_tuple_type"
+                    },
+                    "named": true,
+                    "value": "tuple_type"
+                  }
                 }
               ]
             }
@@ -2243,6 +2256,133 @@
             "content": {
               "type": "SYMBOL",
               "name": "navigation_suffix"
+            }
+          }
+        ]
+      }
+    },
+    "_metatype_tuple_type": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "("
+        },
+        {
+          "type": "FIELD",
+          "name": "element",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_metatype_tuple_type_item"
+            },
+            "named": true,
+            "value": "tuple_type_item"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": ","
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "element",
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_metatype_tuple_type_item"
+                },
+                "named": true,
+                "value": "tuple_type_item"
+              }
+            },
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": ","
+                  },
+                  {
+                    "type": "FIELD",
+                    "name": "element",
+                    "content": {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_metatype_tuple_type_item"
+                      },
+                      "named": true,
+                      "value": "tuple_type_item"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": ","
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "STRING",
+          "value": ")"
+        }
+      ]
+    },
+    "_metatype_tuple_type_item": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "name",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "simple_identifier"
+                    }
+                  },
+                  {
+                    "type": "STRING",
+                    "value": ":"
+                  }
+                ]
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_type"
             }
           }
         ]
@@ -12985,10 +13125,6 @@
       "lambda_parameter"
     ],
     [
-      "_tuple_type_item_identifier",
-      "tuple_expression"
-    ],
-    [
       "modifiers"
     ],
     [
@@ -13117,6 +13253,19 @@
     [
       "_consume_operand",
       "_primary_expression"
+    ],
+    [
+      "tuple_type_item",
+      "_metatype_tuple_type_item"
+    ],
+    [
+      "_tuple_type_item_identifier",
+      "_metatype_tuple_type_item",
+      "tuple_expression"
+    ],
+    [
+      "_tuple_type_item_identifier",
+      "_metatype_tuple_type_item"
     ],
     [
       "_constructor_operand",
