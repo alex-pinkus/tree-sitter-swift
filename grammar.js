@@ -149,8 +149,6 @@ module.exports = grammar({
     // { (foo, bar) ...
     [$._expression, $.lambda_parameter],
     [$._primary_expression, $.lambda_parameter],
-    // (start: start, end: end)
-    [$._tuple_type_item_identifier, $.tuple_expression],
     // After a `{` in a function or switch context, it's ambigous whether we're starting a set of local statements or
     // applying some modifiers to a capture or pattern.
     [$.modifiers],
@@ -214,6 +212,13 @@ module.exports = grammar({
     [$._consume_operand, $._expression, $._simple_user_type],
     [$._consume_operand, $._expression],
     [$._consume_operand, $._primary_expression],
+    [$.tuple_type_item, $._metatype_tuple_type_item],
+    [
+      $._tuple_type_item_identifier,
+      $._metatype_tuple_type_item,
+      $.tuple_expression,
+    ],
+    [$._tuple_type_item_identifier, $._metatype_tuple_type_item],
     [$._constructor_operand, $._unary_expression],
     // In a computed property, when you see an @attribute, it's not yet clear if that's going to be for a
     // locally-declared class or a getter / setter specifier.
@@ -718,10 +723,33 @@ module.exports = grammar({
             choice(
               $._navigable_type_expression,
               $._expression,
-              $._parenthesized_type
+              $._parenthesized_type,
+              prec.dynamic(-1, alias($._metatype_tuple_type, $.tuple_type))
             )
           ),
           field("suffix", $.navigation_suffix)
+        )
+      ),
+    _metatype_tuple_type: ($) =>
+      seq(
+        "(",
+        field("element", alias($._metatype_tuple_type_item, $.tuple_type_item)),
+        ",",
+        sep1Opt(
+          field(
+            "element",
+            alias($._metatype_tuple_type_item, $.tuple_type_item)
+          ),
+          ","
+        ),
+        ")"
+      ),
+    _metatype_tuple_type_item: ($) =>
+      prec(
+        PRECS.expr,
+        seq(
+          optional(seq(field("name", $.simple_identifier), ":")),
+          field("type", $._type)
         )
       ),
     _navigable_type_expression: ($) =>
