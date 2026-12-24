@@ -7047,8 +7047,17 @@
     "statement_label": {
       "type": "TOKEN",
       "content": {
-        "type": "PATTERN",
-        "value": "[a-zA-Z_][a-zA-Z_0-9]*:"
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "PATTERN",
+            "value": "([a-z]|(_|[^a-z\\P{XID_Start}]|[^0-9#*\\P{Emoji}]))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[\\p{Emoji}\\x{200D}]))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*"
+          },
+          {
+            "type": "STRING",
+            "value": ":"
+          }
+        ]
       }
     },
     "for_statement": {
