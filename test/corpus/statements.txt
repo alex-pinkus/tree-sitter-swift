@@ -4273,3 +4273,23 @@ func t() { switch unsafe Box<Int>(x) { 1 } { default: break } }
             (default_keyword)
             (statements
               (control_transfer_statement))))))))
+
+================================================================================
+Statement labels with non-ASCII names
+================================================================================
+
+끝: for _ in items {
+    break 끝
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (statement_label)
+  (for_statement
+    (pattern
+      (wildcard_pattern))
+    (simple_identifier)
+    (statements
+      (control_transfer_statement
+        (simple_identifier)))))
