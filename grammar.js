@@ -1682,7 +1682,7 @@ module.exports = grammar({
           $.switch_statement
         )
       ),
-    statement_label: ($) => token(/[a-zA-Z_][a-zA-Z_0-9]*:/),
+    statement_label: ($) => token(seq(LEXICAL_IDENTIFIER, ":")),
     for_statement: ($) =>
       prec(
         PRECS.loop,
