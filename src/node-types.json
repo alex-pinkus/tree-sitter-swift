@@ -32607,6 +32607,14 @@
     "named": false
   },
   {
+    "type": "hasAttribute",
+    "named": false
+  },
+  {
+    "type": "hasFeature",
+    "named": false
+  },
+  {
     "type": "hex_literal",
     "named": true
   },
