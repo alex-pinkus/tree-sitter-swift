@@ -2884,6 +2884,45 @@ Compiler diagnostics
   (directive))
 
 ===
+Feature and attribute compilation conditions
+===
+
+#if hasFeature(StrictConcurrency)
+#elseif hasAttribute(retroactive)
+#elseif hasFeature || hasAttribute
+#endif
+
+struct S {
+  #if hasFeature(StrictConcurrency) && os(macOS)
+  let x = 1
+  #endif
+}
+
+---
+
+(source_file
+  (directive
+    (simple_identifier))
+  (directive
+    (simple_identifier))
+  (directive
+    (simple_identifier)
+    (simple_identifier))
+  (directive)
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (directive
+        (simple_identifier)
+        (simple_identifier))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal))
+      (directive))))
+
+===
 Platform compilation conditions
 ===
 
