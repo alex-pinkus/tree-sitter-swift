@@ -2550,6 +2550,11 @@ module.exports = grammar({
           ),
           seq("canImport", "(", sep1($.simple_identifier, "."), ")"),
           seq("targetEnvironment", "(", $.simple_identifier, ")"),
+          // Without parentheses these can also be custom compilation flags.
+          alias("hasFeature", $.simple_identifier),
+          alias("hasAttribute", $.simple_identifier),
+          seq("hasFeature", "(", $.simple_identifier, ")"),
+          seq("hasAttribute", "(", $.simple_identifier, ")"),
           $.boolean_literal,
           $.simple_identifier,
           seq("(", $._compilation_condition, ")"),
