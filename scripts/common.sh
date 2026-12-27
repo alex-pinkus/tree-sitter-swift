@@ -31,5 +31,5 @@ function checkout() {
 # Does not include code that gets included from dependencies of this repository, to avoid
 # overcounting those files.
 function swift_files_under() {
-    find "$1" -name *.swift -not -path '*/Pods/*'
+    find "$1" -type f -name '*.swift' -not -path '*/Pods/*'
 }
