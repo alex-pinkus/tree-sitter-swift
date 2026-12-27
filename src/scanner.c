@@ -243,6 +243,8 @@ static bool is_cross_semi_token(enum TokenType op) {
     case AS_BANG:
     case ASYNC_KEYWORD:
     case CUSTOM_OPERATOR:
+    case CONJUNCTION_OPERATOR:
+    case DISJUNCTION_OPERATOR:
         return true;
     case BANG:
     default:
@@ -250,9 +252,9 @@ static bool is_cross_semi_token(enum TokenType op) {
     }
 }
 
-#define NON_CONSUMING_CROSS_SEMI_CHAR_COUNT 8
+#define NON_CONSUMING_CROSS_SEMI_CHAR_COUNT 3
 const uint32_t NON_CONSUMING_CROSS_SEMI_CHARS[NON_CONSUMING_CROSS_SEMI_CHAR_COUNT] = {
-    '?', ':', '{', '&', '|', '^', '<', '>'
+    '?', ':', '{'
 };
 
 /**
@@ -775,6 +777,106 @@ static enum ParseDirective eat_comment(
     }
 }
 
+/// What the first token of a line means for the line before it.
+enum LineStart {
+    /// The line starts a new statement.
+    LINE_STARTS_STATEMENT,
+    /// The line continues the statement, with a token that the internal lexer reads.
+    LINE_CONTINUES,
+    /// The line continues the statement, with a token that the scanner has read and marked the end of.
+    LINE_CONTINUES_WITH_TOKEN
+};
+
+/// Decides whether the line that begins here continues the previous one. Swift reads an operator with whitespace on
+/// both sides as a binary operator, and one with whitespace on its left only as a prefix operator; the line break is
+/// whitespace on the left, so what follows the operator settles it. A comment counts as whitespace. `prior_char` is
+/// the first character of the line if it has already been consumed, or `\0`.
+static enum LineStart eat_line_start(
+    TSLexer *lexer,
+    const bool *valid_symbols,
+    const int32_t prior_char,
+    enum TokenType *symbol_result
+) {
+    int32_t first_char = prior_char ? prior_char : lexer->lookahead;
+
+    // `is` is a reserved word, so it can only be the cast check.
+    if (first_char == 'i') {
+        advance(lexer);
+        if (lexer->lookahead != 's') {
+            return LINE_STARTS_STATEMENT;
+        }
+        advance(lexer);
+        return iswalnum(lexer->lookahead) || lexer->lookahead == '_' ? LINE_STARTS_STATEMENT : LINE_CONTINUES;
+    }
+
+    bool saw_operator = eat_operators(
+                            lexer,
+                            valid_symbols,
+                            /* mark_end */ false,
+                            /* token_is_immediate */ false,
+                            prior_char,
+                            symbol_result
+                        );
+    // These either never begin a statement, or have their own rule for the character that may follow them.
+    if (saw_operator && *symbol_result != CUSTOM_OPERATOR) {
+        if (!is_cross_semi_token(*symbol_result)) {
+            return LINE_STARTS_STATEMENT;
+        }
+        lexer->mark_end(lexer);
+        return LINE_CONTINUES_WITH_TOKEN;
+    }
+
+    if (!saw_operator && !is_legal_custom_operator(0, first_char, first_char)) {
+        return LINE_STARTS_STATEMENT;
+    }
+
+    // Read the rest of the operator, then look at what follows it. A scanner token ends with the operator, so mark its
+    // end; otherwise leave the mark before the operator, where an implicit semicolon goes.
+    bool before_comment = false;
+    while (!before_comment && is_legal_custom_operator(2, first_char, lexer->lookahead)) {
+        if (lexer->lookahead == '/') {
+            if (saw_operator) {
+                lexer->mark_end(lexer);
+            }
+            advance(lexer);
+            before_comment = lexer->lookahead == '/' || lexer->lookahead == '*';
+        } else {
+            advance(lexer);
+        }
+    }
+
+    bool spaced = before_comment || lexer->lookahead == '\0' || iswspace(lexer->lookahead);
+    if (saw_operator) {
+        if (!spaced) {
+            return LINE_STARTS_STATEMENT;
+        }
+        if (!before_comment) {
+            lexer->mark_end(lexer);
+        }
+        return LINE_CONTINUES_WITH_TOKEN;
+    }
+
+    if (!spaced) {
+        // Only an operator that has a prefix form can start a statement; so can a `<#placeholder#>`.
+        bool has_prefix_form = first_char == '&' || first_char == '~' || first_char == '+' || first_char == '-' ||
+                               first_char == '!' || first_char == '.' || first_char == '/' ||
+                               (first_char == '<' && lexer->lookahead == '#');
+        return has_prefix_form ? LINE_STARTS_STATEMENT : LINE_CONTINUES;
+    }
+
+    // `...` alone on its line is the unbounded range, so an operator starting with `.` needs its operand beside it.
+    if (first_char == '.') {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            advance(lexer);
+        }
+        if (before_comment || lexer->lookahead == '/' || lexer->lookahead == '\n' || lexer->lookahead == '\r' || lexer->lookahead == '\0') {
+            return LINE_STARTS_STATEMENT;
+        }
+    }
+
+    return LINE_CONTINUES;
+}
+
 static enum ParseDirective eat_whitespace(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -828,8 +930,22 @@ static enum ParseDirective eat_whitespace(
             } else if (any_comment == STOP_PARSING_END_OF_FILE) {
                 return STOP_PARSING_END_OF_FILE;
             } else if (any_comment == CONTINUE_PARSING_SLASH_CONSUMED) {
-                // We accidentally ate a slash -- we should actually bail out, say we saw nothing, and let the next pass
-                // take it from after the newline.
+                // We accidentally ate a slash. If it may begin an operator or a regex literal, and a statement could
+                // end here, decide now whether it does.
+                if (semi_is_valid && lexer->lookahead != '/') {
+                    switch (eat_line_start(lexer, valid_symbols, '/', symbol_result)) {
+                    case LINE_STARTS_STATEMENT:
+                        // The end is still marked before the slash.
+                        *symbol_result = IMPLICIT_SEMI;
+                        return STOP_PARSING_TOKEN_FOUND;
+                    case LINE_CONTINUES_WITH_TOKEN:
+                        return STOP_PARSING_TOKEN_FOUND;
+                    case LINE_CONTINUES:
+                        return STOP_PARSING_NOTHING_FOUND;
+                    }
+                }
+
+                // Otherwise bail out, say we saw nothing, and let the next pass take it from after the newline.
                 return CONTINUE_PARSING_SLASH_CONSUMED;
             } else if (lexer->lookahead == '/') {
                 // There wasn't a multiline comment, which we know means that the comment parser ate its `/` and then
@@ -1143,24 +1259,31 @@ bool tree_sitter_swift_external_scanner_scan(
     }
     // Now consume any operators that might cause our whitespace to be suppressed.
     enum TokenType operator_result;
+    if (has_ws_result) {
+        switch (eat_line_start(lexer, valid_symbols, '\0', &operator_result)) {
+        case LINE_STARTS_STATEMENT:
+            // Don't `mark_end`, since we may have advanced through some operators.
+            lexer->result_symbol = ws_result;
+            return true;
+        case LINE_CONTINUES_WITH_TOKEN:
+            lexer->result_symbol = operator_result;
+            return true;
+        case LINE_CONTINUES:
+            return false;
+        }
+    }
+
     bool saw_operator = eat_operators(
                             lexer,
                             valid_symbols,
-                            /* mark_end */ !has_ws_result,
+                            /* mark_end */ true,
                             token_is_immediate,
                             comment == CONTINUE_PARSING_SLASH_CONSUMED ? '/' : '\0',
                             &operator_result
                         );
 
-    if (saw_operator && (!has_ws_result || is_cross_semi_token(operator_result))) {
+    if (saw_operator) {
         lexer->result_symbol = operator_result;
-        if (has_ws_result) lexer->mark_end(lexer);
-        return true;
-    }
-
-    if (has_ws_result) {
-        // Don't `mark_end`, since we may have advanced through some operators.
-        lexer->result_symbol = ws_result;
         return true;
     }
 
