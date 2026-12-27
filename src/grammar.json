@@ -4818,12 +4818,28 @@
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "PREC_RIGHT",
-                  "value": -2,
+                  "type": "PREC_DYNAMIC",
+                  "value": -1,
+                  "content": {
+                    "type": "PREC_RIGHT",
+                    "value": -2,
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_expression"
+                    }
+                  }
+                },
+                {
+                  "type": "PREC_DYNAMIC",
+                  "value": -1,
                   "content": {
                     "type": "SYMBOL",
-                    "name": "_expression"
+                    "name": "_consume_operand"
                   }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_constructor_operand"
                 },
                 {
                   "type": "PREC_LEFT",
@@ -6587,15 +6603,6 @@
             "type": "ALIAS",
             "content": {
               "type": "SYMBOL",
-              "name": "_condition_consume_constructor"
-            },
-            "named": true,
-            "value": "consume_expression"
-          },
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
               "name": "_condition_try_on_name"
             },
             "named": true,
@@ -6717,27 +6724,6 @@
           }
         }
       ]
-    },
-    "_condition_consume_constructor": {
-      "type": "PREC",
-      "value": 1,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "_consume_operator"
-          },
-          {
-            "type": "FIELD",
-            "name": "expr",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_constructor_operand"
-            }
-          }
-        ]
-      }
     },
     "_condition_try_on_name": {
       "type": "PREC",
