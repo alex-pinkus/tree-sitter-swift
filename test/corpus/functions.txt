@@ -1621,6 +1621,194 @@ func makePairs<each First, each Second>(
                       (value_parameter_pack
                         (simple_identifier)))))))))))))
 
+================================================================================
+Calls to a function named each
+================================================================================
+
+each()
+each(1)
+each (x)
+each { $0 }
+each(x) { $0 }
+let a = each()
+let b = each(x)
+let c = each { $0 }
+if each() { }
+_ = (repeat each(x))
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (tuple_expression
+      (value_pack_expansion
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))))))
+
+================================================================================
+A value named each
+================================================================================
+
+each.count
+each[0]
+each == 1
+if each { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (navigation_expression
+    (simple_identifier)
+    (navigation_suffix
+      (simple_identifier)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal)))))
+  (equality_expression
+    (simple_identifier)
+    (integer_literal))
+  (if_statement
+    (simple_identifier)))
+
+================================================================================
+Parameter pack elements
+================================================================================
+
+each x
+each x.y
+each x()
+let a = each x
+_ = (repeat (each x, each y))
+_ = (repeat (each x).y)
+_ = (repeat each T, Int).self
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (value_parameter_pack
+    (simple_identifier))
+  (value_parameter_pack
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier))))
+  (value_parameter_pack
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (value_parameter_pack
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (tuple_expression
+      (value_pack_expansion
+        (tuple_expression
+          (value_parameter_pack
+            (simple_identifier))
+          (value_parameter_pack
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (tuple_expression
+      (value_pack_expansion
+        (navigation_expression
+          (tuple_expression
+            (value_parameter_pack
+              (simple_identifier)))
+          (navigation_suffix
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_expression
+        (value_pack_expansion
+          (value_parameter_pack
+            (simple_identifier)))
+        (simple_identifier))
+      (navigation_suffix
+        (simple_identifier)))))
+
 ===
 Parameter lists with trailing commas
 ===

@@ -2140,17 +2140,21 @@
       "type": "PREC_LEFT",
       "value": 0,
       "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "each"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "_unannotated_type"
-          }
-        ]
+        "type": "PREC_DYNAMIC",
+        "value": -1,
+        "content": {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "each"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_unannotated_type"
+            }
+          ]
+        }
       }
     },
     "type_pack_expansion": {
@@ -4827,27 +4831,31 @@
       }
     },
     "_consume_operator": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "STRING",
+      "type": "PREC_DYNAMIC",
+      "value": -1,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "consume"
+            },
+            "named": false,
             "value": "consume"
           },
-          "named": false,
-          "value": "consume"
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "STRING",
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "copy"
+            },
+            "named": false,
             "value": "copy"
-          },
-          "named": false,
-          "value": "copy"
-        }
-      ]
+          }
+        ]
+      }
     },
     "_consume_postfix_expression": {
       "type": "SEQ",
@@ -8675,14 +8683,27 @@
         "type": "SEQ",
         "members": [
           {
-            "type": "STRING",
-            "value": "each"
+            "type": "SYMBOL",
+            "name": "_each_operator"
           },
           {
             "type": "SYMBOL",
             "name": "_expression"
           }
         ]
+      }
+    },
+    "_each_operator": {
+      "type": "PREC_DYNAMIC",
+      "value": -1,
+      "content": {
+        "type": "ALIAS",
+        "content": {
+          "type": "STRING",
+          "value": "each"
+        },
+        "named": false,
+        "value": "each"
       }
     },
     "value_pack_expansion": {
@@ -14925,10 +14946,6 @@
     ],
     [
       "_contextual_simple_identifier",
-      "type_parameter_pack"
-    ],
-    [
-      "_contextual_simple_identifier",
       "type_pack_expansion"
     ],
     [
@@ -14966,6 +14983,23 @@
     [
       "_contextual_simple_identifier",
       "_unsafe_operator"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_each_operator"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "type_parameter_pack"
+    ],
+    [
+      "_each_operator",
+      "type_parameter_pack"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_each_operator",
+      "type_parameter_pack"
     ]
   ],
   "precedences": [],
