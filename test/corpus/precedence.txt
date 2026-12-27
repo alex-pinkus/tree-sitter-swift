@@ -330,6 +330,256 @@ Prefix operators bind tighter than every binary operator
         (type_identifier)))))
 
 ================================================================================
+Prefix operators apply to the postfix chain of a parenthesised or bracketed operand
+================================================================================
+
+!(a ?? b).c
+![1].d()
+-(a)[0]!
+let x = !(a)
++(a, b)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (prefix_expression
+    (bang)
+    (navigation_expression
+      (tuple_expression
+        (nil_coalescing_expression
+          (simple_identifier)
+          (simple_identifier)))
+      (navigation_suffix
+        (simple_identifier))))
+  (prefix_expression
+    (bang)
+    (call_expression
+      (navigation_expression
+        (array_literal
+          (integer_literal))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (value_arguments))))
+  (prefix_expression
+    (postfix_expression
+      (call_expression
+        (tuple_expression
+          (simple_identifier))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))
+      (bang)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (tuple_expression
+        (simple_identifier))))
+  (prefix_expression
+    (tuple_expression
+      (simple_identifier)
+      (simple_identifier))))
+
+================================================================================
+Prefix operators apply to an implicit member and its chain
+================================================================================
+
+!.a.b
+let x = -.a(1)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (prefix_expression
+    (bang)
+    (prefix_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (call_expression
+        (prefix_expression
+          (simple_identifier))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))))))))
+
+================================================================================
+Prefix operators apply to member access, subscripts and postfix operators
+================================================================================
+
+let x = !a.b
+~a.b[0].c
+f(&a.b)
+-a!.b
+!a?.b.c()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))))
+  (prefix_expression
+    (navigation_expression
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (prefix_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier))))))))
+  (prefix_expression
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (navigation_suffix
+        (simple_identifier))))
+  (prefix_expression
+    (bang)
+    (call_expression
+      (navigation_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (value_arguments)))))
+
+================================================================================
+Operators with no operand after them are references
+================================================================================
+
+a.reduce(0, +)
+a.sorted(by: >)
+let f = (-)(1, 2)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal))
+        (value_argument))))
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (value_argument_label
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (tuple_expression)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (integer_literal))
+          (value_argument
+            (integer_literal)))))))
+
+================================================================================
+A binary operator before a parenthesised operand is not a prefix operator
+================================================================================
+
+a - (b).c
+a
+  + (b).c
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (additive_expression
+    (simple_identifier)
+    (navigation_expression
+      (tuple_expression
+        (simple_identifier))
+      (navigation_suffix
+        (simple_identifier))))
+  (additive_expression
+    (simple_identifier)
+    (navigation_expression
+      (tuple_expression
+        (simple_identifier))
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
+A property observer block after a prefixed value is not a trailing closure
+================================================================================
+
+var x = !f(1) { didSet { g() } }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))))))
+    (willset_didset_block
+      (didset_clause
+        (statements
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))))))
+
+================================================================================
 Ranges, casts and type checks against neighbouring operators
 ================================================================================
 

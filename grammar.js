@@ -42,6 +42,8 @@ const PRECS = {
   // Prefix operators bind tighter than any binary operator (`-a * b` is `(-a) * b`,
   // `~a & b` is `(~a) & b`) and looser than calls (`!f()` is `!(f())`).
   prefix_operations: 14,
+  // Above the default 0 of the operator-reference and binary-operator readings of the same token.
+  prefix_operator_token: 1,
   // Above every binary and prefix operator: see `call_expression`.
   call_with_arguments: 15,
   // An implicit member (`.foo`) is complete before an argument list applies to it: `.foo(x)`
@@ -155,10 +157,6 @@ module.exports = grammar({
     // Inside a switch case, an attribute or modifier after a statement could start either the next statement or the
     // next case's modifiers (`@unknown default:`).
     [$.statements],
-    // `+(...)` is ambigously either "call the function produced by a reference to the operator `+`" or "use the unary
-    // operator `+` on the result of the parenthetical expression."
-    [$._additive_operator, $._prefix_unary_operator],
-    [$._referenceable_operator, $._prefix_unary_operator],
     // `{ [self, b, c] ...` could be a capture list or an array literal depending on what else happens.
     [$.capture_list_item, $._expression],
     [$._primary_expression, $.capture_list_item],
@@ -1651,8 +1649,11 @@ module.exports = grammar({
     _multiplicative_operator: ($) =>
       choice("*", alias(token(prec(PRECS.regex, "/")), "/"), "%"),
     as_operator: ($) => choice($._as, $._as_quest, $._as_bang),
+    // Before an operand an operator is a prefix operator, never a reference to the operator function
+    // (`reduce(0, +)`): `+(a, b)` applies unary `+` to a tuple, and `!(a).b` is `!((a).b)`.
     _prefix_unary_operator: ($) =>
       prec.right(
+        PRECS.prefix_operator_token,
         choice("++", "--", "-", "+", $.bang, "&", "~", $.custom_operator)
       ),
     // A rule of its own, as when it was one of `_prefix_unary_operator`'s choices: the reduction is
