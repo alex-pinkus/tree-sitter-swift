@@ -4359,3 +4359,100 @@ Statement labels with non-ASCII names
     (statements
       (control_transfer_statement
         (simple_identifier)))))
+
+================================================================================
+For-in over try on an operand with no call
+================================================================================
+
+for p in try [a(), b()] { _ = p }
+for p in try! ([a]) { }
+for p in try a.b { }
+for p in try await [a] { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (array_literal
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (statements
+      (assignment
+        (directly_assignable_expression
+          (simple_identifier))
+        (simple_identifier))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (tuple_expression
+        (array_literal
+          (simple_identifier)))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (await_expression
+        (array_literal
+          (simple_identifier))))))
+
+================================================================================
+For-in over try on a call with a trailing closure
+================================================================================
+
+for p in try a.filter { $0 } { }
+for p in try [a].map { $0 } { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (call_expression
+        (navigation_expression
+          (array_literal
+            (simple_identifier))
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier))))))))
