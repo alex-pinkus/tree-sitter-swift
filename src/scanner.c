@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 37
+#define TOKEN_COUNT 40
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -42,7 +42,10 @@ enum TokenType {
     FAKE_TRY_BANG,
     IN_STRING_LITERAL,
     MODIFIER_MARKER,
-    POSTFIX_IF_MARKER
+    POSTFIX_IF_MARKER,
+    UNSAFE_OPERATOR,
+    UNSAFE_BEFORE_BRACE,
+    IMPLICIT_MEMBER_MARKER
 };
 
 #define OPERATOR_COUNT 20
@@ -1100,6 +1103,134 @@ static bool skip_whitespace_and_comments(TSLexer *lexer) {
     }
 }
 
+/// Skips whitespace and block comments up to the next token on this line. Returns false if the line ends first. Records
+/// whether anything was skipped, and whether the token is a `/` that has been read already.
+static bool skip_to_token_on_line(TSLexer *lexer, bool *skipped, bool *slash_consumed) {
+    for (;;) {
+        while (iswspace(lexer->lookahead)) {
+            if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+                return false;
+            }
+            advance(lexer);
+            *skipped = true;
+        }
+
+        if (lexer->lookahead != '/') {
+            return lexer->lookahead != '\0';
+        }
+
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            return false;
+        }
+        if (lexer->lookahead != '*') {
+            *slash_consumed = true;
+            return true;
+        }
+        advance(lexer);
+        *skipped = true;
+
+        unsigned nesting_depth = 1;
+        int32_t previous = '\0';
+        while (nesting_depth > 0) {
+            int32_t current = lexer->lookahead;
+            // As in Swift, what follows a comment that spans lines is at the start of a line.
+            if (current == '\0' || current == '\n' || current == '\r') {
+                return false;
+            }
+            advance(lexer);
+            if (previous == '*' && current == '/') {
+                nesting_depth--;
+                previous = '\0';
+            } else if (previous == '/' && current == '*') {
+                nesting_depth++;
+                previous = '\0';
+            } else {
+                previous = current;
+            }
+        }
+    }
+}
+
+/// Reads `unsafe` where it is an operator, following Swift's rule. The operand has to be on the same line. A `(`, `[`, `.`
+/// or operator that touches the word continues an expression that starts with a variable of that name; after whitespace or
+/// a comment, it starts the operand, unless it is an operator with whitespace on both sides, which is a binary one.
+static bool eat_unsafe_operator(TSLexer *lexer, const bool *valid_symbols, enum TokenType *symbol_result) {
+    for (const char *c = "unsafe"; *c; c++) {
+        if (lexer->lookahead != *c) {
+            return false;
+        }
+        advance(lexer);
+    }
+    if (continues_word(lexer->lookahead)) {
+        return false;
+    }
+    lexer->mark_end(lexer);
+
+    *symbol_result = UNSAFE_OPERATOR;
+    bool spaced = false;
+    bool slash_consumed = false;
+    if (!skip_to_token_on_line(lexer, &spaced, &slash_consumed)) {
+        return false;
+    }
+
+    int32_t next = slash_consumed ? '/' : lexer->lookahead;
+    switch (next) {
+    case '{':
+        *symbol_result = UNSAFE_BEFORE_BRACE;
+        return valid_symbols[UNSAFE_BEFORE_BRACE];
+    case '"':
+    case '`':
+    case '#':
+    case '@':
+    case '\\':
+        return true;
+    case ')':
+    case ']':
+    case '}':
+    case ',':
+    case ':':
+    case ';':
+    // A ternary's `?`.
+    case '?':
+        return false;
+    default:
+        break;
+    }
+
+    if (!spaced) {
+        return false;
+    }
+
+    if (is_legal_custom_operator(0, next, next)) {
+        // None of these has a prefix form.
+        if (next == '=' || next == '*' || next == '%' || next == '<' || next == '>' || next == '|' || next == '^') {
+            return false;
+        }
+        if (!slash_consumed) {
+            advance(lexer);
+        }
+        while (is_legal_custom_operator(2, next, lexer->lookahead)) {
+            advance(lexer);
+        }
+        return lexer->lookahead != '\0' && !iswspace(lexer->lookahead) && lexer->lookahead != ')' &&
+               lexer->lookahead != ']' && lexer->lookahead != '}' && lexer->lookahead != ',';
+    }
+
+    // Reserved words that continue an expression or end it, such as `unsafe` naming a closure's parameter in
+    // `{ unsafe in ... }`.
+    char word[6] = {0};
+    for (uint32_t length = 0; continues_word(lexer->lookahead); length++) {
+        if (length == sizeof(word) - 1 || lexer->lookahead > 127) {
+            return true;
+        }
+        word[length] = (char) lexer->lookahead;
+        advance(lexer);
+    }
+    return strcmp(word, "as") != 0 && strcmp(word, "is") != 0 && strcmp(word, "in") != 0 &&
+           strcmp(word, "else") != 0 && strcmp(word, "where") != 0;
+}
+
 /// Whether the `#if` here applies to the expression before it. As in Swift, it does if its first branch starts with a
 /// member (`.padding()`), which may sit inside further `#if`s. The end of the token is not marked.
 static bool is_at_postfix_if(TSLexer *lexer) {
@@ -1658,6 +1789,23 @@ bool tree_sitter_swift_external_scanner_scan(
     if (comment == STOP_PARSING_END_OF_FILE) {
         return false;
     }
+
+    // No other token that is read here starts with a `u`.
+    if (
+        !has_ws_result &&
+        comment != CONTINUE_PARSING_SLASH_CONSUMED &&
+        lexer->lookahead == 'u' &&
+        valid_symbols[UNSAFE_OPERATOR] &&
+        !valid_symbols[IMPLICIT_MEMBER_MARKER]
+    ) {
+        enum TokenType unsafe_result;
+        if (!eat_unsafe_operator(lexer, valid_symbols, &unsafe_result)) {
+            return false;
+        }
+        lexer->result_symbol = unsafe_result;
+        return true;
+    }
+
     // Now consume any operators that might cause our whitespace to be suppressed.
     // Overwritten only if a token is read, so this stands for "no keyword".
     enum TokenType operator_result = IMPLICIT_SEMI;

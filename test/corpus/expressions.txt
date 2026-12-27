@@ -2264,6 +2264,290 @@ unsafe self.storage = raw
       (simple_identifier))))
 
 ================================================================================
+Unsafe as the name of a variable or function
+================================================================================
+
+unsafe.x
+unsafe.x = 1
+unsafe[0]
+unsafe(x)
+unsafe!.x
+unsafe - x
+unsafe-x
+unsafe ... x
+f(unsafe, unsafe)
+let a = try unsafe.x()
+let b = unsafe
+  .x
+let c = unsafe
+(d).e()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (navigation_expression
+    (simple_identifier)
+    (navigation_suffix
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier))))
+    (integer_literal))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (navigation_expression
+    (postfix_expression
+      (simple_identifier)
+      (bang))
+    (navigation_suffix
+      (simple_identifier)))
+  (additive_expression
+    (simple_identifier)
+    (simple_identifier))
+  (additive_expression
+    (simple_identifier)
+    (simple_identifier))
+  (range_expression
+    (simple_identifier)
+    (simple_identifier))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier))
+        (value_argument
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (call_expression
+    (navigation_expression
+      (tuple_expression
+        (simple_identifier))
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
+Unsafe before a parenthesis, bracket or dot after whitespace
+================================================================================
+
+unsafe (x)
+unsafe (x).y = 1
+unsafe [0]
+unsafe .x
+unsafe/* c */(x)
+unsafe -x
+let a = unsafe (b) + c
+let d = try unsafe (e)
+f(unsafe (x))
+let g = /unsafe (x)/
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (unsafe_expression
+    (tuple_expression
+      (simple_identifier)))
+  (unsafe_expression
+    (assignment
+      (directly_assignable_expression
+        (navigation_expression
+          (tuple_expression
+            (simple_identifier))
+          (navigation_suffix
+            (simple_identifier))))
+      (integer_literal)))
+  (unsafe_expression
+    (array_literal
+      (integer_literal)))
+  (unsafe_expression
+    (prefix_expression
+      (simple_identifier)))
+  (unsafe_expression
+    (multiline_comment)
+    (tuple_expression
+      (simple_identifier)))
+  (unsafe_expression
+    (prefix_expression
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (additive_expression
+        (tuple_expression
+          (simple_identifier))
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (unsafe_expression
+        (tuple_expression
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (unsafe_expression
+            (tuple_expression
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
+================================================================================
+Unsafe before a brace
+================================================================================
+
+let a = unsafe { 1 }
+if unsafe { return }
+if unsafe (a) { return }
+if unsafe.a { return }
+for b in unsafe { c() }
+for b in unsafe (c) { d() }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (lambda_literal
+        (statements
+          (integer_literal)))))
+  (if_statement
+    (simple_identifier)
+    (statements
+      (control_transfer_statement)))
+  (if_statement
+    (unsafe_expression
+      (tuple_expression
+        (simple_identifier)))
+    (statements
+      (control_transfer_statement)))
+  (if_statement
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (statements
+      (control_transfer_statement)))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (simple_identifier)
+    (statements
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (tuple_expression
+        (simple_identifier)))
+    (statements
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments))))))
+
+================================================================================
+Unsafe as the name of a member
+================================================================================
+
+x.unsafe (y)
+f(.unsafe (y))
+switch x {
+case .unsafe (let y): break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (call_expression
+            (prefix_expression
+              (simple_identifier))
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)
+          (pattern
+            (value_binding_pattern)
+            (simple_identifier))))
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
 Nested unsafe expressions
 ================================================================================
 
