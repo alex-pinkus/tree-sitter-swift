@@ -578,6 +578,7 @@ module.exports = grammar({
         optional($._async_keyword),
         optional(choice($.throws_clause, $.throws)),
         $._arrow_operator,
+        optional($.parameter_modifiers),
         field("return_type", $._type)
       ),
     array_type: ($) =>

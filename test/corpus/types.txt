@@ -884,3 +884,66 @@ _ = ((Int, any P), Int,).self
             (type_identifier))))
       (navigation_suffix
         (simple_identifier)))))
+
+================================================================================
+Sending result on a function type
+================================================================================
+
+func f(_ body: () async throws -> sending Int) {}
+typealias Make = () -> sending (Int) -> sending T
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (function_type
+        (tuple_type)
+        (throws)
+        (parameter_modifiers
+          (parameter_modifier))
+        (user_type
+          (type_identifier))))
+    (function_body))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (parameter_modifiers
+        (parameter_modifier))
+      (function_type
+        (tuple_type
+          (tuple_type_item
+            (user_type
+              (type_identifier))))
+        (parameter_modifiers
+          (parameter_modifier))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Type named sending as a function type result
+================================================================================
+
+typealias Make = () -> sending
+typealias Optionally = () -> sending?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (user_type
+        (type_identifier))))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (optional_type
+        (user_type
+          (type_identifier))))))
