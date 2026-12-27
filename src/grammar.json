@@ -7529,12 +7529,29 @@
         }
       ]
     },
+    "_attributed_macro": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "modifiers"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "macro_invocation"
+        }
+      ]
+    },
     "_top_level_statement": {
       "type": "CHOICE",
       "members": [
         {
           "type": "SYMBOL",
           "name": "_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_attributed_macro"
         },
         {
           "type": "SYMBOL",
@@ -9378,8 +9395,16 @@
           ]
         },
         {
-          "type": "SYMBOL",
-          "name": "_macro_signature"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_macro_signature"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -10242,17 +10267,8 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "_type_level_declaration"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "directive"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_class_member"
             },
             {
               "type": "REPEAT",
@@ -10264,17 +10280,8 @@
                     "name": "_class_member_separator"
                   },
                   {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "_type_level_declaration"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "directive"
-                      }
-                    ]
+                    "type": "SYMBOL",
+                    "name": "_class_member"
                   }
                 ]
               }
@@ -10292,6 +10299,40 @@
               "type": "BLANK"
             }
           ]
+        }
+      ]
+    },
+    "_class_member": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_type_level_declaration"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_freestanding_member"
+        }
+      ]
+    },
+    "_freestanding_member": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "directive"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "diagnostic"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "macro_invocation"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_attributed_macro"
         }
       ]
     },
@@ -10755,11 +10796,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_type_level_declaration"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "directive"
+                "name": "_class_member"
               }
             ]
           }
@@ -11294,7 +11331,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "directive"
+                  "name": "_freestanding_member"
                 }
               ]
             },
@@ -11316,7 +11353,7 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "directive"
+                        "name": "_freestanding_member"
                       }
                     ]
                   }

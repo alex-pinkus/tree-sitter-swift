@@ -1813,9 +1813,13 @@ module.exports = grammar({
         $.control_transfer_statement,
         $._bare_control_transfer_and_directive
       ),
+    // Used at the top level and among a type's members, not in function bodies: modifier words are ordinary names
+    // there (`prefix = ""`).
+    _attributed_macro: ($) => seq($.modifiers, $.macro_invocation),
     _top_level_statement: ($) =>
       choice(
         $._expression,
+        $._attributed_macro,
         $._global_declaration,
         $._labeled_statement,
         $._throw_statement
@@ -2162,7 +2166,7 @@ module.exports = grammar({
         $._macro_head,
         $.simple_identifier,
         optional($.type_parameters),
-        $._macro_signature,
+        optional($._macro_signature),
         optional(field("definition", $.macro_definition)),
         optional($.type_constraints)
       ),
@@ -2274,11 +2278,18 @@ module.exports = grammar({
     _class_member_separator: ($) => choice($._semi, $.multiline_comment),
     _class_member_declarations: ($) =>
       seq(
-        sep1(
-          choice($._type_level_declaration, $.directive),
-          $._class_member_separator
-        ),
+        sep1($._class_member, $._class_member_separator),
         optional($._class_member_separator)
+      ),
+    _class_member: ($) =>
+      choice($._type_level_declaration, $._freestanding_member),
+    // Lines that may sit among a type's members without declaring one.
+    _freestanding_member: ($) =>
+      choice(
+        $.directive,
+        $.diagnostic,
+        $.macro_invocation,
+        $._attributed_macro
       ),
     _function_value_parameters: ($) =>
       repeat1(
@@ -2347,11 +2358,7 @@ module.exports = grammar({
     throws_clause: ($) =>
       seq($._throws_keyword, "(", field("type", $._unannotated_type), ")"),
     enum_class_body: ($) =>
-      seq(
-        "{",
-        repeat(choice($.enum_entry, $._type_level_declaration, $.directive)),
-        "}"
-      ),
+      seq("{", repeat(choice($.enum_entry, $._class_member)), "}"),
     enum_entry: ($) =>
       seq(
         optional($.modifiers),
@@ -2415,7 +2422,10 @@ module.exports = grammar({
       seq("{", optional($._protocol_member_declarations), "}"),
     _protocol_member_declarations: ($) =>
       seq(
-        sep1(choice($._protocol_member_declaration, $.directive), $._semi),
+        sep1(
+          choice($._protocol_member_declaration, $._freestanding_member),
+          $._semi
+        ),
         optional($._semi)
       ),
     _protocol_member_declaration: ($) =>
