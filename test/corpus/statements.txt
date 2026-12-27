@@ -3694,14 +3694,13 @@ func load(_ x: Int, _ d: Int) throws {
                     (simple_identifier)))))))))))
 
 ================================================================================
-Consume operand starts with a name, not try or a prefix operator
+Consume operand starts with a name
 ================================================================================
 
 func f(_ a: Int, _ b: Int) {
   while consume a == b { }
 }
-func g() { if consume !a {} }
-if consume try f() == b {}
+if consume a.b == b {}
 
 --------------------------------------------------------------------------------
 
@@ -3725,43 +3724,6 @@ if consume try f() == b {}
             (consume_expression
               (simple_identifier))
             (simple_identifier))))))
-  (function_declaration
-    (simple_identifier)
-    (function_body
-      (ERROR
-        (consume_expression
-          (call_expression
-            (prefix_expression
-              (bang)
-              (simple_identifier))
-            (call_suffix
-              (lambda_literal)))))))
-  (ERROR
-    (consume_expression
-      (call_expression
-        (equality_expression
-          (try_expression
-            (try_operator)
-            (call_expression
-              (simple_identifier)
-              (call_suffix
-                (value_arguments))))
-          (simple_identifier))
-        (call_suffix
-          (lambda_literal))))))
-
-================================================================================
-Consumption of a member or postfix operand cannot start with try
-================================================================================
-
-if consume a.b == b {}
-func g() { if copy try f().z == b {} }
-func h() { if consume try f()! == b {} }
-if consume try f().z == b {}
-
---------------------------------------------------------------------------------
-
-(source_file
   (if_statement
     (equality_expression
       (consume_expression
@@ -3769,59 +3731,124 @@ if consume try f().z == b {}
           (simple_identifier)
           (navigation_suffix
             (simple_identifier))))
-      (simple_identifier)))
-  (function_declaration
-    (simple_identifier)
-    (function_body
-      (ERROR
-        (consume_expression
-          (call_expression
-            (equality_expression
-              (navigation_expression
-                (try_expression
-                  (try_operator)
-                  (call_expression
-                    (simple_identifier)
-                    (call_suffix
-                      (value_arguments))))
-                (navigation_suffix
-                  (simple_identifier)))
-              (simple_identifier))
-            (call_suffix
-              (lambda_literal)))))))
-  (function_declaration
-    (simple_identifier)
-    (function_body
-      (ERROR
-        (consume_expression
-          (call_expression
-            (equality_expression
-              (postfix_expression
-                (try_expression
-                  (try_operator)
-                  (call_expression
-                    (simple_identifier)
-                    (call_suffix
-                      (value_arguments))))
-                (bang))
-              (simple_identifier))
-            (call_suffix
-              (lambda_literal)))))))
+      (simple_identifier))))
+
+================================================================================
+Consume operand cannot start with a prefix operator
+================================================================================
+
+if consume !a {}
+
+--------------------------------------------------------------------------------
+
+(source_file
   (ERROR
     (consume_expression
       (call_expression
-        (equality_expression
-          (navigation_expression
-            (try_expression
-              (try_operator)
-              (call_expression
-                (simple_identifier)
-                (call_suffix
-                  (value_arguments))))
-            (navigation_suffix
-              (simple_identifier)))
+        (prefix_expression
+          (bang)
           (simple_identifier))
         (call_suffix
+          (lambda_literal))))))
+
+================================================================================
+Consume operand cannot start with try
+================================================================================
+
+if consume try f() == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR
+    (equality_expression
+      (try_expression
+        (try_operator)
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments))))
+      (constructor_expression
+        (user_type
+          (type_identifier))
+        (constructor_suffix
+          (lambda_literal))))))
+
+================================================================================
+Consumption of a member operand cannot start with try
+================================================================================
+
+if consume try f().z == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR
+    (equality_expression
+      (navigation_expression
+        (try_expression
+          (try_operator)
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))
+        (navigation_suffix
+          (simple_identifier)))
+      (constructor_expression
+        (user_type
+          (type_identifier))
+        (constructor_suffix
+          (lambda_literal))))))
+
+================================================================================
+Consumption of a postfix operand cannot start with try
+================================================================================
+
+if consume try f()! == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR
+    (equality_expression
+      (postfix_expression
+        (try_expression
+          (try_operator)
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))
+        (bang))
+      (constructor_expression
+        (user_type
+          (type_identifier))
+        (constructor_suffix
+          (lambda_literal))))))
+
+================================================================================
+Copy of a member operand cannot start with try
+================================================================================
+
+if copy try f().z == b {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR
+    (equality_expression
+      (navigation_expression
+        (try_expression
+          (try_operator)
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))
+        (navigation_suffix
+          (simple_identifier)))
+      (constructor_expression
+        (user_type
+          (type_identifier))
+        (constructor_suffix
           (lambda_literal))))))
 
 ================================================================================
