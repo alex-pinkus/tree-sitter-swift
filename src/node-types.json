@@ -9083,6 +9083,10 @@
           "named": true
         },
         {
+          "type": "line_string_literal",
+          "named": true
+        },
+        {
           "type": "simple_identifier",
           "named": true
         }

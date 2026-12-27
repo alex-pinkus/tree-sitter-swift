@@ -3675,6 +3675,34 @@ print("no")
   (directive))
 
 ================================================================================
+Versioned canImport conditions
+================================================================================
+
+#if canImport(A, _version: 2)
+#elseif canImport(A.B, _version: 2.0.1) && !canImport(C, _underlyingVersion: "4.1")
+#endif
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier)
+    (simple_identifier)
+    (integer_literal))
+  (directive
+    (simple_identifier)
+    (simple_identifier)
+    (simple_identifier)
+    (integer_literal)
+    (integer_literal)
+    (integer_literal)
+    (simple_identifier)
+    (simple_identifier)
+    (line_string_literal
+      (line_str_text)))
+  (directive))
+
+================================================================================
 Directive around an attribute on an import
 ================================================================================
 
