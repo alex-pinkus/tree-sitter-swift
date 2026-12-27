@@ -4456,3 +4456,171 @@ for p in try [a].map { $0 } { }
           (lambda_literal
             (statements
               (simple_identifier))))))))
+
+================================================================================
+Closed range with a parenthesized lower bound in a case
+================================================================================
+
+switch value {
+  case (1 + 2)...10:
+    break
+  default:
+    break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (range_expression
+            (pattern
+              (pattern
+                (additive_expression
+                  (integer_literal)
+                  (integer_literal))))
+            (integer_literal))))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Ranges from an implicit member in a case
+================================================================================
+
+switch value {
+  case .min..<0, .max...:
+    break
+  case .a ... .b where flag:
+    break
+  default:
+    break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (range_expression
+            (prefix_expression
+              (simple_identifier))
+            (integer_literal))))
+      (switch_pattern
+        (pattern
+          (open_end_range_expression
+            (prefix_expression
+              (simple_identifier)))))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (range_expression
+            (prefix_expression
+              (simple_identifier))
+            (prefix_expression
+              (simple_identifier)))))
+      (where_keyword)
+      (simple_identifier)
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Ranges from a pattern-like bound inside a tuple case
+================================================================================
+
+switch value {
+  case (.zero..<limit, (a)...):
+    break
+  default:
+    break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (pattern
+            (range_expression
+              (prefix_expression
+                (simple_identifier))
+              (simple_identifier)))
+          (pattern
+            (open_end_range_expression
+              (pattern
+                (pattern
+                  (simple_identifier)))))))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Parenthesized and member case patterns without a range
+================================================================================
+
+switch value {
+  case (a + 1):
+    break
+  case (a, b), .some(let x), .none:
+    break
+  default:
+    break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (pattern
+            (additive_expression
+              (simple_identifier)
+              (integer_literal)))))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (pattern
+            (simple_identifier))
+          (pattern
+            (simple_identifier))))
+      (switch_pattern
+        (pattern
+          (simple_identifier)
+          (pattern
+            (value_binding_pattern)
+            (simple_identifier))))
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))

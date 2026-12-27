@@ -2443,10 +2443,32 @@ module.exports = grammar({
         choice(
           $._universally_allowed_pattern,
           $._binding_pattern,
-          $._expression
+          $._expression,
+          alias($._pattern_range, $.range_expression),
+          alias($._pattern_open_end_range, $.open_end_range_expression)
         ),
         optional($._quest)
       ),
+    // A range whose lower bound starts like a pattern (`.min..<0`, `(a + 1)...b`). The bound
+    // is only known to be a range's once the operator appears.
+    _pattern_range: ($) =>
+      seq(
+        field("start", $._pattern_range_start),
+        field("op", $._range_operator),
+        field("end", $._expression)
+      ),
+    _pattern_open_end_range: ($) =>
+      prec.right(
+        PRECS.open_end_range,
+        seq(field("start", $._pattern_range_start), $._three_dot_operator)
+      ),
+    _pattern_range_start: ($) =>
+      choice(
+        alias($._pattern_implicit_member, $.prefix_expression),
+        alias($._tuple_pattern, $.pattern)
+      ),
+    _pattern_implicit_member: ($) =>
+      seq(field("operation", $._dot), field("target", $.simple_identifier)),
     _non_binding_pattern_with_expr: ($) =>
       seq(
         choice($._universally_allowed_pattern, $._expression),
