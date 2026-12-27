@@ -153,6 +153,10 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
     // `f().b<`: generic arguments of a method, or a comparison.
     [$._unary_expression, $.call_expression],
+    [$._unary_expression, $._conditional_attribute],
+    [$._unary_expression, $._leading_directive],
+    [$._unary_expression, $._leading_directive, $._conditional_attribute],
+    [$._leading_directive, $._conditional_attribute],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -245,9 +249,7 @@ module.exports = grammar({
       $._local_typealias_declaration,
       $._local_function_declaration,
       $._local_class_declaration,
-      $.computed_getter,
-      $.computed_modify,
-      $.computed_setter,
+      $._conditional_attribute,
     ],
     // The `class` modifier is legal in many of the same positions that a class declaration itself would be.
     [$._bodyless_function_declaration, $.property_modifier],
@@ -2090,10 +2092,25 @@ module.exports = grammar({
       ),
     _expression_without_willset_didset: ($) =>
       seq($._equal_sign, field("value", $._expression)),
+    _leading_directive: ($) => seq($.directive, optional($._semi)),
     willset_didset_block: ($) =>
       choice(
-        seq("{", $.willset_clause, optional($.didset_clause), "}"),
-        seq("{", $.didset_clause, optional($.willset_clause), "}")
+        seq(
+          "{",
+          repeat($._leading_directive),
+          $.willset_clause,
+          repeat($.directive),
+          optional(seq($.didset_clause, repeat($.directive))),
+          "}"
+        ),
+        seq(
+          "{",
+          repeat($._leading_directive),
+          $.didset_clause,
+          repeat($.directive),
+          optional(seq($.willset_clause, repeat($.directive))),
+          "}"
+        )
       ),
     willset_clause: ($) =>
       seq(
@@ -2297,7 +2314,7 @@ module.exports = grammar({
       ),
     _function_value_parameter: ($) =>
       seq(
-        optional($.attribute),
+        repeat($._conditional_attribute),
         $.parameter,
         optional(seq($._equal_sign, field("default_value", $._expression)))
       ),
@@ -2486,23 +2503,38 @@ module.exports = grammar({
         "{",
         choice(
           optional($.statements),
-          repeat(
-            choice($.computed_getter, $.computed_setter, $.computed_modify)
+          seq(
+            repeat1(
+              choice($.computed_getter, $.computed_setter, $.computed_modify)
+            ),
+            repeat($._leading_directive)
           )
         ),
         "}"
       ),
     computed_getter: ($) =>
-      seq(repeat($.attribute), $.getter_specifier, optional($._block)),
+      seq(
+        repeat($._conditional_attribute),
+        $.getter_specifier,
+        optional($._block)
+      ),
     computed_modify: ($) =>
-      seq(repeat($.attribute), $.modify_specifier, optional($._block)),
+      seq(
+        repeat($._conditional_attribute),
+        $.modify_specifier,
+        optional($._block)
+      ),
     computed_setter: ($) =>
       seq(
-        repeat($.attribute),
+        repeat($._conditional_attribute),
         $.setter_specifier,
         optional(seq("(", $.simple_identifier, ")")),
         optional($._block)
       ),
+    // Where nothing else can begin with a directive, one may lead the attributes too. Until the next token shows what
+    // the braces hold, a newline after one may be scanned as a `_semi`.
+    _conditional_attribute: ($) =>
+      choice($.attribute, seq($.directive, optional($._semi))),
     getter_specifier: ($) =>
       seq(optional($.mutation_modifier), "get", optional($._getter_effects)),
     setter_specifier: ($) => seq(optional($.mutation_modifier), "set"),

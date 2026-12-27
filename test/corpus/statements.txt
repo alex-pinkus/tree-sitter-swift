@@ -4283,6 +4283,247 @@ func g() {}
     (function_body)))
 
 ================================================================================
+Directives around accessor attributes
+================================================================================
+
+var x: Int {
+  #if A
+  @inlinable
+  #endif
+  get { 1 }
+  #if A
+  @inlinable
+  #endif
+  set {}
+}
+
+var y = 0 {
+  #if A
+  @inlinable
+  #endif
+  didSet {}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (directive
+          (simple_identifier))
+        (attribute
+          (user_type
+            (type_identifier)))
+        (directive)
+        (getter_specifier)
+        (statements
+          (integer_literal)))
+      (computed_setter
+        (directive
+          (simple_identifier))
+        (attribute
+          (user_type
+            (type_identifier)))
+        (directive)
+        (setter_specifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)
+    (willset_didset_block
+      (directive
+        (simple_identifier))
+      (didset_clause
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive))))))
+
+================================================================================
+Directives around accessors
+================================================================================
+
+var x: Int {
+  get { 1 }
+  #if A
+  set {}
+  #endif
+}
+
+var y: Int {
+  #if A
+  get { 1 }
+  #else
+  get { 2 }
+  #endif
+}
+
+var z = 0 {
+  willSet {}
+  #if A
+  didSet {}
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (integer_literal)))
+      (computed_setter
+        (directive
+          (simple_identifier))
+        (setter_specifier))
+      (directive)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (directive
+          (simple_identifier))
+        (getter_specifier)
+        (statements
+          (integer_literal)))
+      (computed_getter
+        (directive)
+        (getter_specifier)
+        (statements
+          (integer_literal)))
+      (directive)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)
+    (willset_didset_block
+      (willset_clause)
+      (directive
+        (simple_identifier))
+      (didset_clause)
+      (directive))))
+
+================================================================================
+Directives in an implicit getter remain statements
+================================================================================
+
+var x: Int {
+  #if A
+  get()
+  #else
+  @a
+  #endif
+  let y = 1
+  return y
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (directive
+          (simple_identifier))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (property_declaration
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive)
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (integer_literal))
+        (control_transfer_statement
+          (simple_identifier))))))
+
+================================================================================
+Directives around parameter attributes
+================================================================================
+
+func f(
+  #if A
+  @a
+  #endif
+  x: Int,
+  #if B
+  @b
+  #else
+  @c
+  #endif
+  @d y: Int = 1
+) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (directive
+      (simple_identifier))
+    (attribute
+      (user_type
+        (type_identifier)))
+    (directive)
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (directive
+      (simple_identifier))
+    (attribute
+      (user_type
+        (type_identifier)))
+    (directive)
+    (attribute
+      (user_type
+        (type_identifier)))
+    (directive)
+    (attribute
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (integer_literal)
+    (function_body)))
+
+================================================================================
 Async let
 ================================================================================
 
