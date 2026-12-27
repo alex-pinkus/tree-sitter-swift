@@ -279,6 +279,8 @@ enum ParseDirective {
 
 struct ScannerState {
     uint32_t ongoing_raw_str_hash_count;
+    // Whether the ongoing raw string is delimited by `"""`, and so may contain line breaks.
+    bool ongoing_raw_str_is_multiline;
 };
 
 // How far to look for the rest of a raw string during error recovery.
@@ -303,6 +305,7 @@ void tree_sitter_swift_external_scanner_destroy(void *payload) {
 void tree_sitter_swift_external_scanner_reset(void *payload) {
     struct ScannerState *state = (struct ScannerState *)payload;
     state->ongoing_raw_str_hash_count = 0;
+    state->ongoing_raw_str_is_multiline = false;
 }
 
 unsigned tree_sitter_swift_external_scanner_serialize(void *payload, char *buffer) {
@@ -312,7 +315,8 @@ unsigned tree_sitter_swift_external_scanner_serialize(void *payload, char *buffe
     buffer[1] = (hash_count >> 16) & 0xff;
     buffer[2] = (hash_count >> 8) & 0xff;
     buffer[3] = (hash_count) & 0xff;
-    return 4;
+    buffer[4] = state->ongoing_raw_str_is_multiline;
+    return 5;
 }
 
 void tree_sitter_swift_external_scanner_deserialize(
@@ -320,7 +324,7 @@ void tree_sitter_swift_external_scanner_deserialize(
     const char *buffer,
     unsigned length
 ) {
-    if (length < 4) {
+    if (length < 5) {
         return;
     }
 
@@ -332,6 +336,7 @@ void tree_sitter_swift_external_scanner_deserialize(
                           );
     struct ScannerState *state = (struct ScannerState *)payload;
     state->ongoing_raw_str_hash_count = hash_count;
+    state->ongoing_raw_str_is_multiline = buffer[4];
 }
 
 static void advance(TSLexer *lexer) {
@@ -1173,6 +1178,9 @@ static bool eat_raw_str_part(
     enum TokenType *symbol_result
 ) {
     uint32_t hash_count = state->ongoing_raw_str_hash_count;
+    bool is_multiline = state->ongoing_raw_str_is_multiline;
+    // The last quote consumed while reading the opening delimiter, which may also start the closing one.
+    uint8_t opening_quote = '\0';
     if (!valid_symbols[RAW_STR_PART]) {
         return false;
     } else if (hash_count == 0) {
@@ -1195,6 +1203,20 @@ static bool eat_raw_str_part(
 
         if (lexer->lookahead == '"') {
             advance(lexer);
+            // A multiline string opens with `"""` at the end of a line.
+            is_multiline = false;
+            if (lexer->lookahead == '"') {
+                advance(lexer);
+                opening_quote = '"';
+                if (lexer->lookahead == '"') {
+                    advance(lexer);
+                    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+                        opening_quote = '\0';
+                        advance(lexer);
+                    }
+                    is_multiline = lexer->lookahead == '\n' || lexer->lookahead == '\r';
+                }
+            }
         } else if (hash_count == 1) {
             lexer->mark_end(lexer);
             *symbol_result = find_possible_compiler_directive(lexer);
@@ -1227,13 +1249,19 @@ static bool eat_raw_str_part(
     // to end our parsing _before_ that sequence. This allows highlighting tools to treat that as a
     // separate token.
     while (lexer->lookahead != '\0') {
-        int32_t last_char = '\0';
+        int32_t last_char = opening_quote;
+        opening_quote = '\0';
         lexer->mark_end(lexer); // We always want to parse thru the start of the string so far
         // Advance through anything that isn't a hash symbol, because we want to count those.
         while (lexer->lookahead != '#' && lexer->lookahead != '\0') {
             if (limit_search && ++distance > MAX_RAW_STR_RECOVERY_DISTANCE) {
                 return false;
             }
+            // Only a multiline string can contain a line break; any other is unterminated at one.
+            if (!is_multiline && (lexer->lookahead == '\n' || lexer->lookahead == '\r')) {
+                return false;
+            }
+
             last_char = lexer->lookahead;
             advance(lexer);
             if (last_char != '\\' || lexer->lookahead == '\\') {
@@ -1264,12 +1292,14 @@ static bool eat_raw_str_part(
                 // Interpolation case! Don't consume those chars; they get saved for grammar.js.
                 *symbol_result = RAW_STR_PART;
                 state->ongoing_raw_str_hash_count = hash_count;
+                state->ongoing_raw_str_is_multiline = is_multiline;
                 return true;
             } else if (last_char == '"') {
                 // The string is finished! Mark the end here, on the very last hash symbol.
                 lexer->mark_end(lexer);
                 *symbol_result = RAW_STR_END_PART;
                 state->ongoing_raw_str_hash_count = 0;
+                state->ongoing_raw_str_is_multiline = false;
                 return true;
             }
             // Nothing special happened - let the string continue.

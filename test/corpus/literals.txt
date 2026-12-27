@@ -115,6 +115,186 @@ This is a string that acts as though it \
     (multi_line_str_text)))
 
 ================================================================================
+Unterminated string ends at the line break
+================================================================================
+
+func foo() {
+  let a = "abcd
+  someObj.call()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (line_string_literal
+            (line_str_text)
+            (MISSING """)))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Unterminated string does not pair with a later quote
+================================================================================
+
+let a = "abc
+let b = "ok"
+let c = "
+foo()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)
+      (MISSING """)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (MISSING """)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
+Unterminated raw string ends at the line break
+================================================================================
+
+let a = #"abc
+let b = 2
+let c = #"x"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ERROR
+      (UNEXPECTED '#'))
+    (line_string_literal
+      (line_str_text)
+      (MISSING """)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
+Line breaks in multiline raw strings
+================================================================================
+
+let a = #"""
+  one
+  \#(x)
+  two
+  """#
+let b = #""#
+let c = #"""#
+let d = #""" e"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
+Single-line string text that resembles whitespace and comments
+================================================================================
+
+let a = "   "
+let b = " // c "
+let d = " \(e) \t "
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)
+      (interpolated_expression
+        (simple_identifier))
+      (line_str_text)
+      (str_escaped_char)
+      (line_str_text))))
+
+================================================================================
 Integer literals
 ================================================================================
 
