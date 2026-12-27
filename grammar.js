@@ -272,7 +272,6 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $.property_behavior_modifier],
     [$._contextual_simple_identifier, $._discard_operator],
     [$._contextual_simple_identifier, $.parameter_modifier],
-    [$._contextual_simple_identifier, $.type_parameter_pack],
     [$._contextual_simple_identifier, $.type_pack_expansion],
     [$._contextual_simple_identifier, $.visibility_modifier],
     [$._contextual_simple_identifier, $.member_modifier],
@@ -285,6 +284,12 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $._consume_operator],
     // `unsafe` is a contextual keyword: identifier in most positions, operator in `unsafe x`.
     [$._contextual_simple_identifier, $._unsafe_operator],
+    // `each` is a contextual keyword: a name in `each(x)`, an operator on a value in `each x`, or part of a type in
+    // `(repeat each T)`.
+    [$._contextual_simple_identifier, $._each_operator],
+    [$._contextual_simple_identifier, $.type_parameter_pack],
+    [$._each_operator, $.type_parameter_pack],
+    [$._contextual_simple_identifier, $._each_operator, $.type_parameter_pack],
   ],
   extras: ($) => [
     $.comment,
@@ -741,7 +746,9 @@ module.exports = grammar({
     _immediate_quest: ($) => token.immediate("?"),
     opaque_type: ($) => prec.right(seq("some", $._unannotated_type)),
     existential_type: ($) => prec.right(seq("any", $._unannotated_type)),
-    type_parameter_pack: ($) => prec.left(seq("each", $._unannotated_type)),
+    // The same dynamic precedence as `_each_operator`, so that `each` does not decide between a type and a value.
+    type_parameter_pack: ($) =>
+      prec.left(prec.dynamic(-1, seq("each", $._unannotated_type))),
     type_pack_expansion: ($) => prec.left(seq("repeat", $._unannotated_type)),
     protocol_composition_type: ($) =>
       prec.left(
@@ -1274,8 +1281,13 @@ module.exports = grammar({
           )
         )
       ),
+    // `consume`, `copy` and `each` are operators only ahead of a name or `self`. Where the word also reads as a name of
+    // its own (`copy.x`, `copy { ... }`, `each(x)`), the negative dynamic precedence makes that reading win.
     _consume_operator: ($) =>
-      choice(alias("consume", "consume"), alias("copy", "copy")),
+      prec.dynamic(
+        -1,
+        choice(alias("consume", "consume"), alias("copy", "copy"))
+      ),
     _consume_postfix_expression: ($) =>
       seq(
         $._consume_operator,
@@ -2046,7 +2058,8 @@ module.exports = grammar({
         )
       ),
     value_parameter_pack: ($) =>
-      prec.left(PRECS.parameter_pack, seq("each", $._expression)),
+      prec.left(PRECS.parameter_pack, seq($._each_operator, $._expression)),
+    _each_operator: ($) => prec.dynamic(-1, alias("each", "each")),
     value_pack_expansion: ($) =>
       prec.left(PRECS.parameter_pack, seq("repeat", $._expression)),
     availability_condition: ($) =>
