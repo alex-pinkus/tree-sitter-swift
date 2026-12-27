@@ -1256,6 +1256,65 @@ default: break
         (control_transfer_statement)))))
 
 ================================================================================
+Macro names that start like a directive
+================================================================================
+
+let a = #elsewhere
+let b = #endifx(1)
+let c = #else_
+let d = #if2
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (integer_literal))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier))))
+
+================================================================================
+Directives followed by punctuation
+================================================================================
+
+#if(A)
+#else// why
+#endif/* why */
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (directive)
+  (comment)
+  (directive)
+  (multiline_comment))
+
+================================================================================
 Operands that start with a hash on the line after a statement keyword
 ================================================================================
 

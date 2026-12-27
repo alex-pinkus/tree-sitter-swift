@@ -1114,6 +1114,11 @@ const enum TokenType DIRECTIVE_SYMBOLS[DIRECTIVE_COUNT] = {
     DIRECTIVE_ENDIF
 };
 
+/// Whether a character extends the word before it, so that `#elsewhere` is a macro rather than `#else`.
+static bool continues_word(int32_t character) {
+    return iswalnum(character) || character == '_' || (character > 127 && !iswspace(character));
+}
+
 static enum TokenType find_possible_compiler_directive(TSLexer *lexer) {
     bool possible_directives[DIRECTIVE_COUNT];
     for (int dir_idx = 0; dir_idx < DIRECTIVE_COUNT; dir_idx++) {
@@ -1130,8 +1135,10 @@ static enum TokenType find_possible_compiler_directive(TSLexer *lexer) {
 
             uint8_t expected_char = DIRECTIVES[dir_idx][str_idx];
             if (expected_char == '\0') {
-                full_match = dir_idx;
-                lexer->mark_end(lexer);
+                if (!continues_word(lexer->lookahead)) {
+                    full_match = dir_idx;
+                    lexer->mark_end(lexer);
+                }
                 // The directive has matched in full. Stop considering it: at the
                 // end of input the lookahead is 0 as well, and comparing it with
                 // the terminator would carry the match past the end of the string.
