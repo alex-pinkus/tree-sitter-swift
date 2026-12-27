@@ -49,3 +49,15 @@ jobs:
           node-version: 24.x
           cache: "npm"
       - run: npm install
+
+  # The npm publish workflow builds this too, on the same version of Node.
+  wasm-build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - run: ./scripts/build-wasm.sh
