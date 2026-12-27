@@ -2442,6 +2442,257 @@ func g() {
                         (simple_identifier)))))))))))))
 
 ================================================================================
+Labeled trailing closures on new lines
+================================================================================
+
+var x: T {
+  get {
+    c.getOrCompute
+    { nil }
+    get: { c.slot }
+    set: { c.slot = $0 }
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (call_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (nil_literal)))
+              (simple_identifier)
+              (lambda_literal
+                (statements
+                  (navigation_expression
+                    (simple_identifier)
+                    (navigation_suffix
+                      (simple_identifier)))))
+              (simple_identifier)
+              (lambda_literal
+                (statements
+                  (assignment
+                    (directly_assignable_expression
+                      (navigation_expression
+                        (simple_identifier)
+                        (navigation_suffix
+                          (simple_identifier))))
+                    (simple_identifier)))))))))))
+
+================================================================================
+Labeled trailing closures after comments, with keyword-like labels
+================================================================================
+
+f { }
+// a
+a: { }
+/* b */
+b: { }
+// c
+asyncWork:
+{ }
+`default`: { }
+defaultValue: { }
+do: { }
+where: { }
+_ : { }
+let y = x.map { $0 }
+  onError: { _ in }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal)
+      (comment)
+      (simple_identifier)
+      (lambda_literal)
+      (multiline_comment)
+      (simple_identifier)
+      (lambda_literal)
+      (comment)
+      (simple_identifier)
+      (lambda_literal)
+      (simple_identifier)
+      (lambda_literal)
+      (simple_identifier)
+      (lambda_literal)
+      (simple_identifier)
+      (lambda_literal)
+      (simple_identifier)
+      (lambda_literal)
+      (simple_identifier)
+      (lambda_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier)))
+        (simple_identifier)
+        (lambda_literal
+          (lambda_function_type
+            (lambda_function_type_parameters
+              (lambda_parameter
+                (simple_identifier)))))))))
+
+================================================================================
+A label or a default case after a trailing closure starts a new statement
+================================================================================
+
+switch x {
+case 1:
+  f { }
+default:
+  { g() }()
+case 2:
+  f { }
+// c
+default :
+  { g() }()
+}
+h { }
+label: for y in z {}
+i { }
+// c
+outer:
+while a {}
+let b: [Int] = c ? d
+  : { e }()
+j { }
+name = { }
+throwsError = 1
+async let k = l { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (lambda_literal
+            (statements
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments)))))
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal)))))
+    (comment)
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (lambda_literal
+            (statements
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments)))))
+          (call_suffix
+            (value_arguments))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal)))
+  (statement_label)
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal)))
+  (comment)
+  (statement_label)
+  (while_statement
+    (simple_identifier))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (array_type
+        (user_type
+          (type_identifier))))
+    (ternary_expression
+      (simple_identifier)
+      (simple_identifier)
+      (call_expression
+        (lambda_literal
+          (statements
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (lambda_literal))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (integer_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal)))))
+
+================================================================================
 If let with try or await on a bare name
 ================================================================================
 
