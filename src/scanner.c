@@ -523,6 +523,60 @@ static uint32_t collect_fixed_operator_candidates(
     return count;
 }
 
+/// Progress through the rest of a line that follows a `/` which may open a regex literal.
+struct RegexScan {
+    bool escaped;
+    bool in_class;
+    bool after_blank;
+    bool saw_closing_slash;
+    uint32_t group_depth;
+    enum { REGEX_UNDECIDED, REGEX_CLOSED, REGEX_IMPOSSIBLE } outcome;
+};
+
+/// Reads the next character after the opening `/`. A literal closes at the first unescaped `/` on the
+/// line, which may not follow a space or tab, or begin a comment. As in Swift, a `)` that closes no group means that the
+/// `/` was an operator, as in `reduce(1, /^) / 2`.
+static void scan_regex_char(struct RegexScan *scan, int32_t c) {
+    if (scan->outcome != REGEX_UNDECIDED) {
+        return;
+    }
+
+    if (scan->saw_closing_slash) {
+        scan->outcome = c == '/' || c == '*' ? REGEX_IMPOSSIBLE : REGEX_CLOSED;
+        return;
+    }
+
+    bool after_blank = scan->after_blank;
+    scan->after_blank = false;
+    if (c == '\n' || c == '\r' || c == '\0') {
+        scan->outcome = REGEX_IMPOSSIBLE;
+    } else if (scan->escaped) {
+        scan->escaped = false;
+    } else if (c == '\\') {
+        scan->escaped = true;
+    } else if (c == '/') {
+        if (after_blank) {
+            scan->outcome = REGEX_IMPOSSIBLE;
+        } else {
+            scan->saw_closing_slash = true;
+        }
+    } else if (c == ' ' || c == '\t') {
+        scan->after_blank = true;
+    } else if (scan->in_class) {
+        scan->in_class = c != ']';
+    } else if (c == '[') {
+        scan->in_class = true;
+    } else if (c == '(') {
+        scan->group_depth += 1;
+    } else if (c == ')') {
+        if (scan->group_depth == 0) {
+            scan->outcome = REGEX_IMPOSSIBLE;
+        } else {
+            scan->group_depth -= 1;
+        }
+    }
+}
+
 static bool eat_operators(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -552,6 +606,12 @@ static bool eat_operators(
     }
 
     int32_t last_examined_char = first_char;
+
+    // Where an operand is expected (a `.foo` may start here, and no infix operator may), a `/` with a
+    // closing `/` opens a regex literal, even when an operator character follows it (`/^a/`).
+    bool may_be_regex = first_char == '/' && valid_symbols[DOT_OPERATOR] &&
+                        !valid_symbols[CONJUNCTION_OPERATOR];
+    struct RegexScan regex_scan = {0};
 
     int32_t str_idx = prior_char ? 1 : 0;
     int32_t full_match = -1;
@@ -657,6 +717,9 @@ static bool eat_operators(
         }
 
         last_examined_char = lexer->lookahead;
+        if (str_idx > 0) {
+            scan_regex_char(&regex_scan, last_examined_char);
+        }
         lexer->advance(lexer, false);
         str_idx += 1;
 
@@ -705,6 +768,14 @@ static bool eat_operators(
     if (possible_custom_operator && !any_reserved_ops(reserved_operators)) {
         if ((last_examined_char != '<' || iswspace(lexer->lookahead)) && mark_end) {
             lexer->mark_end(lexer);
+        }
+        // Looking further along the line does not move the end of the operator.
+        while (may_be_regex && regex_scan.outcome == REGEX_UNDECIDED) {
+            scan_regex_char(&regex_scan, lexer->lookahead);
+            lexer->advance(lexer, false);
+        }
+        if (may_be_regex && regex_scan.outcome == REGEX_CLOSED) {
+            return false;
         }
         *symbol_result = CUSTOM_OPERATOR;
         return true;

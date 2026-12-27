@@ -544,6 +544,138 @@ let regex2 = /a([^:@\/+]+)b/
       (simple_identifier))
     (regex_literal)))
 
+===
+Regex literals that start with an operator character
+===
+
+let anchored = /^(\d+)\.(\d+)/
+let others = [/+abc/, /!abc/, /<abc/, /^[)]$/]
+let extended = #/^abc/#
+x = /^a/
+f { x in /^a/.y }
+let quotient = a /^ b / c
+let prefixed = /^ b / c
+let reference = reduce(1, /^) / 2
+func /^(a: A, b: A) -> A { a/b }
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (array_literal
+      (regex_literal)
+      (regex_literal)
+      (regex_literal)
+      (regex_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (regex_literal))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier))))
+        (statements
+          (navigation_expression
+            (regex_literal)
+            (navigation_suffix
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (multiplicative_expression
+        (simple_identifier)
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (prefix_expression
+        (custom_operator)
+        (simple_identifier))
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))
+            (value_argument
+              (custom_operator)))))
+      (integer_literal)))
+  (function_declaration
+    (custom_operator)
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (multiplicative_expression
+          (simple_identifier)
+          (simple_identifier))))))
+
+================================================================================
+Operator reference before a comment is not a regex literal
+================================================================================
+
+let _ = [/+,x/* c */]
+let _ = [/^,x// c
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (array_literal
+      (custom_operator)
+      (simple_identifier)
+      (multiline_comment)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (array_literal
+      (custom_operator)
+      (simple_identifier)
+      (comment))))
+
 ================================================================================
 Multiline regex literals
 ================================================================================
