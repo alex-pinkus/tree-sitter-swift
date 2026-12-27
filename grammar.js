@@ -282,8 +282,8 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $.mutation_modifier],
     // `consume` is a contextual keyword: identifier in most positions, operator in `consume x`.
     [$._contextual_simple_identifier, $._consume_operator],
-    // `unsafe` is a contextual keyword: identifier in most positions, operator in `unsafe x`.
-    [$._contextual_simple_identifier, $._unsafe_operator],
+    // `unsafe {`: a name before a block, or an operator on a closure. The scanner tells every other use apart.
+    [$._unsafe_name_before_brace, $._unsafe_operator],
     // `each` is a contextual keyword: a name in `each(x)`, an operator on a value in `each x`, or part of a type in
     // `(repeat each T)`.
     [$._contextual_simple_identifier, $._each_operator],
@@ -373,6 +373,15 @@ module.exports = grammar({
     // Produced, with no width, ahead of a `#if` whose first branch starts with a member (`.padding()`), which applies
     // to the expression that ends there. Otherwise a line break ends the statement.
     $._postfix_if_marker,
+
+    // `unsafe` where it is an operator. Swift decides that from what follows the word, whitespace included: `unsafe (x)`
+    // applies the operator to `(x)`, and `unsafe(x)` calls a function of that name. The scanner produces this only for the
+    // operator; as a name, `unsafe` is an ordinary keyword token.
+    $._unsafe_operator_custom,
+    // `unsafe` ahead of a `{` on the same line: a name in `if unsafe { ... }`, an operator in `let f = unsafe { ... }`.
+    $._unsafe_before_brace,
+    // Never produced. Valid only after the `.` of an implicit member, where `unsafe` is always a name: `.unsafe (x)`.
+    $._implicit_member_marker,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -768,7 +777,7 @@ module.exports = grammar({
       prec(
         PRECS.expr,
         choice(
-          $.simple_identifier,
+          expression_name($),
           $._unary_expression,
           $._binary_expression,
           $.ternary_expression,
@@ -1342,7 +1351,12 @@ module.exports = grammar({
           )
         )
       ),
-    _unsafe_operator: ($) => alias("unsafe", "unsafe"),
+    _unsafe_name_before_brace: ($) => alias($._unsafe_before_brace, "unsafe"),
+    _unsafe_operator: ($) =>
+      choice(
+        alias($._unsafe_operator_custom, "unsafe"),
+        alias($._unsafe_before_brace, "unsafe")
+      ),
     ternary_expression: ($) =>
       prec.right(
         PRECS.ternary,
@@ -1682,7 +1696,7 @@ module.exports = grammar({
             "expr",
             choice(
               alias($._condition_unsafe_on_name, $.unsafe_expression),
-              $.simple_identifier,
+              expression_name($),
               $.navigation_expression,
               $._constructor_operand,
               $.macro_invocation,
@@ -1710,7 +1724,7 @@ module.exports = grammar({
                 prec(
                   -1,
                   choice(
-                    $.simple_identifier,
+                    expression_name($),
                     $._unary_expression,
                     $._binary_expression,
                     $._primary_expression
@@ -1730,7 +1744,7 @@ module.exports = grammar({
       prec(
         PRECS.condition_effect,
         choice(
-          $.simple_identifier,
+          expression_name($),
           $.navigation_expression,
           $.constructor_expression,
           $.macro_invocation,
@@ -1882,7 +1896,8 @@ module.exports = grammar({
       ),
     // A rule of its own, as when it was one of `_prefix_unary_operator`'s choices: the reduction is
     // where a `case` pattern (`.repeat(let x)`) and an expression (`.repeat(3)`) part ways.
-    _implicit_member_dot: ($) => prec.right($._dot),
+    _implicit_member_dot: ($) =>
+      prec.right(seq($._dot, optional($._implicit_member_marker))),
     _postfix_unary_operator: ($) => choice("++", "--", $.bang),
     directly_assignable_expression: ($) => $._expression,
 
@@ -1981,7 +1996,7 @@ module.exports = grammar({
           "expr",
           choice(
             $._primary_expression,
-            $.simple_identifier,
+            expression_name($),
             $.navigation_expression,
             alias($.for_statement_await, $.await_expression)
           )
@@ -3029,6 +3044,15 @@ function bitwise_production($, precedence, operator) {
       field("op", operator),
       field("rhs", $._expression)
     )
+  );
+}
+
+// A name as an expression that may come directly before a block. The scanner reads `unsafe` differently there. Inlined so
+// that it adds no reduction.
+function expression_name($) {
+  return choice(
+    $.simple_identifier,
+    alias($._unsafe_name_before_brace, $.simple_identifier)
   );
 }
 
