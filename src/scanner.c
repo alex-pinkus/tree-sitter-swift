@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 35
+#define TOKEN_COUNT 36
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -40,7 +40,8 @@ enum TokenType {
     DIRECTIVE_ELSE,
     DIRECTIVE_ENDIF,
     FAKE_TRY_BANG,
-    IN_STRING_LITERAL
+    IN_STRING_LITERAL,
+    MODIFIER_MARKER
 };
 
 #define OPERATOR_COUNT 20
@@ -951,6 +952,60 @@ static enum LineStart eat_line_start(
     return LINE_CONTINUES;
 }
 
+/// Words that, at the start of a line, continue a declaration whose modifier ended the previous line. These are
+/// reserved, so they never begin an expression.
+static const char* DECLARATION_KEYWORDS[] = {
+    "associatedtype", "case", "class", "deinit", "enum", "extension", "fileprivate", "func", "import", "init",
+    "inout", "internal", "let", "operator", "precedencegroup", "private", "protocol", "public", "static", "struct",
+    "subscript", "typealias", "var"
+};
+
+/// Words with the same role that are also legal identifiers, so they only count when another word follows them.
+static const char* CONTEXTUAL_DECLARATION_WORDS[] = {
+    "actor", "async", "borrowing", "consuming", "convenience", "distributed", "dynamic", "final", "indirect", "infix",
+    "lazy", "macro", "mutating", "nonisolated", "nonmutating", "open", "optional", "override", "package", "postfix",
+    "prefix", "required", "unowned", "weak"
+};
+
+#define MAX_DECLARATION_WORD_LENGTH 15
+
+static bool is_identifier_char(int32_t character) {
+    return iswalnum(character) || character == '_';
+}
+
+/// Consumes the next word and reports whether it shows that a declaration continues onto this line.
+static bool eat_declaration_word(TSLexer *lexer) {
+    char word[MAX_DECLARATION_WORD_LENGTH + 1];
+    uint32_t length = 0;
+    while (is_identifier_char(lexer->lookahead)) {
+        if (length == MAX_DECLARATION_WORD_LENGTH || lexer->lookahead > 127) {
+            return false;
+        }
+
+        word[length++] = (char) lexer->lookahead;
+        lexer->advance(lexer, false);
+    }
+    word[length] = '\0';
+
+    for (size_t i = 0; i < sizeof(DECLARATION_KEYWORDS) / sizeof(char*); i++) {
+        if (strcmp(word, DECLARATION_KEYWORDS[i]) == 0) {
+            return true;
+        }
+    }
+
+    for (size_t i = 0; i < sizeof(CONTEXTUAL_DECLARATION_WORDS) / sizeof(char*); i++) {
+        if (strcmp(word, CONTEXTUAL_DECLARATION_WORDS[i]) == 0) {
+            while (iswspace(lexer->lookahead)) {
+                lexer->advance(lexer, false);
+            }
+
+            return iswalpha(lexer->lookahead) || lexer->lookahead == '@';
+        }
+    }
+
+    return false;
+}
+
 static enum ParseDirective eat_whitespace(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -1043,6 +1098,16 @@ static enum ParseDirective eat_whitespace(
             }
         }
 
+        // Every symbol is valid during error recovery, so the marker says nothing there.
+        if (valid_symbols[MODIFIER_MARKER] && !valid_symbols[RAW_STR_END_PART] && iswalpha(lexer->lookahead)) {
+            if (eat_declaration_word(lexer)) {
+                return STOP_PARSING_NOTHING_FOUND;
+            }
+
+            *symbol_result = IMPLICIT_SEMI;
+            return STOP_PARSING_TOKEN_FOUND;
+        }
+
         enum TokenType operator_result;
         bool saw_operator = eat_operators(
                                 lexer,
@@ -1088,6 +1153,11 @@ static enum ParseDirective eat_whitespace(
         }
 
         *symbol_result = lookahead == ';' ? EXPLICIT_SEMI : IMPLICIT_SEMI;
+
+        if (valid_symbols[MODIFIER_MARKER] && !valid_symbols[RAW_STR_END_PART] && iswalpha(lexer->lookahead)) {
+            return eat_declaration_word(lexer) ? STOP_PARSING_NOTHING_FOUND : STOP_PARSING_TOKEN_FOUND;
+        }
+
         return ws_directive;
     }
 

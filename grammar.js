@@ -279,6 +279,12 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $.type_parameter_pack],
     [$._contextual_simple_identifier, $.type_pack_expansion],
     [$._contextual_simple_identifier, $.visibility_modifier],
+    [$._contextual_simple_identifier, $.member_modifier],
+    [$._contextual_simple_identifier, $.inheritance_modifier],
+    [$._contextual_simple_identifier, $.ownership_modifier],
+    [$._contextual_simple_identifier, $.property_modifier],
+    [$._contextual_simple_identifier, $.function_modifier],
+    [$._contextual_simple_identifier, $.mutation_modifier],
     // `consume` is a contextual keyword: identifier in most positions, operator in `consume x`.
     [$._contextual_simple_identifier, $._consume_operator],
     // `unsafe` is a contextual keyword: identifier in most positions, operator in `unsafe x`.
@@ -353,6 +359,10 @@ module.exports = grammar({
     // Never produced by the scanner. It is valid only between the quotes of a string literal, which tells the scanner
     // that `/*` there is text rather than the start of a comment.
     $._in_string_literal,
+
+    // Never produced. Valid wherever a word just read may be a declaration modifier, which tells the custom scanner
+    // that a declaration keyword on the next line continues that declaration instead of starting a new statement.
+    $._modifier_marker,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -402,6 +412,23 @@ module.exports = grammar({
         "repeat",
         "package",
         "unsafe",
+        // Declaration modifiers that are not reserved words
+        "convenience",
+        "distributed",
+        "dynamic",
+        "final",
+        "indirect",
+        "infix",
+        "mutating",
+        "nonisolated",
+        "nonmutating",
+        "optional",
+        "override",
+        "postfix",
+        "prefix",
+        "required",
+        "unowned",
+        "weak",
         $._parameter_ownership_modifier
       ),
     identifier: ($) => sep1($.simple_identifier, $._dot),
@@ -2099,7 +2126,7 @@ module.exports = grammar({
             field("body", $.class_body)
           ),
           seq(
-            optional("indirect"),
+            optional(seq("indirect", optional($._modifier_marker))),
             field("declaration_kind", "enum"),
             field("name", alias($._type_name, $.type_identifier)),
             optional($.type_parameters),
@@ -2251,7 +2278,7 @@ module.exports = grammar({
     enum_entry: ($) =>
       seq(
         optional($.modifiers),
-        optional("indirect"),
+        optional(seq("indirect", optional($._modifier_marker))),
         "case",
         sep1(
           seq(
@@ -2577,7 +2604,10 @@ module.exports = grammar({
     modifiers: ($) =>
       repeat1(
         prec.left(
-          choice($._non_local_scope_modifier, $._locally_permitted_modifiers)
+          choice(
+            seq($._non_local_scope_modifier, optional($._modifier_marker)),
+            $._locally_permitted_modifiers
+          )
         )
       ),
     _locally_permitted_modifiers: ($) =>
@@ -2586,7 +2616,7 @@ module.exports = grammar({
           // Directives may surround an attribute. The `#if` ahead of the first one is read as a statement or member of
           // its own, so only those that follow an attribute belong to the modifiers.
           seq($.attribute, repeat($.directive)),
-          $._locally_permitted_modifier
+          seq($._locally_permitted_modifier, optional($._modifier_marker))
         )
       ),
     parameter_modifiers: ($) => repeat1($.parameter_modifier),
@@ -2616,9 +2646,13 @@ module.exports = grammar({
         "required",
         // `nonisolated` may optionally take a parenthesized argument: `nonisolated(unsafe)`
         // (SE-0414-style escape hatch) or `nonisolated(nonsending)` (SE-0461).
-        seq(
-          "nonisolated",
-          optional(seq("(", choice("unsafe", "nonsending"), ")"))
+        // Outranks reading `nonisolated(unsafe)` on its own line as a call
+        prec.dynamic(
+          2,
+          seq(
+            "nonisolated",
+            optional(seq("(", choice("unsafe", "nonsending"), ")"))
+          )
         )
       ),
     visibility_modifier: ($) =>
