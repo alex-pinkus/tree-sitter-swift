@@ -2956,6 +2956,260 @@ print("no")
   (directive))
 
 ================================================================================
+Directive around an attribute on an import
+================================================================================
+
+#if !canImport(Darwin)
+@preconcurrency
+#endif
+import Dispatch
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (import_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier)))
+      (directive))
+    (identifier
+      (simple_identifier))))
+
+================================================================================
+Directives around attributes of type members
+================================================================================
+
+class C {
+  #if compiler(>=6.4)
+    @diagnose(
+      DeprecatedDeclaration, as: ignored,
+      reason: "r"
+    )
+  #endif
+  func f() {}
+}
+
+enum E {
+  #if os(iOS)
+  @objc // why
+  #endif
+  case a
+}
+
+protocol P {
+  #if os(iOS)
+  @objc
+  #endif
+  func f()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (directive
+        (integer_literal)
+        (integer_literal))
+      (function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier)
+            (simple_identifier)
+            (simple_identifier)
+            (simple_identifier)
+            (line_string_literal
+              (line_str_text)))
+          (directive))
+        (simple_identifier)
+        (function_body))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (directive
+        (simple_identifier))
+      (enum_entry
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier)))
+          (comment)
+          (directive))
+        (simple_identifier))))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (directive
+        (simple_identifier))
+      (protocol_function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive))
+        (simple_identifier)))))
+
+================================================================================
+Directive branches between an attribute and its declaration
+================================================================================
+
+#if os(iOS)
+@a
+#elseif os(macOS)
+@b(c)
+#else
+#endif
+public func f() {}
+
+extension E {
+  @a
+  #if FLAG
+  @b
+  #endif
+  var v: Int
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier)))
+      (directive
+        (simple_identifier))
+      (attribute
+        (user_type
+          (type_identifier))
+        (simple_identifier))
+      (directive)
+      (directive)
+      (visibility_modifier))
+    (simple_identifier)
+    (function_body))
+  (class_declaration
+    (user_type
+      (type_identifier))
+    (class_body
+      (property_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive
+            (simple_identifier))
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive))
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))))))
+
+================================================================================
+Directives around attributes of local and switch declarations
+================================================================================
+
+func f() {
+  #if FLAG
+  @discardableResult
+  #endif
+  func g() {}
+}
+
+switch a {
+case .b:
+  b()
+#if FLAG
+@unknown
+#endif
+default:
+  break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (directive
+          (simple_identifier))
+        (function_declaration
+          (attribute
+            (user_type
+              (type_identifier)))
+          (directive)
+          (simple_identifier)
+          (function_body)))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive
+          (simple_identifier))))
+    (switch_entry
+      (modifiers
+        (attribute
+          (user_type
+            (type_identifier)))
+        (directive))
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Directive after a complete attributed declaration is not a modifier
+================================================================================
+
+#if FLAG
+@a func f() {}
+#endif
+@b
+func g() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier))))
+    (simple_identifier)
+    (function_body))
+  (directive)
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier))))
+    (simple_identifier)
+    (function_body)))
+
+================================================================================
 Async let
 ================================================================================
 
