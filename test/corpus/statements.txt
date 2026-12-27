@@ -4472,6 +4472,467 @@ var x: Int {
           (simple_identifier))))))
 
 ================================================================================
+Postfix `#if` in a member chain
+================================================================================
+
+Text("a")
+#if os(iOS)
+  .padding()
+#elseif DEBUG
+  .hidden()
+#else
+  .bold()
+#endif
+  .frame()
+
+Text("b")
+#if DEBUG
+  // Comment
+  .padding()
+  .items[0]!.name?.count
+#else
+#endif
+let a = 1
+
+---
+
+(source_file
+  (call_expression
+    (navigation_expression
+      (postfix_if_config_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (line_string_literal
+                  (line_str_text))))))
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive))
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (postfix_if_config_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (line_string_literal
+              (line_str_text))))))
+    (directive
+      (simple_identifier))
+    (comment)
+    (navigation_expression
+      (navigation_expression
+        (postfix_expression
+          (call_expression
+            (navigation_expression
+              (call_expression
+                (prefix_expression
+                  (simple_identifier))
+                (call_suffix
+                  (value_arguments)))
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (integer_literal)))))
+          (bang))
+        (navigation_suffix
+          (simple_identifier)))
+      (navigation_suffix
+        (simple_identifier)))
+    (directive)
+    (directive))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)))
+
+================================================================================
+Postfix `#if` in a property value
+================================================================================
+
+let a = items.filter { x in x }
+#if DEBUG // Comment
+  .map { x in x }
+  .sorted { x in x } then: { y }
+#endif
+let b = a + c
+// Comment
+#if DEBUG
+  .count
+#endif
+  + d
+let e = try await f(g
+  #if DEBUG
+    .h()
+  #endif
+)
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (postfix_if_config_expression
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (lambda_function_type
+              (lambda_function_type_parameters
+                (lambda_parameter
+                  (simple_identifier))))
+            (statements
+              (simple_identifier)))))
+      (directive
+        (simple_identifier))
+      (comment)
+      (call_expression
+        (navigation_expression
+          (call_expression
+            (prefix_expression
+              (simple_identifier))
+            (call_suffix
+              (lambda_literal
+                (lambda_function_type
+                  (lambda_function_type_parameters
+                    (lambda_parameter
+                      (simple_identifier))))
+                (statements
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (lambda_function_type
+              (lambda_function_type_parameters
+                (lambda_parameter
+                  (simple_identifier))))
+            (statements
+              (simple_identifier)))
+          (simple_identifier)
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (directive)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (additive_expression
+      (additive_expression
+        (simple_identifier)
+        (postfix_if_config_expression
+          (simple_identifier)
+          (comment)
+          (directive
+            (simple_identifier))
+          (prefix_expression
+            (simple_identifier))
+          (directive)))
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (await_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (postfix_if_config_expression
+                  (simple_identifier)
+                  (directive
+                    (simple_identifier))
+                  (call_expression
+                    (prefix_expression
+                      (simple_identifier))
+                    (call_suffix
+                      (value_arguments)))
+                  (directive))))))))))
+
+================================================================================
+Nested postfix `#if` in a computed property
+================================================================================
+
+var body: some View {
+  Stack {
+    Text("a")
+  }
+  #if os(iOS)
+    #if DEBUG
+    .border { x in x }
+    #endif
+    .padding()
+  #else
+    .bold()
+    #if DEBUG
+    .hidden()
+    #endif
+  #endif
+}
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (opaque_type
+        (user_type
+          (type_identifier))))
+    (computed_property
+      (statements
+        (postfix_if_config_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (call_expression
+                    (simple_identifier)
+                    (call_suffix
+                      (value_arguments
+                        (value_argument
+                          (line_string_literal
+                            (line_str_text))))))))))
+          (directive
+            (simple_identifier))
+          (call_expression
+            (navigation_expression
+              (postfix_if_config_expression
+                (directive
+                  (simple_identifier))
+                (call_expression
+                  (prefix_expression
+                    (simple_identifier))
+                  (call_suffix
+                    (lambda_literal
+                      (lambda_function_type
+                        (lambda_function_type_parameters
+                          (lambda_parameter
+                            (simple_identifier))))
+                      (statements
+                        (simple_identifier)))))
+                (directive))
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (value_arguments)))
+          (directive)
+          (postfix_if_config_expression
+            (call_expression
+              (prefix_expression
+                (simple_identifier))
+              (call_suffix
+                (value_arguments)))
+            (directive
+              (simple_identifier))
+            (call_expression
+              (prefix_expression
+                (simple_identifier))
+              (call_suffix
+                (value_arguments)))
+            (directive))
+          (directive))))))
+
+================================================================================
+Leading-dot expressions after a directive are not members of it
+================================================================================
+
+var color: Color {
+  #if os(iOS)
+  .red
+  #else
+  .blue
+  #endif
+}
+switch a {
+case .b:
+  #if DEBUG
+  .c()
+  #else
+  .d()
+  #endif
+}
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (directive
+          (simple_identifier))
+        (prefix_expression
+          (simple_identifier))
+        (directive)
+        (prefix_expression
+          (simple_identifier))
+        (directive))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)))))
+
+================================================================================
+Directives that do not continue the expression before them
+================================================================================
+
+func f() {
+  if a { b() }
+  #if DEBUG
+  .c()
+  #endif
+  switch a { default: b }
+  // Comment
+  #if DEBUG
+  .c()
+  #endif
+  let d = e
+  #if DEBUG
+  d.c()
+  #else
+  .c()
+  #endif
+  g()
+  #if DEBUG
+  #else
+  .c()
+  #endif
+}
+
+---
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (simple_identifier)
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (switch_statement
+          (simple_identifier)
+          (switch_entry
+            (default_keyword)
+            (statements
+              (simple_identifier))))
+        (comment)
+        (directive
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (simple_identifier))
+        (directive
+          (simple_identifier))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive
+          (simple_identifier))
+        (directive)
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (value_arguments)))
+        (directive)))))
+
+================================================================================
 Directives around parameter attributes
 ================================================================================
 
@@ -6192,3 +6653,38 @@ switch value {
       (default_keyword)
       (statements
         (control_transfer_statement)))))
+
+================================================================================
+Postfix operators inside a postfix `#if`
+================================================================================
+
+x
+#if A
+  .count++
+#elseif B
+  .count--
+#else
+  .count!
+#endif
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (postfix_if_config_expression
+    (simple_identifier)
+    (directive
+      (simple_identifier))
+    (postfix_expression
+      (prefix_expression
+        (simple_identifier)))
+    (directive
+      (simple_identifier))
+    (postfix_expression
+      (prefix_expression
+        (simple_identifier)))
+    (directive)
+    (postfix_expression
+      (prefix_expression
+        (simple_identifier))
+      (bang))
+    (directive)))

@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 36
+#define TOKEN_COUNT 37
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -41,7 +41,8 @@ enum TokenType {
     DIRECTIVE_ENDIF,
     FAKE_TRY_BANG,
     IN_STRING_LITERAL,
-    MODIFIER_MARKER
+    MODIFIER_MARKER,
+    POSTFIX_IF_MARKER
 };
 
 #define OPERATOR_COUNT 20
@@ -1068,6 +1069,103 @@ static bool is_at_labeled_trailing_closure(TSLexer *lexer, int32_t first_char) {
     return lexer->lookahead == '{';
 }
 
+/// Whether a character extends the word before it, so that `#elsewhere` is a macro rather than `#else`.
+static bool continues_word(int32_t character) {
+    return iswalnum(character) || character == '_' || (character > 127 && !iswspace(character));
+}
+
+/// Skips whitespace and comments. Returns false at a `/` that opens no comment.
+static bool skip_whitespace_and_comments(TSLexer *lexer) {
+    for (;;) {
+        while (iswspace(lexer->lookahead)) {
+            advance(lexer);
+        }
+
+        if (lexer->lookahead != '/') {
+            return true;
+        }
+
+        enum TokenType comment;
+        if (eat_comment(lexer, NULL, /* mark_end */ false, &comment) == STOP_PARSING_TOKEN_FOUND) {
+            continue;
+        }
+
+        if (lexer->lookahead != '/') {
+            return false;
+        }
+
+        while (lexer->lookahead != '\n' && lexer->lookahead != '\0') {
+            advance(lexer);
+        }
+    }
+}
+
+/// Whether the `#if` here applies to the expression before it. As in Swift, it does if its first branch starts with a
+/// member (`.padding()`), which may sit inside further `#if`s. The end of the token is not marked.
+static bool is_at_postfix_if(TSLexer *lexer) {
+    while (lexer->lookahead == '#') {
+        advance(lexer);
+        if (lexer->lookahead != 'i') {
+            return false;
+        }
+        advance(lexer);
+        if (lexer->lookahead != 'f') {
+            return false;
+        }
+        advance(lexer);
+        if (continues_word(lexer->lookahead)) {
+            return false;
+        }
+
+        // The condition runs to the end of the line, or of the line that closes its parentheses.
+        uint32_t paren_depth = 0;
+        while (lexer->lookahead != '\0' && (paren_depth > 0 || lexer->lookahead != '\n')) {
+            if (lexer->lookahead == '/') {
+                enum TokenType comment;
+                if (eat_comment(lexer, NULL, /* mark_end */ false, &comment) == STOP_PARSING_TOKEN_FOUND) {
+                    continue;
+                }
+                if (lexer->lookahead != '/') {
+                    return false;
+                }
+                while (lexer->lookahead != '\n' && lexer->lookahead != '\0') {
+                    advance(lexer);
+                }
+                continue;
+            }
+
+            if (lexer->lookahead == '(') {
+                paren_depth++;
+            } else if (lexer->lookahead == ')' && paren_depth > 0) {
+                paren_depth--;
+            }
+            advance(lexer);
+        }
+
+        if (!skip_whitespace_and_comments(lexer)) {
+            return false;
+        }
+    }
+
+    if (lexer->lookahead != '.') {
+        return false;
+    }
+    advance(lexer);
+
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
+    }
+
+    // `.0` is a member of a tuple.
+    return is_label_start(lexer->lookahead) || iswdigit(lexer->lookahead);
+}
+
+/// Whether a `#if` here may apply to the expression before it. Where a directive may stand on its own, as at the start of
+/// a block or during error recovery, it does not.
+static bool may_be_postfix_if(TSLexer *lexer, const bool *valid_symbols) {
+    return lexer->lookahead == '#' && valid_symbols[POSTFIX_IF_MARKER] && !valid_symbols[DIRECTIVE_IF];
+}
+
 static enum ParseDirective eat_whitespace(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -1170,6 +1268,21 @@ static enum ParseDirective eat_whitespace(
             return STOP_PARSING_TOKEN_FOUND;
         }
 
+        // Leave the comment to be read on its own; the next pass takes the directive from after it.
+        if (lexer->lookahead == '#' && !semi_is_valid &&
+                (valid_symbols[POSTFIX_IF_MARKER] || valid_symbols[DIRECTIVE_ENDIF])) {
+            return STOP_PARSING_NOTHING_FOUND;
+        }
+
+        if (semi_is_valid && may_be_postfix_if(lexer, valid_symbols)) {
+            if (is_at_postfix_if(lexer)) {
+                return STOP_PARSING_NOTHING_FOUND;
+            }
+
+            *symbol_result = IMPLICIT_SEMI;
+            return STOP_PARSING_TOKEN_FOUND;
+        }
+
         enum TokenType operator_result;
         int32_t first_char = lexer->lookahead;
         bool saw_operator = eat_operators(
@@ -1217,6 +1330,11 @@ static enum ParseDirective eat_whitespace(
             return CONTINUE_PARSING_NOTHING_FOUND;
         }
 
+        if (may_be_postfix_if(lexer, valid_symbols)) {
+            *symbol_result = is_at_postfix_if(lexer) ? POSTFIX_IF_MARKER : IMPLICIT_SEMI;
+            return STOP_PARSING_TOKEN_FOUND;
+        }
+
         *symbol_result = lookahead == ';' ? EXPLICIT_SEMI : IMPLICIT_SEMI;
 
         if (valid_symbols[MODIFIER_MARKER] && !valid_symbols[RAW_STR_END_PART] && iswalpha(lexer->lookahead)) {
@@ -1243,11 +1361,6 @@ const enum TokenType DIRECTIVE_SYMBOLS[DIRECTIVE_COUNT] = {
     DIRECTIVE_ELSE,
     DIRECTIVE_ENDIF
 };
-
-/// Whether a character extends the word before it, so that `#elsewhere` is a macro rather than `#else`.
-static bool continues_word(int32_t character) {
-    return iswalnum(character) || character == '_' || (character > 127 && !iswspace(character));
-}
 
 static enum TokenType find_possible_compiler_directive(TSLexer *lexer) {
     bool possible_directives[DIRECTIVE_COUNT];
@@ -1319,7 +1432,14 @@ static bool eat_raw_str_part(
     // The last quote consumed while reading the opening delimiter, which may also start the closing one.
     uint8_t opening_quote = '\0';
     if (!valid_symbols[RAW_STR_PART]) {
-        return false;
+        // The directives that end a branch of a postfix `#if` are valid where no string may start.
+        if (!valid_symbols[DIRECTIVE_ENDIF] || lexer->lookahead != '#') {
+            return false;
+        }
+
+        advance(lexer);
+        *symbol_result = find_possible_compiler_directive(lexer);
+        return *symbol_result != HASH_SYMBOL;
     } else if (hash_count == 0) {
         // If this is a raw_str_part, it's the first one - look for hashes
         // Every symbol is valid during error recovery, which calls this again from each character that it skips.
@@ -1507,6 +1627,21 @@ bool tree_sitter_swift_external_scanner_scan(
         (lexer->lookahead == '(' || lexer->lookahead == '[')
     ) {
         lexer->result_symbol = IMPLICIT_SEMI;
+        return true;
+    }
+
+    // Where no statement may end, as inside parentheses, there is no implicit semicolon to weigh the marker against.
+    if (
+        may_be_postfix_if(lexer, valid_symbols) &&
+        !valid_symbols[IMPLICIT_SEMI] &&
+        !valid_symbols[RAW_STR_PART]
+    ) {
+        lexer->mark_end(lexer);
+        // The branch of an enclosing `#if` may end here instead.
+        if (!is_at_postfix_if(lexer)) {
+            return false;
+        }
+        lexer->result_symbol = POSTFIX_IF_MARKER;
         return true;
     }
 
