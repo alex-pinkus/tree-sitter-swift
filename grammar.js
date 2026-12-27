@@ -55,6 +55,8 @@ const PRECS = {
   keypath: 1,
   parameter_pack: 1,
   control_transfer: 0,
+  // Above taking a directive as the operand: see `_bare_control_transfer_and_directive`.
+  bare_control_transfer: 1,
   tuple: -1,
   if: -1,
   switch: -1,
@@ -136,6 +138,8 @@ function non_keyword_words(words) {
 module.exports = grammar({
   name: "swift",
   conflicts: ($) => [
+    // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
+    [$._unary_expression, $.switch_statement],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -1545,6 +1549,9 @@ module.exports = grammar({
           "switch",
           field("expr", choice($._expression, $._condition_effect_on_name)),
           "{",
+          // A `case` body absorbs the directives that follow it, leaving only those ahead of the first `case`. Until the
+          // braces are known not to be a closure, a newline after one of these may be scanned as a `_semi`.
+          repeat(seq($.directive, optional($._semi))),
           repeat($.switch_entry),
           "}"
         )
@@ -1567,7 +1574,7 @@ module.exports = grammar({
         ),
         ":",
         $.statements,
-        optional("fallthrough")
+        optional(seq("fallthrough", repeat($.directive)))
       ),
     switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
     do_statement: ($) =>
@@ -1675,7 +1682,8 @@ module.exports = grammar({
         $._expression,
         $._local_declaration,
         $._labeled_statement,
-        $.control_transfer_statement
+        $.control_transfer_statement,
+        $._bare_control_transfer_and_directive
       ),
     _top_level_statement: ($) =>
       choice(
@@ -1779,12 +1787,28 @@ module.exports = grammar({
             $._optionally_valueful_control_keyword,
             field("result", optional($._expression))
           )
+        ),
+        // Only a label may follow these, so a line break always ends them.
+        prec.right(
+          PRECS.control_transfer,
+          seq(
+            choice("break", "continue"),
+            field("result", optional($.simple_identifier))
+          )
         )
       ),
+    // A directive on the next line ends a `return` or `yield`, while any other `#` there (`#isolation`) may begin its
+    // operand. No `_semi` separates the directive, as the scanner would have to emit one before knowing which it is.
+    _bare_control_transfer_and_directive: ($) =>
+      seq(
+        alias($._bare_control_transfer, $.control_transfer_statement),
+        $.directive
+      ),
+    _bare_control_transfer: ($) =>
+      prec(PRECS.bare_control_transfer, $._optionally_valueful_control_keyword),
     _throw_statement: ($) => seq($.throw_keyword, $._expression),
     throw_keyword: ($) => "throw",
-    _optionally_valueful_control_keyword: ($) =>
-      choice("return", "continue", "break", "yield"),
+    _optionally_valueful_control_keyword: ($) => choice("return", "yield"),
     discard_statement: ($) =>
       prec.right(PRECS.consume, seq($._discard_operator, $.self_expression)),
     _discard_operator: ($) => alias("discard", "discard"),

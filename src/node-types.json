@@ -26978,6 +26978,10 @@
       "required": false,
       "types": [
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "switch_entry",
           "named": true
         }
