@@ -1011,6 +1011,63 @@ static bool eat_declaration_word(TSLexer *lexer) {
     return false;
 }
 
+// Whether `c` can be part of a plain identifier. Every non-ASCII character that is not whitespace counts.
+static bool is_label_char(int32_t c) {
+    return c == '_' || iswalnum(c) || (c > 127 && !iswspace(c));
+}
+
+static bool is_label_start(int32_t c) {
+    return c == '`' || (is_label_char(c) && !iswdigit(c));
+}
+
+// A line that starts `label: {` continues the call above it with a labeled trailing closure, as it does
+// in Swift: no statement starts that way, apart from a `default:` case whose body is a closure.
+//
+// The lexer is at the start of the label, or part of the way into it where `eat_operators` has tried it
+// as a keyword; `first_char` is where the label started.
+static bool is_at_labeled_trailing_closure(TSLexer *lexer, int32_t first_char) {
+    if (!is_label_start(first_char)) {
+        return false;
+    }
+
+    // Track whether the word is `default`. A partly consumed one is left to `eat_operators`.
+    const char *excluded = "default";
+    uint32_t length = 0;
+    bool matches_excluded = lexer->lookahead == 'd';
+    if (lexer->lookahead == '`') {
+        lexer->advance(lexer, false);
+    }
+
+    while (is_label_char(lexer->lookahead)) {
+        matches_excluded = matches_excluded && length < 7 && lexer->lookahead == excluded[length];
+        length++;
+        lexer->advance(lexer, false);
+    }
+
+    if (matches_excluded && length == 7) {
+        return false;
+    }
+
+    if (lexer->lookahead == '`') {
+        lexer->advance(lexer, false);
+    }
+
+    while (iswspace(lexer->lookahead)) {
+        lexer->advance(lexer, false);
+    }
+
+    if (lexer->lookahead != ':') {
+        return false;
+    }
+    lexer->advance(lexer, false);
+
+    while (iswspace(lexer->lookahead)) {
+        lexer->advance(lexer, false);
+    }
+
+    return lexer->lookahead == '{';
+}
+
 static enum ParseDirective eat_whitespace(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -1114,6 +1171,7 @@ static enum ParseDirective eat_whitespace(
         }
 
         enum TokenType operator_result;
+        int32_t first_char = lexer->lookahead;
         bool saw_operator = eat_operators(
                                 lexer,
                                 valid_symbols,
@@ -1124,6 +1182,8 @@ static enum ParseDirective eat_whitespace(
                             );
         if (saw_operator) {
             // The operator we saw should suppress the newline, so bail out.
+            return STOP_PARSING_NOTHING_FOUND;
+        } else if (semi_is_valid && is_at_labeled_trailing_closure(lexer, first_char)) {
             return STOP_PARSING_NOTHING_FOUND;
         } else {
             // Promote the implicit newline to an explicit one so we don't check for operators again.
@@ -1414,6 +1474,7 @@ bool tree_sitter_swift_external_scanner_scan(
     }
 
     bool has_ws_result = (ws_directive == CONTINUE_PARSING_TOKEN_FOUND);
+    int32_t first_char = lexer->lookahead;
 
     // A `(` or `[` at the start of a line never opens a call's or subscript's arguments: it begins a new expression.
     // Where a statement may end here, `eat_whitespace` has already emitted `_implicit_semi`. Where one may not, but an
@@ -1462,10 +1523,16 @@ bool tree_sitter_swift_external_scanner_scan(
         return false;
     }
     // Now consume any operators that might cause our whitespace to be suppressed.
-    enum TokenType operator_result;
+    // Overwritten only if a token is read, so this stands for "no keyword".
+    enum TokenType operator_result = IMPLICIT_SEMI;
     if (has_ws_result) {
         switch (eat_line_start(lexer, valid_symbols, '\0', &operator_result)) {
         case LINE_STARTS_STATEMENT:
+            if (ws_result == IMPLICIT_SEMI && operator_result != DEFAULT_KEYWORD &&
+                    is_at_labeled_trailing_closure(lexer, first_char)) {
+                return false;
+            }
+
             // Don't `mark_end`, since we may have advanced through some operators.
             lexer->result_symbol = ws_result;
             return true;
