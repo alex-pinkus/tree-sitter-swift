@@ -141,9 +141,13 @@ module.exports = grammar({
     [$._attribute_argument],
     // Is `foo { ... }` a constructor invocation or function invocation?
     [$._simple_user_type, $.simple_identifier],
-    [$._simple_user_type],
+    // Is the `<` in `a < b` the start of generic arguments or a comparison?
+    [$._generic_type_name, $.simple_identifier],
+    [$._simple_user_type, $._generic_type_name],
+    // `(Set<Int>?.none, 1)` is a tuple of expressions, `(Set<Int>?, Int).self` one of types.
+    [$._simple_user_type, $._specialized_type],
     // To support nested types A.B not being interpreted as `(navigation_expression ... (type_identifier)) (navigation_suffix)`
-    [$.user_type],
+    [$.user_type, $._user_type_prefix],
     // How to tell the difference between Foo.bar(with:and:), and Foo.bar(with: smth, and: other)? You need GLR
     [$.value_argument],
     // { (foo, bar) ...
@@ -557,9 +561,23 @@ module.exports = grammar({
         )
       ),
     // The grammar just calls this whole thing a `type-identifier` but that's a bit confusing.
-    user_type: ($) => sep1($._simple_user_type, $._dot),
+    user_type: ($) => seq(optional($._user_type_prefix), $._simple_user_type),
+    _user_type_prefix: ($) =>
+      seq(optional($._user_type_prefix), $._simple_user_type, $._dot),
     _simple_user_type: ($) =>
-      seq(alias($._type_name, $.type_identifier), optional($.type_arguments)),
+      choice(alias($._type_name, $.type_identifier), $._generic_type_name),
+    _generic_type_name: ($) =>
+      seq(alias($._type_name, $.type_identifier), $.type_arguments),
+    // A type name that ends in generic arguments, where a type without them would read as an
+    // ordinary expression: `Set<Int>?.none`, `Box<Int>[0]`.
+    _specialized_type: ($) =>
+      seq(optional($._user_type_prefix), $._generic_type_name),
+    // An optional generic type (`Set<Int>?.none`), shaped like the optional chain `Int?.none`.
+    _optional_specialized_type: ($) =>
+      seq(
+        alias($._specialized_type, $.user_type),
+        alias($._immediate_quest, "?")
+      ),
     tuple_type: ($) =>
       choice(
         seq(
@@ -741,6 +759,7 @@ module.exports = grammar({
             "target",
             choice(
               $._navigable_type_expression,
+              $._optional_specialized_type,
               $._expression,
               $._parenthesized_type,
               prec.dynamic(-1, alias($._metatype_tuple_type, $.tuple_type))
