@@ -8,7 +8,6 @@ GRDB/Tests/GRDBTests/Core/DatabaseRegionObservationTests.swift
 GRDB/Tests/GRDBTests/Record/PersistableRecord/RecordMappedOnMutableViewTests.swift
 GRDB/Tests/GRDBTests/ValueObservation/SharedValueObservationTests.swift
 GRDB/Tests/GRDBTests/ValueObservation/ValueObservationTests.swift
-Kingfisher/Sources/Views/AnimatedImageView.swift
 Nuke/Sources/NukeUI/ImageLoader+Previews.swift
 Nuke/Tests/NukeExtensionsTests/ImageViewExtensionsProgressiveDecodingTests.swift
 Nuke/Tests/NukeTests/ImagePrefetcherTests.swift

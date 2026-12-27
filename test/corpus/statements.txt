@@ -1098,6 +1098,274 @@ case .h:
             (value_arguments)))))))
 
 ================================================================================
+Compiler directives around switch cases
+================================================================================
+
+switch a {
+#if os(macOS)
+case 1: break
+#endif
+default: break
+}
+
+switch a {
+#if A
+#if B
+case 1:
+    fallthrough
+#endif
+case 2:
+    return
+#else
+case 3:
+    continue
+#endif
+case 4:
+    g(); fallthrough
+#if C
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (directive
+      (simple_identifier))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (control_transfer_statement)
+        (directive)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement))))
+  (switch_statement
+    (simple_identifier)
+    (directive
+      (simple_identifier))
+    (directive
+      (simple_identifier))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (simple_identifier)
+        (directive)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (control_transfer_statement)
+        (directive)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (control_transfer_statement)
+        (directive)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments))))
+      (directive
+        (simple_identifier))
+      (directive))))
+
+================================================================================
+Compiler directives after statements with an optional operand
+================================================================================
+
+func f() {
+#if A
+    break
+#elseif B
+    continue
+#else
+    return
+#endif
+    yield
+#if C
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (directive
+          (simple_identifier))
+        (control_transfer_statement)
+        (directive
+          (simple_identifier))
+        (control_transfer_statement)
+        (directive)
+        (control_transfer_statement)
+        (directive)
+        (control_transfer_statement)
+        (directive
+          (simple_identifier))
+        (directive)))))
+
+================================================================================
+Trailing closure with a directive in a switch subject
+================================================================================
+
+switch a.first {
+#if A
+    true
+#endif
+} {
+default: break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (call_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (directive
+              (simple_identifier))
+            (boolean_literal)
+            (directive)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Operands that start with a hash on the line after a statement keyword
+================================================================================
+
+func f() {
+    return
+        #isolation
+    return
+        #file
+    return
+        #selector(x)
+    return
+        #imageLiteral(resourceName: "x")
+    return
+        #externalMacro(module: "a", type: "b")
+    return
+        #"raw"#
+    yield
+        #foo()
+    throw
+        #isolation
+}
+
+func g() {
+    while true {
+        break
+        #foo()
+        continue
+        #foo()
+    }
+    return // comment
+    #if A
+    return
+        #isolation
+    #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (control_transfer_statement
+          (macro_invocation
+            (simple_identifier)))
+        (control_transfer_statement
+          (special_literal))
+        (control_transfer_statement
+          (selector_expression
+            (simple_identifier)))
+        (control_transfer_statement
+          (playground_literal
+            (simple_identifier)
+            (line_string_literal
+              (line_str_text))))
+        (control_transfer_statement
+          (macro_invocation
+            (simple_identifier)
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (value_argument_label
+                    (simple_identifier))
+                  (line_string_literal
+                    (line_str_text)))
+                (value_argument
+                  (value_argument_label
+                    (simple_identifier))
+                  (line_string_literal
+                    (line_str_text)))))))
+        (control_transfer_statement
+          (raw_string_literal
+            (raw_str_end_part)))
+        (control_transfer_statement
+          (macro_invocation
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))
+        (control_transfer_statement
+          (throw_keyword)
+          (macro_invocation
+            (simple_identifier))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (while_statement
+          (boolean_literal)
+          (statements
+            (control_transfer_statement)
+            (macro_invocation
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (control_transfer_statement)
+            (macro_invocation
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))
+        (control_transfer_statement)
+        (comment)
+        (directive
+          (simple_identifier))
+        (control_transfer_statement
+          (macro_invocation
+            (simple_identifier)))
+        (directive)))))
+
+================================================================================
 `open` as an identifier on later statements in a switch case
 ================================================================================
 
