@@ -6828,8 +6828,25 @@
                     "type": "PREC",
                     "value": -1,
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "_binary_expression"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "simple_identifier"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_unary_expression"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_binary_expression"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_primary_expression"
+                        }
+                      ]
                     }
                   }
                 },

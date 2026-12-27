@@ -5447,6 +5447,59 @@ func h() {
               (control_transfer_statement))))))))
 
 ================================================================================
+Unsafe names, members and literals in conditions
+================================================================================
+
+func f() {
+  if unsafe a { return }
+  if let b = unsafe a.b, unsafe !c { return }
+  while unsafe a.b { break }
+  switch unsafe self { default: break }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (unsafe_expression
+            (simple_identifier))
+          (statements
+            (control_transfer_statement)))
+        (if_statement
+          (value_binding_pattern)
+          (simple_identifier)
+          (unsafe_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier))))
+          (unsafe_expression
+            (prefix_expression
+              (bang)
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement)))
+        (while_statement
+          (unsafe_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier))))
+          (statements
+            (control_transfer_statement)))
+        (switch_statement
+          (unsafe_expression
+            (self_expression))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))))))
+
+================================================================================
 Await binary comparison in an if condition
 ================================================================================
 

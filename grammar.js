@@ -1703,8 +1703,8 @@ module.exports = grammar({
         )
       ),
     // A binary operand (`if await a == b { ... }`) ends at the condition's `{` like `try`'s own binary route, but only there:
-    // a longer chain keeps going (`if await a == b && c { ... }` awaits the whole `&&`). `unsafe` takes no bare name:
-    // `if unsafe g { 1 } { ... }` passes a trailing closure to `g`.
+    // a longer chain keeps going (`if await a == b && c { ... }` awaits the whole `&&`). Every operand of `unsafe` works that
+    // way, so that both `if unsafe x { ... }` and the trailing closure in `if unsafe g { 1 } { ... }` parse.
     _condition_unsafe_on_name: ($) =>
       prec(
         PRECS.condition_effect,
@@ -1713,7 +1713,18 @@ module.exports = grammar({
           field(
             "expr",
             choice(
-              prec.dynamic(-1, prec(-1, $._binary_expression)),
+              prec.dynamic(
+                -1,
+                prec(
+                  -1,
+                  choice(
+                    $.simple_identifier,
+                    $._unary_expression,
+                    $._binary_expression,
+                    $._primary_expression
+                  )
+                )
+              ),
               $._constructor_operand
             )
           )
