@@ -5244,6 +5244,10 @@
           "named": true
         },
         {
+          "type": "diagnostic",
+          "named": true
+        },
+        {
           "type": "directive",
           "named": true
         },
@@ -5257,6 +5261,14 @@
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -10127,6 +10139,10 @@
           "named": true
         },
         {
+          "type": "diagnostic",
+          "named": true
+        },
+        {
           "type": "directive",
           "named": true
         },
@@ -10144,6 +10160,14 @@
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -22720,11 +22744,23 @@
           "named": true
         },
         {
+          "type": "diagnostic",
+          "named": true
+        },
+        {
           "type": "directive",
           "named": true
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -25395,6 +25431,10 @@
         },
         {
           "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {

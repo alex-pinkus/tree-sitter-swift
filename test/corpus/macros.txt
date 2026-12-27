@@ -200,3 +200,201 @@ let d = #m<A<B.C>, (Int) -> Void>
                 (type_identifier))))
           (user_type
             (type_identifier)))))))
+
+================================================================================
+Attribute before a freestanding macro
+================================================================================
+
+@available(iOS 17, *)
+#Preview("a") {
+  V()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (modifiers
+    (attribute
+      (user_type
+        (type_identifier))
+      (simple_identifier)
+      (integer_literal)))
+  (macro_invocation
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (line_string_literal
+            (line_str_text))))
+      (lambda_literal
+        (statements
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments))))))))
+
+================================================================================
+Freestanding macros and diagnostics among type members
+================================================================================
+
+final class P {
+  #if canImport(Darwin)
+  private let lock = UnfairLock()
+  #else
+  #error("needs a lock")
+  #endif
+  #warning("careful")
+  #foo()
+  public #bar
+  @available(iOS 17, *)
+  #baz("a") { x }
+  var y = 1
+}
+
+enum E {
+  case a
+  #foo()
+  case b
+  #warning("w")
+}
+
+protocol Q {
+  #foo()
+  #error("e")
+  func f()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (modifiers
+      (inheritance_modifier))
+    (type_identifier)
+    (class_body
+      (directive
+        (simple_identifier))
+      (property_declaration
+        (modifiers
+          (visibility_modifier))
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments))))
+      (directive)
+      (diagnostic)
+      (directive)
+      (diagnostic)
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))
+      (modifiers
+        (visibility_modifier))
+      (macro_invocation
+        (simple_identifier))
+      (modifiers
+        (attribute
+          (user_type
+            (type_identifier))
+          (simple_identifier)
+          (integer_literal)))
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (line_string_literal
+                (line_str_text))))
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (enum_entry
+        (simple_identifier))
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))
+      (enum_entry
+        (simple_identifier))
+      (diagnostic)))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))
+      (diagnostic)
+      (protocol_function_declaration
+        (simple_identifier)))))
+
+================================================================================
+Macro declaration without a parameter list
+================================================================================
+
+macro MyMacro = #externalMacro(module: "Module", type: "Type")
+struct MyStruct {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (macro_declaration
+    (simple_identifier)
+    (macro_definition
+      (external_macro_definition
+        (value_arguments
+          (value_argument
+            (value_argument_label
+              (simple_identifier))
+            (line_string_literal
+              (line_str_text)))
+          (value_argument
+            (value_argument_label
+              (simple_identifier))
+            (line_string_literal
+              (line_str_text)))))))
+  (class_declaration
+    (type_identifier)
+    (class_body)))
+
+================================================================================
+Modifier words stay names in a function body
+================================================================================
+
+func f() {
+  x = 1
+  prefix = ""
+  #foo()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (assignment
+          (directly_assignable_expression
+            (simple_identifier))
+          (integer_literal))
+        (assignment
+          (directly_assignable_expression
+            (simple_identifier))
+          (line_string_literal))
+        (macro_invocation
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))

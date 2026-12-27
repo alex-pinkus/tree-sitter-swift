@@ -1,3 +1,0 @@
-Alamofire/Source/Core/Protected.swift
-Nuke/Sources/NukeUI/ImageLoader+Previews.swift
-SwiftLint/Tests/BuiltInRulesTests/Resources/FileNameRuleFixtures/MyMacro.swift
