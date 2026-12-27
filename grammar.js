@@ -124,7 +124,7 @@ module.exports = grammar({
   name: "swift",
   conflicts: ($) => [
     // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
-    [$._unary_expression, $.switch_statement],
+    [$._local_statement, $.switch_statement],
     // A comment after a signature either precedes its body or ends a declaration that has none.
     [$.function_declaration],
     [
@@ -136,9 +136,9 @@ module.exports = grammar({
     [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
     // `f().b<`: generic arguments of a method, or a comparison.
     [$._unary_expression, $.call_expression],
-    [$._unary_expression, $._conditional_attribute],
-    [$._unary_expression, $._leading_directive],
-    [$._unary_expression, $._leading_directive, $._conditional_attribute],
+    [$._local_statement, $._conditional_attribute],
+    [$._local_statement, $._leading_directive],
+    [$._local_statement, $._leading_directive, $._conditional_attribute],
     [$._leading_directive, $._conditional_attribute],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
@@ -364,6 +364,10 @@ module.exports = grammar({
     // Never produced. Valid wherever a word just read may be a declaration modifier, which tells the custom scanner
     // that a declaration keyword on the next line continues that declaration instead of starting a new statement.
     $._modifier_marker,
+
+    // Produced, with no width, ahead of a `#if` whose first branch starts with a member (`.padding()`), which applies
+    // to the expression that ends there. Otherwise a line break ends the statement.
+    $._postfix_if_marker,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -788,7 +792,7 @@ module.exports = grammar({
         $.selector_expression,
         $.open_start_range_expression,
         $.open_end_range_expression,
-        $.directive,
+        $.postfix_if_config_expression,
         $.diagnostic
       ),
     postfix_expression: ($) =>
@@ -851,6 +855,79 @@ module.exports = grammar({
           field("suffix", $.navigation_suffix)
         )
       ),
+    // A `#if` whose branches hold members of the expression above it. As in Swift's own syntax tree, each branch is an
+    // expression with its base left out, so it reads as an implicit member (`.padding()`), and what follows the
+    // `#endif` applies to the whole.
+    postfix_if_config_expression: ($) =>
+      prec.left(
+        PRECS.navigation,
+        seq(
+          field("target", $._expression),
+          $._postfix_if_marker,
+          alias($._postfix_if_directive, $.directive),
+          $._postfix_if_branches
+        )
+      ),
+    _postfix_if_branches: ($) =>
+      seq(
+        optional($._postfix_if_member),
+        repeat(
+          seq(
+            alias($._postfix_else_directive, $.directive),
+            optional($._postfix_if_member)
+          )
+        ),
+        alias($._postfix_endif_directive, $.directive)
+      ),
+    // Swift allows only members and their suffixes here. Going through `_expression` instead would give every kind of
+    // expression its own set of parser states for use inside a branch.
+    _postfix_if_member: ($) =>
+      choice(
+        alias($._postfix_if_implicit_member, $.prefix_expression),
+        alias($._postfix_if_navigation, $.navigation_expression),
+        alias($._postfix_if_call, $.call_expression),
+        alias($._postfix_if_postfix, $.postfix_expression),
+        seq($._postfix_if_member, alias($._immediate_quest, "?")),
+        alias($._postfix_if_nested, $.postfix_if_config_expression)
+      ),
+    _postfix_if_implicit_member: ($) =>
+      seq(
+        field("operation", $._implicit_member_dot),
+        field("target", choice($.simple_identifier, $.integer_literal))
+      ),
+    _postfix_if_navigation: ($) =>
+      seq(
+        field("target", $._postfix_if_member),
+        field("suffix", $.navigation_suffix)
+      ),
+    _postfix_if_call: ($) =>
+      seq($._postfix_if_member, optional($.type_arguments), $.call_suffix),
+    _postfix_if_postfix: ($) =>
+      seq(
+        field("target", $._postfix_if_member),
+        field("operation", $._postfix_unary_operator)
+      ),
+    // A `#if` that opens a branch has no target of its own.
+    _postfix_if_nested: ($) =>
+      seq(
+        choice(
+          seq(
+            field("target", $._postfix_if_member),
+            $._postfix_if_marker,
+            alias($._postfix_if_directive, $.directive)
+          ),
+          alias($._postfix_if_directive, $.directive)
+        ),
+        $._postfix_if_branches
+      ),
+    _postfix_if_directive: ($) =>
+      seq(alias($._directive_if, "#if"), $._compilation_condition),
+    _postfix_else_directive: ($) =>
+      choice(
+        seq(alias($._directive_elseif, "#elseif"), $._compilation_condition),
+        alias($._directive_else, "#else")
+      ),
+    _postfix_endif_directive: ($) => alias($._directive_endif, "#endif"),
     _metatype_tuple_type: ($) =>
       seq(
         "(",
@@ -1799,8 +1876,10 @@ module.exports = grammar({
     _local_statement: ($) =>
       choice(
         $._expression,
+        $.directive,
         $._local_declaration,
         $._labeled_statement,
+        $._braced_statement_and_directive,
         $.control_transfer_statement,
         $._bare_control_transfer_and_directive
       ),
@@ -1810,9 +1889,11 @@ module.exports = grammar({
     _top_level_statement: ($) =>
       choice(
         $._expression,
+        $.directive,
         $._attributed_macro,
         $._global_declaration,
         $._labeled_statement,
+        $._braced_statement_and_directive,
         $._throw_statement
       ),
     _block: ($) => prec(PRECS.block, seq("{", optional($.statements), "}")),
@@ -1828,6 +1909,14 @@ module.exports = grammar({
           $.guard_statement,
           $.switch_statement
         )
+      ),
+    // An `if` or `switch` is an expression too, but not one that a `#if` on the next line can apply to.
+    _braced_statement_and_directive: ($) =>
+      seq(
+        optional($.statement_label),
+        choice($.if_statement, $.switch_statement),
+        $._postfix_if_marker,
+        $.directive
       ),
     statement_label: ($) => token(seq(LEXICAL_IDENTIFIER, ":")),
     for_statement: ($) =>
