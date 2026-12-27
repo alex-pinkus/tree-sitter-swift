@@ -342,6 +342,10 @@ module.exports = grammar({
     // Fake operator that will never get triggered, but follows the sequence of characters for `try!`. Tracked by the
     // custom scanner so that it can avoid triggering `$.bang` for that case.
     $._fake_try_bang,
+
+    // Never produced by the scanner. It is valid only between the quotes of a string literal, which tells the scanner
+    // that `/*` there is text rather than the start of a comment.
+    $._in_string_literal,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -436,7 +440,13 @@ module.exports = grammar({
     line_string_literal: ($) =>
       seq(
         '"',
-        repeat(choice(field("text", $._line_string_content), $._interpolation)),
+        repeat(
+          choice(
+            field("text", $._line_string_content),
+            $._interpolation,
+            $._in_string_literal
+          )
+        ),
         '"'
       ),
     _line_string_content: ($) => choice($.line_str_text, $.str_escaped_char),
@@ -448,7 +458,11 @@ module.exports = grammar({
       seq(
         '"""',
         repeat(
-          choice(field("text", $._multi_line_string_content), $._interpolation)
+          choice(
+            field("text", $._multi_line_string_content),
+            $._interpolation,
+            $._in_string_literal
+          )
         ),
         '"""'
       ),

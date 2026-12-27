@@ -880,6 +880,10 @@
               {
                 "type": "SYMBOL",
                 "name": "_interpolation"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_in_string_literal"
               }
             ]
           }
@@ -960,6 +964,10 @@
               {
                 "type": "SYMBOL",
                 "name": "_interpolation"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_in_string_literal"
               }
             ]
           }
@@ -13562,6 +13570,10 @@
     {
       "type": "SYMBOL",
       "name": "_fake_try_bang"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_in_string_literal"
     }
   ],
   "inline": [
