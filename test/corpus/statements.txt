@@ -2440,6 +2440,84 @@ func load() async throws {
               (control_transfer_statement))))))))
 
 ================================================================================
+Try on a macro expansion in a condition
+================================================================================
+
+if case .a(let v) = try #require(x) { g() }
+let y = try #require(x) { $0 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (simple_identifier)
+    (pattern
+      (value_binding_pattern)
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier))))))
+    (statements
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (simple_identifier))))))))
+
+================================================================================
+Try on a literal in a condition or switch subject
+================================================================================
+
+if try [a] {}
+switch try [a] {}
+while await [a: b] {}
+switch try (a, b) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (try_expression
+      (try_operator)
+      (array_literal
+        (simple_identifier))))
+  (switch_statement
+    (try_expression
+      (try_operator)
+      (array_literal
+        (simple_identifier))))
+  (while_statement
+    (await_expression
+      (dictionary_literal
+        (simple_identifier)
+        (simple_identifier))))
+  (switch_statement
+    (try_expression
+      (try_operator)
+      (tuple_expression
+        (simple_identifier)
+        (simple_identifier)))))
+
+================================================================================
 Guard and repeat-while with try or await on a bare name
 ================================================================================
 
