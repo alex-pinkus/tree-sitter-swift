@@ -281,6 +281,9 @@ struct ScannerState {
     uint32_t ongoing_raw_str_hash_count;
 };
 
+// How far to look for the rest of a raw string during error recovery.
+#define MAX_RAW_STR_RECOVERY_DISTANCE 1000
+
 void *tree_sitter_swift_external_scanner_create() {
     void *payload = calloc(1, sizeof(struct ScannerState));
     if (!payload) {
@@ -1209,6 +1212,13 @@ static bool eat_raw_str_part(
         return false;
     }
 
+    // Every symbol is valid during error recovery, which calls this again from each character that it skips. A string
+    // that is still open after an interpolation is searched for each time, and searching all of the rest of the file
+    // would take time quadratic in its length, so limit how far to look then. A string that starts here is searched
+    // for in full, so that a long one next to an error is still read.
+    bool limit_search = state->ongoing_raw_str_hash_count > 0 && valid_symbols[IMPLICIT_SEMI];
+    uint32_t distance = 0;
+
     // We're in a state where anything other than `hash_count` hash symbols in a row should be eaten
     // and is part of a string.
     // The last character _before_ the hashes will tell us what happens next.
@@ -1221,6 +1231,9 @@ static bool eat_raw_str_part(
         lexer->mark_end(lexer); // We always want to parse thru the start of the string so far
         // Advance through anything that isn't a hash symbol, because we want to count those.
         while (lexer->lookahead != '#' && lexer->lookahead != '\0') {
+            if (limit_search && ++distance > MAX_RAW_STR_RECOVERY_DISTANCE) {
+                return false;
+            }
             last_char = lexer->lookahead;
             advance(lexer);
             if (last_char != '\\' || lexer->lookahead == '\\') {
@@ -1235,6 +1248,9 @@ static bool eat_raw_str_part(
         // We hit at least one hash - count them and see if they match.
         uint32_t current_hash_count = 0;
         while (lexer->lookahead == '#' && current_hash_count < hash_count) {
+            if (limit_search && ++distance > MAX_RAW_STR_RECOVERY_DISTANCE) {
+                return false;
+            }
             current_hash_count += 1;
             advance(lexer);
         }
