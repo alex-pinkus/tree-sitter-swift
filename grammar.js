@@ -144,6 +144,13 @@ module.exports = grammar({
     [$._unary_expression, $.switch_statement],
     // A comment after a signature either precedes its body or ends a declaration that has none.
     [$.function_declaration],
+    [
+      $._contextual_simple_identifier,
+      $._nonisolated_unsafe_modifier,
+      $.member_modifier,
+    ],
+    [$._nonisolated_unsafe_modifier, $.member_modifier],
+    [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -525,7 +532,13 @@ module.exports = grammar({
       seq($.raw_str_interpolation_start, $._interpolation_contents, ")"),
     raw_str_interpolation_start: ($) => /\\#*\(/,
     _multi_line_string_content: ($) =>
-      choice($.multi_line_str_text, $.str_escaped_char, '"'),
+      choice(
+        $.multi_line_str_text,
+        $.str_escaped_char,
+        // A line continuation may have trailing whitespace after its backslash.
+        alias($._spaced_line_continuation, $.str_escaped_char),
+        '"'
+      ),
     // Immediate so that a single-line string cannot continue onto the next line. Multiline strings share the token:
     // queries on older tree-sitter versions cannot match two different tokens that are both named `\(`.
     _interpolation: ($) =>
@@ -538,6 +551,7 @@ module.exports = grammar({
         ),
         ","
       ),
+    _spaced_line_continuation: ($) => /\\[ \t]+\r?\n/,
     _escaped_identifier: ($) => /\\[0\\tnr"'\n]/,
     multi_line_str_text: ($) => /[^\\"]+/,
     // Based on https://gitlab.com/woolsweater/tree-sitter-swifter/-/blob/3d47c85bd47ce54cdf2023a9c0e01eb90adfcc1d/grammar.js#L1019
@@ -2671,8 +2685,10 @@ module.exports = grammar({
       choice(
         $.ownership_modifier,
         $.inheritance_modifier,
-        $.property_behavior_modifier
+        $.property_behavior_modifier,
+        alias($._nonisolated_unsafe_modifier, $.member_modifier)
       ),
+    _nonisolated_unsafe_modifier: ($) => seq("nonisolated", "(", "unsafe", ")"),
     property_behavior_modifier: ($) => "lazy",
     type_modifiers: ($) => repeat1($.attribute),
     member_modifier: ($) =>

@@ -3205,6 +3205,35 @@ public init() {
           (function_body))))))
 
 ================================================================================
+Nonisolated unsafe on a local binding
+================================================================================
+
+func f() {
+  nonisolated(unsafe) let x = y
+  nonisolated(unsafe) var z = 0
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (property_declaration
+          (member_modifier)
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (simple_identifier))
+        (property_declaration
+          (member_modifier)
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (integer_literal))))))
+
+================================================================================
 Ownership and inheritance modifiers as identifiers at the start of a statement
 ================================================================================
 

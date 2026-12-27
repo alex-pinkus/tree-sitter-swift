@@ -1146,6 +1146,15 @@
           "name": "str_escaped_char"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_spaced_line_continuation"
+          },
+          "named": true,
+          "value": "str_escaped_char"
+        },
+        {
           "type": "STRING",
           "value": "\""
         }
@@ -1230,6 +1239,10 @@
           ]
         }
       ]
+    },
+    "_spaced_line_continuation": {
+      "type": "PATTERN",
+      "value": "\\\\[ \\t]+\\r?\\n"
     },
     "_escaped_identifier": {
       "type": "PATTERN",
@@ -13009,6 +13022,36 @@
         {
           "type": "SYMBOL",
           "name": "property_behavior_modifier"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_nonisolated_unsafe_modifier"
+          },
+          "named": true,
+          "value": "member_modifier"
+        }
+      ]
+    },
+    "_nonisolated_unsafe_modifier": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "nonisolated"
+        },
+        {
+          "type": "STRING",
+          "value": "("
+        },
+        {
+          "type": "STRING",
+          "value": "unsafe"
+        },
+        {
+          "type": "STRING",
+          "value": ")"
         }
       ]
     },
@@ -13803,6 +13846,19 @@
     ],
     [
       "function_declaration"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_nonisolated_unsafe_modifier",
+      "member_modifier"
+    ],
+    [
+      "_nonisolated_unsafe_modifier",
+      "member_modifier"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_nonisolated_unsafe_modifier"
     ],
     [
       "attribute"
