@@ -2249,3 +2249,74 @@ protocol P: class, Codable {}
       inherits_from: (user_type
         (type_identifier)))
     body: (protocol_body)))
+
+================================================================================
+Separators between enum members
+================================================================================
+
+enum E { case a ; case b(Int); static let c = d /* e */; case f }
+
+enum G {
+    case a // b
+    @available(*, deprecated)
+    case c = 1 /* d
+    */ indirect
+    case e(G); func f() {}
+    #if A
+    case g; case h
+    #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (enum_entry
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier)
+        (enum_type_parameters
+          (user_type
+            (type_identifier))))
+      (property_declaration
+        (modifiers
+          (property_modifier))
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (simple_identifier))
+      (multiline_comment)
+      (enum_entry
+        (simple_identifier))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (enum_entry
+        (simple_identifier))
+      (comment)
+      (enum_entry
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier)))
+        (simple_identifier)
+        (integer_literal))
+      (multiline_comment)
+      (enum_entry
+        (simple_identifier)
+        (enum_type_parameters
+          (user_type
+            (type_identifier))))
+      (function_declaration
+        (simple_identifier)
+        (function_body))
+      (directive
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier))
+      (directive))))

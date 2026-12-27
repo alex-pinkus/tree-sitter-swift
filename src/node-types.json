@@ -10087,6 +10087,10 @@
           "named": true
         },
         {
+          "type": "multiline_comment",
+          "named": true
+        },
+        {
           "type": "operator_declaration",
           "named": true
         },

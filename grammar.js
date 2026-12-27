@@ -2478,7 +2478,19 @@ module.exports = grammar({
     throws_clause: ($) =>
       seq($._throws_keyword, "(", field("type", $._unannotated_type), ")"),
     enum_class_body: ($) =>
-      seq("{", repeat(choice($.enum_entry, $._class_member)), "}"),
+      seq("{", optional($._enum_member_declarations), "}"),
+    _enum_member_declarations: ($) =>
+      seq(
+        sep1(choice($.enum_entry, $._class_member), $._enum_member_separator),
+        optional($._enum_member_separator)
+      ),
+    // A comment may span lines, and so end one, or stand between a member and its `;`.
+    _enum_member_separator: ($) =>
+      choice(
+        $._implicit_semi,
+        alias($._explicit_semi, ";"),
+        seq($.multiline_comment, optional(alias($._explicit_semi, ";")))
+      ),
     enum_entry: ($) =>
       seq(
         optional($.modifiers),
@@ -2490,8 +2502,7 @@ module.exports = grammar({
             optional($._enum_entry_suffix)
           ),
           ","
-        ),
-        optional(";")
+        )
       ),
     _enum_entry_suffix: ($) =>
       choice(

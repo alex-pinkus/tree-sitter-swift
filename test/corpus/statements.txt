@@ -6762,3 +6762,45 @@ x
         (simple_identifier))
       (bang))
     (directive)))
+
+================================================================================
+Semicolon after a space or on its own line
+================================================================================
+
+a() ; b()
+c()
+; d()
+struct S { var e = 1 ; var f = 2 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments)))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal)))))
