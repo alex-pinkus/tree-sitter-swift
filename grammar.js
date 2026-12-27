@@ -142,6 +142,8 @@ module.exports = grammar({
   conflicts: ($) => [
     // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
     [$._unary_expression, $.switch_statement],
+    // A comment after a signature either precedes its body or ends a declaration that has none.
+    [$.function_declaration],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -2029,14 +2031,18 @@ module.exports = grammar({
         optional($.type_constraints)
       ),
     function_declaration: ($) =>
-      prec.right(
-        seq($._bodyless_function_declaration, field("body", $.function_body))
+      seq(
+        $._bodyless_function_declaration,
+        optional($._trailing_function_body)
       ),
+    // A comment can also separate class members, so a comment before the body needs to be explored both ways.
+    _trailing_function_body: ($) =>
+      seq(repeat($.multiline_comment), field("body", $.function_body)),
     _modifierless_function_declaration: ($) =>
       prec.right(
         seq(
           $._modifierless_function_declaration_no_body,
-          field("body", $.function_body)
+          optional(field("body", $.function_body))
         )
       ),
     _bodyless_function_declaration: ($) =>
