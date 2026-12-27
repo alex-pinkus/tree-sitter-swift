@@ -2573,7 +2573,14 @@ module.exports = grammar({
         )
       ),
     _locally_permitted_modifiers: ($) =>
-      repeat1(choice($.attribute, $._locally_permitted_modifier)),
+      repeat1(
+        choice(
+          // Directives may surround an attribute. The `#if` ahead of the first one is read as a statement or member of
+          // its own, so only those that follow an attribute belong to the modifiers.
+          seq($.attribute, repeat($.directive)),
+          $._locally_permitted_modifier
+        )
+      ),
     parameter_modifiers: ($) => repeat1($.parameter_modifier),
     _modifier: ($) =>
       choice($._non_local_scope_modifier, $._locally_permitted_modifier),
