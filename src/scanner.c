@@ -973,6 +973,9 @@ static enum TokenType find_possible_compiler_directive(TSLexer *lexer) {
     return DIRECTIVE_SYMBOLS[full_match];
 }
 
+// The longest delimiter that Swift's compiler supports.
+#define MAX_RAW_STR_HASH_COUNT 255
+
 static bool eat_raw_str_part(
     struct ScannerState *state,
     TSLexer *lexer,
@@ -984,9 +987,16 @@ static bool eat_raw_str_part(
         return false;
     } else if (hash_count == 0) {
         // If this is a raw_str_part, it's the first one - look for hashes
+        // Every symbol is valid during error recovery, which calls this again from each character that it skips.
+        // Counting all of a long run of `#` each time would take time quadratic in its length, so give up on a
+        // delimiter that is too long. Elsewhere, count them all, so that longer delimiters still parse.
+        bool is_recovering = valid_symbols[RAW_STR_CONTINUING_INDICATOR] && valid_symbols[IMPLICIT_SEMI];
         while (lexer->lookahead == '#') {
             hash_count += 1;
             advance(lexer);
+            if (is_recovering && hash_count > MAX_RAW_STR_HASH_COUNT) {
+                return false;
+            }
         }
 
         if (hash_count == 0) {
