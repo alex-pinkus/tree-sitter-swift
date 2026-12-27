@@ -4150,17 +4150,21 @@
             }
           },
           {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "value_arguments"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_fn_call_lambda_arguments"
-              }
-            ]
+            "type": "PREC_DYNAMIC",
+            "value": 1,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "value_arguments"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_fn_call_lambda_arguments"
+                }
+              ]
+            }
           }
         ]
       }
@@ -4189,22 +4193,26 @@
             }
           },
           {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_constructor_value_arguments"
+            "type": "PREC_DYNAMIC",
+            "value": 1,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_constructor_value_arguments"
+                  },
+                  "named": true,
+                  "value": "value_arguments"
                 },
-                "named": true,
-                "value": "value_arguments"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_fn_call_lambda_arguments"
-              }
-            ]
+                {
+                  "type": "SYMBOL",
+                  "name": "_fn_call_lambda_arguments"
+                }
+              ]
+            }
           }
         ]
       }
@@ -5300,17 +5308,21 @@
             "name": "value_arguments"
           },
           {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "value_arguments"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_fn_call_lambda_arguments"
-              }
-            ]
+            "type": "PREC_DYNAMIC",
+            "value": 1,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "value_arguments"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_fn_call_lambda_arguments"
+                }
+              ]
+            }
           }
         ]
       }

@@ -3057,3 +3057,112 @@ copy(x) { $0 }
       (lambda_literal
         (statements
           (simple_identifier))))))
+
+================================================================================
+A trailing closure after arguments belongs to the call under an operator
+================================================================================
+
+let a = try f(x) { 1 }
+let b = await a.f(x) { x in x }
+let c = unsafe f() { 1 }
+let d = consume f(x) { 1 }
+let e = a |> f(x) { 1 }
+let g = a ? nil : f(x) { 1 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (await_expression
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (lambda_function_type
+              (lambda_function_type_parameters
+                (lambda_parameter
+                  (simple_identifier))))
+            (statements
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (consume_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (simple_identifier)
+      (nil_literal)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal))))))))
