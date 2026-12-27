@@ -1506,6 +1506,10 @@ module.exports = grammar({
               $.simple_identifier,
               $.navigation_expression,
               $._constructor_operand,
+              $.macro_invocation,
+              $.array_literal,
+              $.dictionary_literal,
+              $.tuple_expression,
               prec.dynamic(-1, prec(-1, $._binary_expression))
             )
           )
@@ -1538,7 +1542,11 @@ module.exports = grammar({
         choice(
           $.simple_identifier,
           $.navigation_expression,
-          $.constructor_expression
+          $.constructor_expression,
+          $.macro_invocation,
+          $.array_literal,
+          $.dictionary_literal,
+          $.tuple_expression
         )
       ),
     _plain_condition_sequence_item: ($) =>

@@ -6101,6 +6101,22 @@
                   "name": "_constructor_operand"
                 },
                 {
+                  "type": "SYMBOL",
+                  "name": "macro_invocation"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "array_literal"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "dictionary_literal"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "tuple_expression"
+                },
+                {
                   "type": "PREC_DYNAMIC",
                   "value": -1,
                   "content": {
@@ -6173,6 +6189,22 @@
           {
             "type": "SYMBOL",
             "name": "constructor_expression"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "macro_invocation"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "array_literal"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "dictionary_literal"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "tuple_expression"
           }
         ]
       }

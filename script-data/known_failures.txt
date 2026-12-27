@@ -9,7 +9,6 @@ GRDB/Tests/GRDBTests/ValueObservation/ValueObservationTests.swift
 Nuke/Sources/NukeUI/ImageLoader+Previews.swift
 Nuke/Tests/NukeExtensionsTests/ImageViewExtensionsProgressiveDecodingTests.swift
 Nuke/Tests/NukeTests/ImagePrefetcherTests.swift
-Nuke/Tests/NukeTests/ImageTaskTests.swift
 ReactKit/ReactKit/Foundation/NSTimer+Stream.swift
 ReactKit/ReactKit/Foundation/TargetAction.swift
 ReactKit/ReactKit/Stream.swift
