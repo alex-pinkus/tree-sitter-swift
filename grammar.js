@@ -1286,7 +1286,12 @@ module.exports = grammar({
             "expr",
             choice(
               // Prefer direct calls over indirect (same as with `try`).
-              prec.right(-2, $._expression),
+              // Below the direct call, so that `consume f { }` passes the closure to `f`.
+              prec.dynamic(-1, prec.right(-2, $._expression)),
+              // The routes above always take a `{` after the operand as a trailing closure. These two leave it, for
+              // the body in `if consume x { ... }`.
+              prec.dynamic(-1, $._consume_operand),
+              $._constructor_operand,
               prec.left(0, $.call_expression),
               // A prefixed call (`try !f(x)`) is a `prefix_expression` around the call, so it needs the same
               // direct route as a call: through `_expression`, `if try !f(x) { ... }` gives its `{` to `f(x)`.
@@ -1653,7 +1658,6 @@ module.exports = grammar({
       prec(
         PRECS.condition_effect,
         choice(
-          alias($._condition_consume_constructor, $.consume_expression),
           alias($._condition_try_on_name, $.try_expression),
           alias($._condition_await_on_name, $.await_expression),
           alias($._condition_unsafe_on_name, $.unsafe_expression),
@@ -1678,11 +1682,6 @@ module.exports = grammar({
       seq(
         field("target", $._constructor_operand),
         field("operation", $._postfix_unary_operator)
-      ),
-    _condition_consume_constructor: ($) =>
-      prec(
-        PRECS.condition_effect,
-        seq($._consume_operator, field("expr", $._constructor_operand))
       ),
     _condition_try_on_name: ($) =>
       prec(
