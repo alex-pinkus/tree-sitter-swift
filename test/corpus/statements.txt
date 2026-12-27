@@ -1315,6 +1315,80 @@ Directives followed by punctuation
   (multiline_comment))
 
 ================================================================================
+Diagnostics around switch cases
+================================================================================
+
+switch x {
+#warning("w")
+case 1:
+  a()
+  #error("e")
+default:
+  fallthrough
+  #warning("w")
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (diagnostic)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (diagnostic)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (simple_identifier)
+        (diagnostic)))))
+
+================================================================================
+A member on the line after a diagnostic
+================================================================================
+
+x
+#warning("w")
+.foo()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (simple_identifier)
+  (diagnostic)
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
+A diagnostic after a bare `return`
+================================================================================
+
+func f() {
+  return
+  #warning("w")
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (control_transfer_statement)
+        (diagnostic)))))
+
+================================================================================
 Operands that start with a hash on the line after a statement keyword
 ================================================================================
 

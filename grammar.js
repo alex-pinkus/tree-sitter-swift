@@ -792,8 +792,7 @@ module.exports = grammar({
         $.selector_expression,
         $.open_start_range_expression,
         $.open_end_range_expression,
-        $.postfix_if_config_expression,
-        $.diagnostic
+        $.postfix_if_config_expression
       ),
     postfix_expression: ($) =>
       prec.left(
@@ -1744,7 +1743,7 @@ module.exports = grammar({
           "{",
           // A `case` body absorbs the directives that follow it, leaving only those ahead of the first `case`. Until the
           // braces are known not to be a closure, a newline after one of these may be scanned as a `_semi`.
-          repeat(seq($.directive, optional($._semi))),
+          repeat(seq(choice($.directive, $.diagnostic), optional($._semi))),
           repeat($.switch_entry),
           "}"
         )
@@ -1767,7 +1766,7 @@ module.exports = grammar({
         ),
         ":",
         $.statements,
-        optional(seq("fallthrough", repeat($.directive)))
+        optional(seq("fallthrough", repeat(choice($.directive, $.diagnostic))))
       ),
     switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
     do_statement: ($) =>
@@ -1877,11 +1876,13 @@ module.exports = grammar({
       choice(
         $._expression,
         $.directive,
+        $.diagnostic,
         $._local_declaration,
         $._labeled_statement,
         $._braced_statement_and_directive,
         $.control_transfer_statement,
-        $._bare_control_transfer_and_directive
+        $._bare_control_transfer_and_directive,
+        $._bare_control_transfer_and_diagnostic
       ),
     // Used at the top level and among a type's members, not in function bodies: modifier words are ordinary names
     // there (`prefix = ""`).
@@ -1890,6 +1891,7 @@ module.exports = grammar({
       choice(
         $._expression,
         $.directive,
+        $.diagnostic,
         $._attributed_macro,
         $._global_declaration,
         $._labeled_statement,
@@ -2015,6 +2017,16 @@ module.exports = grammar({
       seq(
         alias($._bare_control_transfer, $.control_transfer_statement),
         $.directive
+      ),
+    // A diagnostic starts like a macro that could be the returned value, so the keyword cannot be reduced to a statement
+    // until the word after the `#` has been read.
+    _bare_control_transfer_and_diagnostic: ($) =>
+      seq(
+        alias(
+          $._optionally_valueful_control_keyword,
+          $.control_transfer_statement
+        ),
+        $.diagnostic
       ),
     _bare_control_transfer: ($) =>
       prec(PRECS.bare_control_transfer, $._optionally_valueful_control_keyword),

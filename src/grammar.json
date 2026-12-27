@@ -2355,10 +2355,6 @@
         {
           "type": "SYMBOL",
           "name": "postfix_if_config_expression"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "diagnostic"
         }
       ]
     },
@@ -7000,8 +6996,17 @@
               "type": "SEQ",
               "members": [
                 {
-                  "type": "SYMBOL",
-                  "name": "directive"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "directive"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "diagnostic"
+                    }
+                  ]
                 },
                 {
                   "type": "CHOICE",
@@ -7163,8 +7168,17 @@
                 {
                   "type": "REPEAT",
                   "content": {
-                    "type": "SYMBOL",
-                    "name": "directive"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "directive"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "diagnostic"
+                      }
+                    ]
                   }
                 }
               ]
@@ -7884,6 +7898,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "diagnostic"
+        },
+        {
+          "type": "SYMBOL",
           "name": "_local_declaration"
         },
         {
@@ -7901,6 +7919,10 @@
         {
           "type": "SYMBOL",
           "name": "_bare_control_transfer_and_directive"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_bare_control_transfer_and_diagnostic"
         }
       ]
     },
@@ -7927,6 +7949,10 @@
         {
           "type": "SYMBOL",
           "name": "directive"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "diagnostic"
         },
         {
           "type": "SYMBOL",
@@ -8524,6 +8550,24 @@
         {
           "type": "SYMBOL",
           "name": "directive"
+        }
+      ]
+    },
+    "_bare_control_transfer_and_diagnostic": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_optionally_valueful_control_keyword"
+          },
+          "named": true,
+          "value": "control_transfer_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "diagnostic"
         }
       ]
     },
