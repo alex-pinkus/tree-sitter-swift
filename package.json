@@ -6,7 +6,7 @@
   "types": "bindings/node",
   "scripts": {
     "install": "node-gyp-build",
-    "postinstall": "node-gyp configure && node-gyp build",
+    "postinstall": "node scripts/postinstall.js",
     "build": "tree-sitter generate --no-bindings",
     "build-wasm": "tree-sitter build --wasm",
     "ci": "prettier --check grammar.js",
@@ -53,21 +53,21 @@
   "homepage": "https://github.com/alex-pinkus/tree-sitter-swift#readme",
   "dependencies": {
     "node-addon-api": "^8.0.0",
-    "node-gyp-build": "^4.8.0",
-    "tree-sitter-cli": "^0.23",
-    "which": "2.0.2"
+    "node-gyp-build": "^4.8.0"
   },
   "peerDependencies": {
-    "tree-sitter": "^0.22.1"
+    "tree-sitter": "^0.22.1 || ^0.25.0"
   },
   "peerDependenciesMeta": {
-    "tree_sitter": {
+    "tree-sitter": {
       "optional": true
     }
   },
   "devDependencies": {
     "node-gyp": "^12.4.0",
-    "prebuildify": "^6.0.0",
-    "prettier": "2.3.2"
+    "prebuildify": "^6.0.1",
+    "prettier": "2.3.2",
+    "tree-sitter-cli": "^0.23",
+    "which": "2.0.2"
   }
 }
