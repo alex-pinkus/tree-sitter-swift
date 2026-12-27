@@ -1,6 +1,6 @@
 ![Parse rate badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/parse_rate)
-[![Crates.io badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/crates_io_version)](https://crates.io/crates/tree-sitter-swift)
-[![NPM badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/npm_version)](https://www.npmjs.com/package/tree-sitter-swift)
+[![Crates.io badge](https://img.shields.io/crates/v/tree-sitter-swift?label=crates.io)](https://crates.io/crates/tree-sitter-swift)
+[![NPM badge](https://img.shields.io/npm/v/tree-sitter-swift?label=npm)](https://www.npmjs.com/package/tree-sitter-swift)
 [![Build](https://github.com/alex-pinkus/tree-sitter-swift/actions/workflows/top-repos.yml/badge.svg)](https://github.com/alex-pinkus/tree-sitter-swift/actions/workflows/top-repos.yml)
 
 # tree-sitter-swift
