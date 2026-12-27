@@ -6197,6 +6197,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "getter_specifier",
           "named": true
         },
@@ -6217,6 +6221,10 @@
       "types": [
         {
           "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -6251,6 +6259,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "statements",
           "named": true
         }
@@ -6267,6 +6279,10 @@
       "types": [
         {
           "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -15764,6 +15780,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "modifiers",
           "named": true
         },
@@ -17268,6 +17288,10 @@
         },
         {
           "type": "dictionary_type",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -23495,6 +23519,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "modifiers",
           "named": true
         },
@@ -26350,6 +26378,10 @@
         },
         {
           "type": "computed_property",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -32251,6 +32283,10 @@
       "types": [
         {
           "type": "didset_clause",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
