@@ -55,7 +55,7 @@ const PRECS = {
   block: 2,
   loop: 1,
   keypath: 1,
-  parameter_pack: 1,
+  repeat_keyword: 1,
   control_transfer: 0,
   // Above taking a directive as the operand: see `_bare_control_transfer_and_directive`.
   bare_control_transfer: 1,
@@ -84,6 +84,8 @@ const PRECS = {
   await: -2,
   consume: -2,
   unsafe: -2,
+  // No higher than anything that can continue an expression: `repeat each x ? a : b` repeats the whole ternary.
+  pack_expansion: -2,
   assignment: -3,
   comment: -3,
   lambda: -3,
@@ -173,9 +175,9 @@ module.exports = grammar({
     // `foo() { }` is one call with a trailing closure, or a call followed by something else that opens with `{`
     // (an `if` body, say). The same choice `call_suffix` leaves to the parser.
     [$._call_suffix_with_arguments],
-    // `each x...` / `repeat x...`: a pack, an open-ended range of one, or the start of a closed range.
-    [$.open_end_range_expression, $.range_expression, $.value_parameter_pack],
-    [$.open_end_range_expression, $.range_expression, $.value_pack_expansion],
+    [$._call_suffix_with_arguments, $._call_suffix_arguments_and_closures],
+    // The `{` in `each x {` opens a closure passed to `x`, or a body.
+    [$.value_parameter_pack, $._each_closure_call, $.call_expression],
     [
       $.open_end_range_expression,
       $.range_expression,
@@ -1415,6 +1417,11 @@ module.exports = grammar({
           seq($.value_arguments, $._fn_call_lambda_arguments)
         )
       ),
+    _call_suffix_arguments_and_closures: ($) =>
+      prec(
+        PRECS.call_suffix,
+        seq($.value_arguments, $._fn_call_lambda_arguments)
+      ),
     _call_suffix_closures_only: ($) =>
       prec(
         PRECS.call_suffix,
@@ -1631,7 +1638,8 @@ module.exports = grammar({
           alias($._condition_consume_constructor, $.consume_expression),
           alias($._condition_try_on_name, $.try_expression),
           alias($._condition_await_on_name, $.await_expression),
-          alias($._condition_unsafe_on_name, $.unsafe_expression)
+          alias($._condition_unsafe_on_name, $.unsafe_expression),
+          alias($._pack_expansion_before_body, $.value_pack_expansion)
         )
       ),
     // The type arguments in `Box<Int>(x).flag` can also look like two comparisons.
@@ -1955,13 +1963,15 @@ module.exports = grammar({
       // here.
       //
       // To fix that, we simply undo the special casing by defining our own `await_expression`/`unsafe_expression`.
+      // `repeat` also prefers closures, and has its own `_pack_expansion_before_body`.
       // `try` likewise needs its own route to the operands that are complete without a call, or the loop's `{` is
       // taken as a trailing closure on them. Calls and operators still go through `_expression`.
       choice(
         $._expression,
         alias($.for_statement_try, $.try_expression),
         alias($.for_statement_await, $.await_expression),
-        alias($.for_statement_unsafe, $.unsafe_expression)
+        alias($.for_statement_unsafe, $.unsafe_expression),
+        alias($._pack_expansion_before_body, $.value_pack_expansion)
       ),
     for_statement_try: ($) =>
       seq(
@@ -2057,11 +2067,50 @@ module.exports = grammar({
           field("result", $._expression)
         )
       ),
+    // `each` takes a postfix expression, as in Swift: `each x + y` is `(each x) + y`, while `each x.a(b)` covers all
+    // of `x.a(b)`. Prefix operators have the same strength, so the two share a precedence.
     value_parameter_pack: ($) =>
-      prec.left(PRECS.parameter_pack, seq($._each_operator, $._expression)),
+      prec(
+        PRECS.prefix_operations,
+        seq(
+          $._each_operator,
+          choice($._expression, alias($._each_closure_call, $.call_expression))
+        )
+      ),
     _each_operator: ($) => prec.dynamic(-1, alias("each", "each")),
+    // `each x { ... }` passes the closure to `x`, except where the `{` opens a body (`if each x { ... }`). The ordinary
+    // `call_expression` cannot offer that choice, since its closures bind more loosely than `each`. This rule binds more
+    // tightly, so the parser follows both readings, and the dynamic precedences pick this one when both survive.
+    _each_closure_call: ($) =>
+      prec(
+        PRECS.call_with_arguments,
+        choice(
+          prec.dynamic(
+            2,
+            seq(
+              $._expression,
+              alias($._call_suffix_closures_only, $.call_suffix)
+            )
+          ),
+          // Above the reading of `f(x) { }` as two calls.
+          prec.dynamic(
+            3,
+            seq(
+              $._expression,
+              alias($._call_suffix_arguments_and_closures, $.call_suffix)
+            )
+          )
+        )
+      ),
+    // `repeat` covers everything to its right, trailing closures included. The keyword itself binds tightly enough to
+    // win over a name `repeat`.
     value_pack_expansion: ($) =>
-      prec.left(PRECS.parameter_pack, seq("repeat", $._expression)),
+      prec.right(
+        PRECS.repeat_keyword,
+        seq("repeat", prec.right(PRECS.pack_expansion, $._expression))
+      ),
+    // In `for x in repeat each y { ... }` and in conditions, the `{` opens a body instead of a closure.
+    _pack_expansion_before_body: ($) => seq("repeat", $._expression),
     availability_condition: ($) =>
       seq(
         $._hash_symbol,
