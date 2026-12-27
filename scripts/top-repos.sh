@@ -6,6 +6,8 @@ parser_dir="$(pwd)"
 
 . $parser_dir/scripts/common.sh
 
+tree_sitter="$parser_dir/node_modules/.bin/tree-sitter"
+
 if [ -z "$1" ]; then
   repos=$(cat $top_repositories)
   echo "Running on all top repositories."
@@ -31,49 +33,55 @@ function validate() {
 
   # Find the start and end of this section based on the passed-in `part` and `total`.
   all_files=$data_dir/all_files.txt
-  swift_files_under "$tmpdir/$repo" > $all_files
+  swift_files_under "$tmpdir/$repo" | LC_ALL=C sort > $all_files
   file_count=$(wc -l < $all_files | tr -d ' ')
 
-  one_past_the_end=$((file_count + 1))
-  start=$(($((one_past_the_end * part)) / total))
-  next_part=$((part + 1))
-  next_start=$(($((one_past_the_end * next_part)) / total))
-  end=$((next_start - 1))
-  len=$((end - start))
+  if [ "$file_count" -eq 0 ]; then
+    echo "No Swift files found in $repo"
+    exit 1
+  fi
 
-  failed_files=$(
-    IFS=$'\n'
-    for file in $(head -$end < $all_files | tail -$len); do
-       npx tree-sitter parse -q "$file" 2>/dev/null
-    done | { grep -v -f "$known_failures" || true; }
-    unset IFS
-  )
+  # This section covers the files after line `start`, up to and including line `end`.
+  start=$((file_count * part / total))
+  end=$((file_count * (part + 1) / total))
 
-  if [[ "$failed_files" = *[![:space:]]* ]]; then
-    echo -en "Unexpected parse failure found in $repo "
-    if [ -z $4 ]; then
-        echo ":"
-    else
-        echo "block $start-$end:"
+  failed_files=()
+  while IFS= read -r file; do
+    status=0
+    output=$("$tree_sitter" parse -q "$file" 2>&1) || status=$?
+    if [ "$status" -eq 0 ]; then
+      continue
     fi
 
-    cat <<<"$failed_files"
+    # A nonzero exit without a syntax error in the output means the parser itself did not run.
+    if ! grep -qE '\((ERROR|MISSING)' <<<"$output"; then
+      echo "Unable to parse $file (exit status $status):"
+      echo "$output"
+      exit 1
+    fi
+
+    # `known_failures` lists one path per line, relative to the directory holding the checkouts.
+    if ! grep -qxF -- "${file#"$tmpdir/"}" "$known_failures"; then
+      failed_files+=("$output")
+    fi
+  done < <(tail -n +$((start + 1)) $all_files | head -n $((end - start)))
+
+  if [ ${#failed_files[@]} -gt 0 ]; then
+    echo -n "Unexpected parse failure found in $repo"
+    if [ -n "$4" ]; then
+      echo -n " block $((start + 1))-$end"
+    fi
+    echo ":"
+
+    printf '%s\n' "${failed_files[@]}"
 
     exit 1
-  elif [ -z $4 ]; then
-    echo "Parsed $repo successfully!"
+  elif [ -z "$4" ]; then
+    echo "Parsed $repo successfully ($file_count files)!"
   else
-    echo "Parsed $repo files $start-$end of $file_count successfully!"
+    echo "Parsed $repo files $((start + 1))-$end of $file_count successfully!"
   fi
 }
-
-# It's really easy to add a blank line to `known_failures.txt`, which will make everything pass.
-# This echoes some string from random.org to prove that the grp isn't excluding everything. If we
-# added a blank line, this would have zero items, which results in a nonzero exit code from grep.
-if ! echo "vkDSrg8n" | grep -v -f "$known_failures" > /dev/null; then
-  echo "You added a blank line to known_failures!"
-  exit 1
-fi
 
 # Run `validate` on every repository in `top-repositories` sequentially.
 while read line ; do

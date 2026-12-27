@@ -23,34 +23,60 @@
  * SOFTWARE.
  */
 const PRECS = {
-  multiplication: 11,
-  addition: 10,
-  infix_operations: 9,
-  nil_coalescing: 8,
-  check: 7,
-  prefix_operations: 7,
-  comparison: 6,
-  postfix_operations: 6,
-  equality: 5,
-  conjunction: 4,
-  disjunction: 3,
+  // The binary operators, in Swift's order (its standard library's precedence groups):
+  disjunction: 3, // ||
+  conjunction: 4, // &&
+  equality: 5, // == (ComparisonPrecedence, as are the next two)
+  comparison: 6, // <
+  // An operator the scanner lexes as `custom_operator`: the comparisons it takes from
+  // the standard library (`!=`, `<=`, `>=`, `===`, `~=`) as well as user-defined ones.
+  infix_operations: 6,
+  nil_coalescing: 8, // ??
+  check: 9, // is (CastingPrecedence, with `as`)
+  as: 9,
+  // RangeFormationPrecedence (`..<`, `...`) sits between casting and addition.
+  range: 10,
+  addition: 11, // + - | ^
+  multiplication: 12, // * / % &
+  bitwise_shift: 13, // << >>
+  // Prefix operators bind tighter than any binary operator (`-a * b` is `(-a) * b`,
+  // `~a & b` is `(~a) & b`) and looser than calls (`!f()` is `!(f())`).
+  prefix_operations: 14,
+  // Above the default 0 of the operator-reference and binary-operator readings of the same token.
+  prefix_operator_token: 1,
+  // Above every binary and prefix operator: see `call_expression`.
+  call_with_arguments: 15,
+  // An implicit member (`.foo`) is complete before an argument list applies to it: `.foo(x)`
+  // calls `.foo`, as it always has. `x!`, `x++` bind at the same level.
+  implicit_member: 16,
+  postfix_operations: 16,
+  // Highest: `.a.b` and `!a.b` keep the navigation inside the prefix.
+  navigation: 17,
   block: 2,
   loop: 1,
   keypath: 1,
   parameter_pack: 1,
   control_transfer: 0,
-  as: -1,
+  // Above taking a directive as the operand: see `_bare_control_transfer_and_directive`.
+  bare_control_transfer: 1,
   tuple: -1,
   if: -1,
   switch: -1,
   do: -1,
   fully_open_range: -1,
-  range: -1,
-  navigation: 12,
+  // `a...` with nothing after it: below everything, so `0...(n / 2)` and `.min ... .max`
+  // are ranges, not a call or a member of `0...`.
+  open_end_range: -1,
   expr: -1,
   ty: -1,
+  // `try`/`await` on a bare name in a condition (`_condition_effect_on_name`): above the
+  // routes through `_expression`, which only meet it on a `{` or `,` ending the condition.
+  condition_effect: 1,
   call: -2,
-  ternary: -2,
+  // Above `ternary_binary_suffix`: a `?` after a ternary's last operand opens a ternary of that operand
+  // (`a ? b : c ? d : e` is `a ? b : (c ? d : e)`, as Swift reads it) instead of ending the first one
+  // there, which read `(a ? b : c) ? d : e`.
+  ternary: -1,
   try: -2,
   call_suffix: -2,
   range_suffix: -2,
@@ -75,47 +101,108 @@ const BIN_DIGITS = token(sep1(/[01]+/, /_+/));
 const REAL_EXPONENT = token(seq(/[eE]/, optional(/[+-]/), DEC_DIGITS));
 const HEX_REAL_EXPONENT = token(seq(/[pP]/, optional(/[+-]/), DEC_DIGITS));
 
-var LEXICAL_IDENTIFIER;
+const EMOJI = tree_sitter_version_supports_emoji();
 
-if (tree_sitter_version_supports_emoji()) {
-  LEXICAL_IDENTIFIER =
-    /[_\p{XID_Start}\p{Emoji}&&[^0-9#*]](\p{EMod}|\x{FE0F}\x{20E3}?)?([_\p{XID_Continue}\p{Emoji}\x{200D}](\p{EMod}|\x{FE0F}\x{20E3}?)?)*/;
-} else {
-  LEXICAL_IDENTIFIER = /[_\p{XID_Start}][_\p{XID_Continue}]*/;
+const NON_LOWER_START = EMOJI
+  ? String.raw`(_|[^a-z\P{XID_Start}]|[^0-9#*\P{Emoji}])`
+  : String.raw`(_|[^a-z\P{XID_Start}])`;
+const NON_LOWER_CONTINUE = EMOJI
+  ? String.raw`([^a-z\P{XID_Continue}]|[\p{Emoji}\x{200D}])`
+  : String.raw`[^a-z\P{XID_Continue}]`;
+const MODIFIER = EMOJI ? String.raw`(\p{EMod}|\x{FE0F}\x{20E3}?)?` : "";
+const ID_TAIL = `${MODIFIER}(([a-z]|${NON_LOWER_CONTINUE})${MODIFIER})*`;
+const LEXICAL_IDENTIFIER = new RegExp(`([a-z]|${NON_LOWER_START})${ID_TAIL}`);
+const RESERVED_WORDS = (
+  "as associatedtype break case catch class continue default defer deinit do " +
+  "else enum extension fallthrough false fileprivate for func guard if import " +
+  "in init inout internal is let nil operator precedencegroup private protocol " +
+  "public rethrows return self static struct subscript super switch throw " +
+  "throws true try typealias var where while"
+).split(" ");
+const TYPE_NAME = new RegExp(
+  `(${NON_LOWER_START}|[a-z]+${NON_LOWER_CONTINUE})${ID_TAIL}|` +
+    non_keyword_words(["", ...RESERVED_WORDS])
+);
+
+function non_keyword_words(words) {
+  const letters = [...new Set(words.filter(Boolean).map((word) => word[0]))];
+  const alternatives = letters.map((letter) => {
+    const tails = words.filter((w) => w[0] === letter).map((w) => w.slice(1));
+    return letter + non_keyword_words(tails);
+  });
+  const other = [..."abcdefghijklmnopqrstuvwxyz"]
+    .filter((letter) => !letters.includes(letter))
+    .join("");
+  alternatives.push(`[${other}][a-z]*`);
+  return `(${alternatives.join("|")})${words.includes("") ? "" : "?"}`;
 }
 
 module.exports = grammar({
   name: "swift",
   conflicts: ($) => [
+    // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
+    [$._unary_expression, $.switch_statement],
+    // A comment after a signature either precedes its body or ends a declaration that has none.
+    [$.function_declaration],
+    [
+      $._contextual_simple_identifier,
+      $._nonisolated_unsafe_modifier,
+      $.member_modifier,
+    ],
+    [$._nonisolated_unsafe_modifier, $.member_modifier],
+    [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
+    // `f().b<`: generic arguments of a method, or a comparison.
+    [$._unary_expression, $.call_expression],
+    [$._unary_expression, $._conditional_attribute],
+    [$._unary_expression, $._leading_directive],
+    [$._unary_expression, $._leading_directive, $._conditional_attribute],
+    [$._leading_directive, $._conditional_attribute],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
     // Is `foo { ... }` a constructor invocation or function invocation?
-    [$._simple_user_type, $._expression],
+    [$._simple_user_type, $.simple_identifier],
+    // Is the `<` in `a < b` the start of generic arguments or a comparison?
+    [$._generic_type_name, $.simple_identifier],
+    [$._simple_user_type, $._generic_type_name],
+    // `(Set<Int>?.none, 1)` is a tuple of expressions, `(Set<Int>?, Int).self` one of types.
+    [$._simple_user_type, $._specialized_type],
     // To support nested types A.B not being interpreted as `(navigation_expression ... (type_identifier)) (navigation_suffix)`
-    [$.user_type],
+    [$.user_type, $._user_type_prefix],
     // How to tell the difference between Foo.bar(with:and:), and Foo.bar(with: smth, and: other)? You need GLR
     [$.value_argument],
     // { (foo, bar) ...
     [$._expression, $.lambda_parameter],
     [$._primary_expression, $.lambda_parameter],
-    // (start: start, end: end)
-    [$._tuple_type_item_identifier, $.tuple_expression],
     // After a `{` in a function or switch context, it's ambigous whether we're starting a set of local statements or
     // applying some modifiers to a capture or pattern.
     [$.modifiers],
-    // `+(...)` is ambigously either "call the function produced by a reference to the operator `+`" or "use the unary
-    // operator `+` on the result of the parenthetical expression."
-    [$._additive_operator, $._prefix_unary_operator],
-    [$._referenceable_operator, $._prefix_unary_operator],
+    // Inside a switch case, an attribute or modifier after a statement could start either the next statement or the
+    // next case's modifiers (`@unknown default:`).
+    [$.statements],
     // `{ [self, b, c] ...` could be a capture list or an array literal depending on what else happens.
     [$.capture_list_item, $._expression],
-    [$.capture_list_item, $._expression, $._simple_user_type],
     [$._primary_expression, $.capture_list_item],
     // a ? b : c () could be calling c(), or it could be calling a function that's produced by the result of
     // `(a ? b : c)`. We have a small hack to force it to be the former of these by intentionally introducing a
     // conflict.
-    [$.call_suffix, $.expr_hack_at_ternary_binary_call_suffix],
+    [$._call_suffix_with_arguments, $.expr_hack_at_ternary_binary_call_suffix],
+    // `foo() { }` is one call with a trailing closure, or a call followed by something else that opens with `{`
+    // (an `if` body, say). The same choice `call_suffix` leaves to the parser.
+    [$._call_suffix_with_arguments],
+    // `each x...` / `repeat x...`: a pack, an open-ended range of one, or the start of a closed range.
+    [$.open_end_range_expression, $.range_expression, $.value_parameter_pack],
+    [$.open_end_range_expression, $.range_expression, $.value_pack_expansion],
+    [
+      $.open_end_range_expression,
+      $.range_expression,
+      $.nil_coalescing_expression,
+    ],
+    [$.open_end_range_expression, $.range_expression, $.disjunction_expression],
+    [$.open_end_range_expression, $.range_expression, $.conjunction_expression],
+    [$.open_end_range_expression, $.range_expression, $.comparison_expression],
+    [$.open_end_range_expression, $.range_expression, $.equality_expression],
+    [$.open_end_range_expression, $.range_expression, $.infix_expression],
     // try {expression} is a bit magic and applies quite broadly: `try foo()` and `try foo { }` show that this is right
     // associative, and `try foo ? bar() : baz` even more so. But it doesn't always win: something like
     // `if try foo { } ...` should award its braces to the `if`. In order to make this actually happen, we need to parse
@@ -125,21 +212,36 @@ module.exports = grammar({
     // `try await foo()!` is ambiguous between `(try await foo())!` and `try (await foo())!` until the postfix
     // operator is consumed; parse both and pick the survivor.
     [$.try_expression, $._primary_expression],
+    [$.for_statement_try, $._unary_expression],
     // await {expression} has the same special cases as `try`.
     [$.await_expression, $._unary_expression],
     [$.await_expression, $._expression],
     // `await unsafe foo()!` is ambiguous between `(await unsafe foo())!` and `await (unsafe foo())!` until the
     // postfix operator is consumed, same as `try await foo()!` above.
     [$.await_expression, $._primary_expression],
-    // consume {expression} has the same special cases as `try` and `await`.
+    // Direct calls after `consume` compete with the route through `_unary_expression`.
     [$.consume_expression, $._unary_expression],
-    [$.consume_expression, $._expression],
     // unsafe {expression} has the same special cases as `try`, `await`, and `consume`.
     [$.unsafe_expression, $._unary_expression],
     [$.unsafe_expression, $._expression],
     // `unsafe try foo()!` / `unsafe await foo()!` have the same postfix-operator ambiguity as `try await foo()!`
     // above.
     [$.unsafe_expression, $._primary_expression],
+    // A binary operand of `await`/`unsafe` in a condition either ends at the condition's `{` or is a trailing-closure callee.
+    [$._condition_await_on_name, $._expression],
+    [$._condition_unsafe_on_name, $._expression],
+    // `consume Box<Int>(x) == y`: generic arguments or a comparison, as for any name.
+    [$._consume_operand, $._expression, $._simple_user_type],
+    [$._consume_operand, $._expression],
+    [$._consume_operand, $._primary_expression],
+    [$.tuple_type_item, $._metatype_tuple_type_item],
+    [
+      $._tuple_type_item_identifier,
+      $._metatype_tuple_type_item,
+      $.tuple_expression,
+    ],
+    [$._tuple_type_item_identifier, $._metatype_tuple_type_item],
+    [$._constructor_operand, $._unary_expression],
     // In a computed property, when you see an @attribute, it's not yet clear if that's going to be for a
     // locally-declared class or a getter / setter specifier.
     [
@@ -147,9 +249,7 @@ module.exports = grammar({
       $._local_typealias_declaration,
       $._local_function_declaration,
       $._local_class_declaration,
-      $.computed_getter,
-      $.computed_modify,
-      $.computed_setter,
+      $._conditional_attribute,
     ],
     // The `class` modifier is legal in many of the same positions that a class declaration itself would be.
     [$._bodyless_function_declaration, $.property_modifier],
@@ -187,10 +287,17 @@ module.exports = grammar({
     // These are keywords sometimes, but simple identifiers other times, and it just depends on the rest of their usage.
     [$._contextual_simple_identifier, $._modifierless_class_declaration],
     [$._contextual_simple_identifier, $.property_behavior_modifier],
+    [$._contextual_simple_identifier, $._discard_operator],
     [$._contextual_simple_identifier, $.parameter_modifier],
     [$._contextual_simple_identifier, $.type_parameter_pack],
     [$._contextual_simple_identifier, $.type_pack_expansion],
     [$._contextual_simple_identifier, $.visibility_modifier],
+    [$._contextual_simple_identifier, $.member_modifier],
+    [$._contextual_simple_identifier, $.inheritance_modifier],
+    [$._contextual_simple_identifier, $.ownership_modifier],
+    [$._contextual_simple_identifier, $.property_modifier],
+    [$._contextual_simple_identifier, $.function_modifier],
+    [$._contextual_simple_identifier, $.mutation_modifier],
     // `consume` is a contextual keyword: identifier in most positions, operator in `consume x`.
     [$._contextual_simple_identifier, $._consume_operator],
     // `unsafe` is a contextual keyword: identifier in most positions, operator in `unsafe x`.
@@ -261,8 +368,16 @@ module.exports = grammar({
     // Fake operator that will never get triggered, but follows the sequence of characters for `try!`. Tracked by the
     // custom scanner so that it can avoid triggering `$.bang` for that case.
     $._fake_try_bang,
+
+    // Never produced by the scanner. It is valid only between the quotes of a string literal, which tells the scanner
+    // that `/*` there is text rather than the start of a comment.
+    $._in_string_literal,
+
+    // Never produced. Valid wherever a word just read may be a declaration modifier, which tells the custom scanner
+    // that a declaration keyword on the next line continues that declaration instead of starting a new statement.
+    $._modifier_marker,
   ],
-  inline: ($) => [$._locally_permitted_modifiers],
+  inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
     ////////////////////////////////
     // File Structure
@@ -286,8 +401,10 @@ module.exports = grammar({
     comment: ($) => token(prec(PRECS.comment, seq("//", /.*/))),
     // Identifiers
     simple_identifier: ($) =>
+      choice($._type_name, new RegExp(RESERVED_WORDS.join("|"))),
+    _type_name: ($) =>
       choice(
-        LEXICAL_IDENTIFIER,
+        TYPE_NAME,
         /`[^\r\n`]+`/,
         /\$[0-9]+/,
         token(seq("$", LEXICAL_IDENTIFIER)),
@@ -304,9 +421,27 @@ module.exports = grammar({
         "discard",
         "each",
         "lazy",
+        "open",
         "repeat",
         "package",
         "unsafe",
+        // Declaration modifiers that are not reserved words
+        "convenience",
+        "distributed",
+        "dynamic",
+        "final",
+        "indirect",
+        "infix",
+        "mutating",
+        "nonisolated",
+        "nonmutating",
+        "optional",
+        "override",
+        "postfix",
+        "prefix",
+        "required",
+        "unowned",
+        "weak",
         $._parameter_ownership_modifier
       ),
     identifier: ($) => sep1($.simple_identifier, $._dot),
@@ -352,11 +487,25 @@ module.exports = grammar({
     line_string_literal: ($) =>
       seq(
         '"',
-        repeat(choice(field("text", $._line_string_content), $._interpolation)),
-        '"'
+        repeat(
+          choice(
+            field("text", $._line_string_content),
+            $._interpolation,
+            $._in_string_literal
+          )
+        ),
+        token.immediate(prec(-1, '"'))
       ),
-    _line_string_content: ($) => choice($.line_str_text, $.str_escaped_char),
-    line_str_text: ($) => /[^\\"]+/,
+    // Every token up to the closing quote is immediate, so that no line break is skipped as whitespace: a
+    // single-line string ends on the line it starts on.
+    _line_string_content: ($) =>
+      choice(
+        $.line_str_text,
+        alias($._line_str_escaped_char, $.str_escaped_char)
+      ),
+    _line_str_escaped_char: ($) =>
+      token.immediate(/\\([0\\tnr"']|u\{[0-9a-fA-F]+\})/),
+    line_str_text: ($) => token.immediate(/[^\\"\r\n]+/),
     str_escaped_char: ($) =>
       choice($._escaped_identifier, $._uni_character_literal),
     _uni_character_literal: ($) => seq("\\", "u", /\{[0-9a-fA-F]+\}/),
@@ -364,7 +513,11 @@ module.exports = grammar({
       seq(
         '"""',
         repeat(
-          choice(field("text", $._multi_line_string_content), $._interpolation)
+          choice(
+            field("text", $._multi_line_string_content),
+            $._interpolation,
+            $._in_string_literal
+          )
         ),
         '"""'
       ),
@@ -383,8 +536,17 @@ module.exports = grammar({
       seq($.raw_str_interpolation_start, $._interpolation_contents, ")"),
     raw_str_interpolation_start: ($) => /\\#*\(/,
     _multi_line_string_content: ($) =>
-      choice($.multi_line_str_text, $.str_escaped_char, '"'),
-    _interpolation: ($) => seq("\\(", $._interpolation_contents, ")"),
+      choice(
+        $.multi_line_str_text,
+        $.str_escaped_char,
+        // A line continuation may have trailing whitespace after its backslash.
+        alias($._spaced_line_continuation, $.str_escaped_char),
+        '"'
+      ),
+    // Immediate so that a single-line string cannot continue onto the next line. Multiline strings share the token:
+    // queries on older tree-sitter versions cannot match two different tokens that are both named `\(`.
+    _interpolation: ($) =>
+      seq(alias(token.immediate("\\("), "\\("), $._interpolation_contents, ")"),
     _interpolation_contents: ($) =>
       sep1Opt(
         field(
@@ -393,6 +555,7 @@ module.exports = grammar({
         ),
         ","
       ),
+    _spaced_line_continuation: ($) => /\\[ \t]+\r?\n/,
     _escaped_identifier: ($) => /\\[0\\tnr"'\n]/,
     multi_line_str_text: ($) => /[^\\"]+/,
     // Based on https://gitlab.com/woolsweater/tree-sitter-swifter/-/blob/3d47c85bd47ce54cdf2023a9c0e01eb90adfcc1d/grammar.js#L1019
@@ -417,7 +580,10 @@ module.exports = grammar({
           PRECS.regex,
           seq(
             "/",
-            token.immediate(/[^ \t\n]?[^/\n]*[^ \t\n/]/),
+            // An escaped character (e.g. `\/`) is part of the body.
+            token.immediate(
+              /([^ \t\n\\]|\\[^\n])?([^/\n\\]|\\[^\n])*([^ \t\n/\\]|\\[^\n])/
+            ),
             token.immediate("/")
           )
         )
@@ -455,14 +621,22 @@ module.exports = grammar({
         )
       ),
     // The grammar just calls this whole thing a `type-identifier` but that's a bit confusing.
-    user_type: ($) => sep1($._simple_user_type, $._dot),
+    user_type: ($) => seq(optional($._user_type_prefix), $._simple_user_type),
+    _user_type_prefix: ($) =>
+      seq(optional($._user_type_prefix), $._simple_user_type, $._dot),
     _simple_user_type: ($) =>
-      prec.right(
-        PRECS.ty,
-        seq(
-          alias($.simple_identifier, $.type_identifier),
-          optional($.type_arguments)
-        )
+      choice(alias($._type_name, $.type_identifier), $._generic_type_name),
+    _generic_type_name: ($) =>
+      seq(alias($._type_name, $.type_identifier), $.type_arguments),
+    // A type name that ends in generic arguments, where a type without them would read as an
+    // ordinary expression: `Set<Int>?.none`, `Box<Int>[0]`.
+    _specialized_type: ($) =>
+      seq(optional($._user_type_prefix), $._generic_type_name),
+    // An optional generic type (`Set<Int>?.none`), shaped like the optional chain `Int?.none`.
+    _optional_specialized_type: ($) =>
+      seq(
+        alias($._specialized_type, $.user_type),
+        alias($._immediate_quest, "?")
       ),
     tuple_type: ($) =>
       choice(
@@ -493,10 +667,30 @@ module.exports = grammar({
       ),
     function_type: ($) =>
       seq(
-        field("params", choice($.tuple_type, $._unannotated_type)),
+        field(
+          "params",
+          choice(
+            $.tuple_type,
+            // Swift 2 and earlier allow a lone parameter type without
+            // parentheses (`T -> U`). The penalty keeps a parenthesized list
+            // as the parameters wherever both readings exist.
+            prec.dynamic(
+              -1,
+              choice(
+                $.user_type,
+                $.optional_type,
+                $.array_type,
+                $.dictionary_type,
+                $.bracket_qualified_type,
+                $.metatype
+              )
+            )
+          )
+        ),
         optional($._async_keyword),
         optional(choice($.throws_clause, $.throws)),
         $._arrow_operator,
+        optional($.parameter_modifiers),
         field("return_type", $._type)
       ),
     array_type: ($) =>
@@ -547,7 +741,7 @@ module.exports = grammar({
         PRECS.ty,
         seq(
           choice($.array_type, $.dictionary_type),
-          repeat1(seq(".", alias($.simple_identifier, $.type_identifier)))
+          repeat1(seq(".", alias($._type_name, $.type_identifier)))
         )
       ),
     _quest: ($) => "?",
@@ -565,10 +759,7 @@ module.exports = grammar({
       ),
     suppressed_constraint: ($) =>
       prec.right(
-        seq(
-          "~",
-          field("suppressed", alias($.simple_identifier, $.type_identifier))
-        )
+        seq("~", field("suppressed", alias($._type_name, $.type_identifier)))
       ),
     ////////////////////////////////
     // Expressions - https://docs.swift.org/swift-book/ReferenceManual/Expressions.html
@@ -587,7 +778,11 @@ module.exports = grammar({
           $.assignment,
           $.value_parameter_pack,
           $.value_pack_expansion,
-          seq($._expression, alias($._immediate_quest, "?"))
+          // Optional chaining (`a?.b`) binds as tightly as the navigation it starts.
+          prec(
+            PRECS.navigation,
+            seq($._expression, alias($._immediate_quest, "?"))
+          )
         )
       ),
     // Unary expressions
@@ -599,6 +794,7 @@ module.exports = grammar({
         $.constructor_expression,
         $.navigation_expression,
         $.prefix_expression,
+        alias($._operator_prefix_expression, $.prefix_expression),
         $.as_expression,
         $.selector_expression,
         $.open_start_range_expression,
@@ -617,14 +813,29 @@ module.exports = grammar({
     constructor_expression: ($) =>
       prec(
         PRECS.call,
-        seq(
-          field(
-            "constructed_type",
-            choice($.array_type, $.dictionary_type, $.user_type)
+        choice(
+          seq(
+            field(
+              "constructed_type",
+              choice($.array_type, $.dictionary_type, $.user_type)
+            ),
+            $.constructor_suffix
           ),
-          $.constructor_suffix
+          // `A<B>[0]`: only a type with generic arguments, since any other name before a `[` is
+          // subscripted as a value.
+          seq(
+            field("constructed_type", alias($._specialized_type, $.user_type)),
+            alias($._subscript_suffix, $.constructor_suffix)
+          )
         )
       ),
+    _subscript_suffix: ($) =>
+      prec(
+        PRECS.call_suffix,
+        alias($._subscript_value_arguments, $.value_arguments)
+      ),
+    _subscript_value_arguments: ($) =>
+      seq("[", optional(sep1Opt($.value_argument, ",")), "]"),
     _parenthesized_type: ($) =>
       seq(
         "(",
@@ -642,11 +853,35 @@ module.exports = grammar({
             "target",
             choice(
               $._navigable_type_expression,
+              $._optional_specialized_type,
               $._expression,
-              $._parenthesized_type
+              $._parenthesized_type,
+              prec.dynamic(-1, alias($._metatype_tuple_type, $.tuple_type))
             )
           ),
           field("suffix", $.navigation_suffix)
+        )
+      ),
+    _metatype_tuple_type: ($) =>
+      seq(
+        "(",
+        field("element", alias($._metatype_tuple_type_item, $.tuple_type_item)),
+        ",",
+        sep1Opt(
+          field(
+            "element",
+            alias($._metatype_tuple_type_item, $.tuple_type_item)
+          ),
+          ","
+        ),
+        ")"
+      ),
+    _metatype_tuple_type_item: ($) =>
+      prec(
+        PRECS.expr,
+        seq(
+          optional(seq(field("name", $.simple_identifier), ":")),
+          field("type", $._type)
         )
       ),
     _navigable_type_expression: ($) =>
@@ -663,27 +898,41 @@ module.exports = grammar({
       choice($._open_ended_range_operator, $._three_dot_operator),
     open_end_range_expression: ($) =>
       prec.right(
-        PRECS.range,
+        PRECS.open_end_range,
         seq(field("start", $._expression), $._three_dot_operator)
       ),
     prefix_expression: ($) =>
       prec.left(
+        PRECS.implicit_member,
+        seq(
+          field("operation", $._implicit_member_dot),
+          field("target", prefix_target($))
+        )
+      ),
+    // `!x`, `-x`, `&x`: a `prefix_expression` too, but a rule of its own so that `try`, `await`,
+    // `consume` and `unsafe` can prefer it directly (`if try !f(x) { ... }`) without also
+    // preferring `try .success` over `try .success(x)`.
+    _operator_prefix_expression: ($) =>
+      prec.left(
         PRECS.prefix_operations,
         seq(
           field("operation", $._prefix_unary_operator),
-          field(
-            "target",
-            choice(
-              $._expression,
-              alias(choice("async", "if", "switch"), $._expression)
-            )
-          )
+          field("target", prefix_target($))
+        )
+      ),
+    // A prefix operator applied directly to a call, for the direct routes above.
+    _operator_prefix_call: ($) =>
+      prec.left(
+        PRECS.prefix_operations,
+        seq(
+          field("operation", $._prefix_unary_operator),
+          field("target", $.call_expression)
         )
       ),
     as_expression: ($) =>
       prec.left(
         PRECS.as,
-        seq(field("expr", $._expression), $.as_operator, field("type", $._type))
+        seq(field("expr", binary_lhs($)), $.as_operator, field("type", $._type))
       ),
     selector_expression: ($) =>
       seq(
@@ -713,7 +962,7 @@ module.exports = grammar({
       prec.left(
         PRECS.multiplication,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._multiplicative_operator),
           field("rhs", $._expression)
         )
@@ -722,7 +971,7 @@ module.exports = grammar({
       prec.left(
         PRECS.addition,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._additive_operator),
           field("rhs", $._expression)
         )
@@ -731,80 +980,81 @@ module.exports = grammar({
       prec.right(
         PRECS.range,
         seq(
-          field("start", $._expression),
+          field("start", binary_lhs($)),
           field("op", $._range_operator),
-          field("end", $._expr_hack_at_ternary_binary_suffix)
+          field("end", $._expression)
         )
       ),
     infix_expression: ($) =>
       prec.left(
         PRECS.infix_operations,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $.custom_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
+          field("rhs", $._expression)
         )
       ),
     nil_coalescing_expression: ($) =>
       prec.right(
         PRECS.nil_coalescing,
         seq(
-          field("value", $._expression),
+          field("value", binary_lhs($)),
           $._nil_coalescing_operator,
-          field("if_nil", $._expr_hack_at_ternary_binary_suffix)
+          field("if_nil", $._expression)
         )
       ),
     check_expression: ($) =>
       prec.left(
         PRECS.check,
         seq(
-          field("target", $._expression),
+          field("target", binary_lhs($)),
           field("op", $._is_operator),
           field("type", $._type)
         )
       ),
     comparison_expression: ($) =>
       prec.left(
+        PRECS.comparison,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._comparison_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
+          field("rhs", $._expression)
         )
       ),
     equality_expression: ($) =>
       prec.left(
         PRECS.equality,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._equality_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
+          field("rhs", $._expression)
         )
       ),
     conjunction_expression: ($) =>
       prec.left(
         PRECS.conjunction,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._conjunction_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
+          field("rhs", $._expression)
         )
       ),
     disjunction_expression: ($) =>
       prec.left(
         PRECS.disjunction,
         seq(
-          field("lhs", $._expression),
+          field("lhs", binary_lhs($)),
           field("op", $._disjunction_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
+          field("rhs", $._expression)
         )
       ),
+    // One node, three of Swift's precedence groups: `&` multiplies, `|` and `^` add, and `<<`
+    // and `>>` shift, above both.
     bitwise_operation: ($) =>
-      prec.left(
-        seq(
-          field("lhs", $._expression),
-          field("op", $._bitwise_binary_operator),
-          field("rhs", $._expr_hack_at_ternary_binary_suffix)
-        )
+      choice(
+        bitwise_production($, PRECS.bitwise_shift, choice("<<", ">>")),
+        bitwise_production($, PRECS.multiplication, "&"),
+        bitwise_production($, PRECS.addition, choice("|", "^"))
       ),
     custom_operator: ($) => choice(token(/[\/]+[*]+/), $._custom_operator),
     // Suffixes
@@ -839,8 +1089,14 @@ module.exports = grammar({
     _fn_call_lambda_arguments: ($) =>
       sep1($.lambda_literal, seq(field("name", $.simple_identifier), ":")),
     type_arguments: ($) =>
+      // Where `<` ... `>` reads both as generic arguments and as two comparisons
+      // (`MemoryLayout<T>.size`, `AsyncStream<E>.makeStream()`), the generic reading wins, as it
+      // does in Swift itself.
       prec.left(
-        seq("<", sep1Opt(choice($._type, $.integer_literal), ","), ">")
+        prec.dynamic(
+          1,
+          seq("<", sep1Opt(choice($._type, $.integer_literal), ","), ">")
+        )
       ),
     value_arguments: ($) =>
       seq(
@@ -886,8 +1142,14 @@ module.exports = grammar({
               // left associativity for the direct calls, which is technically wrong but is the only way to resolve the
               // ambiguity of `if foo { ... }` in the correct direction.
               prec.right(-2, $._expression),
-              prec.left(0, $._binary_expression),
+              // Where both read, `try` covers the whole expression (`try a == b && c`); this
+              // narrower route is for the shapes only it parses (`if try a == b { }`).
+              prec.dynamic(-1, prec.left(-1, $._binary_expression)),
               prec.left(0, $.call_expression),
+              // A prefixed call (`try !f(x)`) is a `prefix_expression` around the call, so it needs the same
+              // direct route as a call: through `_expression`, `if try !f(x) { ... }` gives its `{` to `f(x)`.
+              // Only a call: `try !a && b` still covers the whole `&&`.
+              prec.left(0, alias($._operator_prefix_call, $.prefix_expression)),
               // Also special-case `try await foo()`: without this, the `await_expression` is only reachable through
               // the low-precedence `_expression` branch, so `if let x = try await foo() { ... }` resolves the `{` as
               // a trailing closure on `foo()` instead of the if-body.
@@ -915,6 +1177,10 @@ module.exports = grammar({
               // Prefer direct calls over indirect (same as with `try`).
               prec.right(-2, $._expression),
               prec.left(0, $.call_expression),
+              // A prefixed call (`try !f(x)`) is a `prefix_expression` around the call, so it needs the same
+              // direct route as a call: through `_expression`, `if try !f(x) { ... }` gives its `{` to `f(x)`.
+              // Only a call: `try !a && b` still covers the whole `&&`.
+              prec.left(0, alias($._operator_prefix_call, $.prefix_expression)),
               // Also special-case `await unsafe foo()`, for the same reason as `try await foo()` above.
               prec.left(0, $.unsafe_expression),
               // Special case ternary to `await` the whole thing (same as with `try`).
@@ -935,14 +1201,41 @@ module.exports = grammar({
               // Prefer direct calls over indirect (same as with `try`).
               prec.right(-2, $._expression),
               prec.left(0, $.call_expression),
-              // Special case ternary to `consume` the whole thing (same as with `try`).
-              prec.dynamic(1, prec.left(-1, $.ternary_expression))
+              // A prefixed call (`try !f(x)`) is a `prefix_expression` around the call, so it needs the same
+              // direct route as a call: through `_expression`, `if try !f(x) { ... }` gives its `{` to `f(x)`.
+              // Only a call: `try !a && b` still covers the whole `&&`.
+              prec.left(0, alias($._operator_prefix_call, $.prefix_expression))
             )
           )
         )
       ),
     _consume_operator: ($) =>
       choice(alias("consume", "consume"), alias("copy", "copy")),
+    _consume_postfix_expression: ($) =>
+      seq(
+        $._consume_operator,
+        field("expr", choice($._consume_operand, $._constructor_operand))
+      ),
+    // A normal navigation or postfix target can be any expression, even `try f()`. Keep this path rooted
+    // in a name or `self` through every suffix. Calls already have a direct route above.
+    _consume_operand: ($) =>
+      choice(
+        prec(PRECS.expr, $.simple_identifier),
+        $.self_expression,
+        alias($._consume_member, $.navigation_expression),
+        alias($._consume_postfix, $.postfix_expression),
+        seq($._consume_operand, alias($._immediate_quest, "?"))
+      ),
+    _consume_member: ($) =>
+      seq(
+        field("target", $._consume_operand),
+        field("suffix", $.navigation_suffix)
+      ),
+    _consume_postfix: ($) =>
+      seq(
+        field("target", $._consume_operand),
+        field("operation", $._postfix_unary_operator)
+      ),
     // `unsafe` marks an expression as containing unsafe constructs, e.g. `unsafe someBuffer[i]`. Composes with `try`
     // and `await` in either order, exactly like a Swift 6.2 strict-memory-safety `unsafe` expression: `try unsafe
     // f()`, `unsafe try f()`, `await unsafe f()`, and `try await unsafe f()` all keep the real callee intact.
@@ -957,6 +1250,10 @@ module.exports = grammar({
               // Prefer direct calls over indirect (same as with `try`/`consume`).
               prec.right(-2, $._expression),
               prec.left(0, $.call_expression),
+              // A prefixed call (`try !f(x)`) is a `prefix_expression` around the call, so it needs the same
+              // direct route as a call: through `_expression`, `if try !f(x) { ... }` gives its `{` to `f(x)`.
+              // Only a call: `try !a && b` still covers the whole `&&`.
+              prec.left(0, alias($._operator_prefix_call, $.prefix_expression)),
               // Also special-case `unsafe try foo()` and `unsafe await foo()`, for the same reason `try` special-cases
               // `await`: without this, `try_expression`/`await_expression` are only reachable through the
               // low-precedence `_expression` branch, which loses to trailing-closure ambiguity.
@@ -973,7 +1270,7 @@ module.exports = grammar({
       prec.right(
         PRECS.ternary,
         seq(
-          field("condition", $._expression),
+          field("condition", binary_lhs($)),
           $._quest,
           field("if_true", $._expression),
           ":",
@@ -996,9 +1293,55 @@ module.exports = grammar({
     expr_hack_at_ternary_binary_call_suffix: ($) =>
       prec(PRECS.call_suffix, $.value_arguments),
     call_expression: ($) =>
+      choice(
+        // A call with parenthesised (or subscript) arguments binds tighter than any binary
+        // operator: `a && b()` calls `b`, never `a && b`. The `(`/`[` decides that on its
+        // own, so this production carries a precedence above every operator.
+        prec(
+          PRECS.call_with_arguments,
+          prec.dynamic(
+            DYNAMIC_PRECS.call,
+            seq(
+              $._expression,
+              alias($._call_suffix_with_arguments, $.call_suffix)
+            )
+          )
+        ),
+        // `f(x).b<C>(y)`. Where the member's target is a name, `x.b<C>(y)` constructs a type and
+        // that reading is preferred.
+        prec.dynamic(
+          -1,
+          seq(
+            $.navigation_expression,
+            $.type_arguments,
+            alias($._call_suffix_with_arguments, $.call_suffix)
+          )
+        ),
+        // A call made of trailing closures alone stays below the operators, so that the
+        // `{` after `if a == b` opens the `if`'s body rather than a closure passed to `b`.
+        prec(
+          PRECS.call,
+          prec.dynamic(
+            DYNAMIC_PRECS.call,
+            seq(
+              $._expression,
+              alias($._call_suffix_closures_only, $.call_suffix)
+            )
+          )
+        )
+      ),
+    _call_suffix_with_arguments: ($) =>
       prec(
-        PRECS.call,
-        prec.dynamic(DYNAMIC_PRECS.call, seq($._expression, $.call_suffix))
+        PRECS.call_suffix,
+        choice(
+          $.value_arguments,
+          seq($.value_arguments, $._fn_call_lambda_arguments)
+        )
+      ),
+    _call_suffix_closures_only: ($) =>
+      prec(
+        PRECS.call_suffix,
+        prec.dynamic(-1, $._fn_call_lambda_arguments) // Prefer to treat `foo() { }` as one call not two
       ),
     macro_invocation: ($) =>
       prec.right(
@@ -1008,7 +1351,7 @@ module.exports = grammar({
           seq(
             $._hash_symbol,
             $.simple_identifier,
-            optional($.type_parameters),
+            optional($.type_arguments),
             // A freestanding macro may take no arguments at all: `#isolation`
             optional($.call_suffix)
           )
@@ -1043,12 +1386,14 @@ module.exports = grammar({
         PRECS.tuple,
         seq(
           "(",
-          sep1Opt(
-            seq(
-              optional(seq(field("name", $.simple_identifier), ":")),
-              field("value", $._expression)
-            ),
-            ","
+          optional(
+            sep1Opt(
+              seq(
+                optional(seq(field("name", $.simple_identifier), ":")),
+                field("value", $._expression)
+              ),
+              ","
+            )
           ),
           ")"
         )
@@ -1144,7 +1489,7 @@ module.exports = grammar({
             PRECS.expr,
             seq(
               optional(field("external_name", $.simple_identifier)),
-              field("name", $.simple_identifier),
+              field("name", choice($.simple_identifier, $.self_expression)),
               ":",
               optional($.parameter_modifiers),
               field("type", $._possibly_implicitly_unwrapped_type)
@@ -1153,7 +1498,7 @@ module.exports = grammar({
         )
       ),
     self_expression: ($) => "self",
-    super_expression: ($) => seq("super"),
+    super_expression: ($) => "super",
     _else_options: ($) => choice($._block, $.if_statement),
     if_statement: ($) =>
       prec.right(
@@ -1166,8 +1511,149 @@ module.exports = grammar({
         )
       ),
     _if_condition_sequence_item: ($) =>
-      choice($._if_let_binding, $._expression, $.availability_condition),
+      choice($._if_let_binding, $._condition_value, $.availability_condition),
     _if_let_binding: ($) =>
+      choice(
+        seq(
+          $._direct_or_indirect_binding,
+          optional(seq($._equal_sign, $._expression)),
+          optional($.where_clause)
+        ),
+        seq(
+          $._direct_or_indirect_binding,
+          $._equal_sign,
+          $._condition_effect_on_name,
+          optional($.where_clause)
+        )
+      ),
+    // `try`/`await` on a bare name or member in a condition (`if let x = try? await task { ... }`,
+    // `while let x = await queue { ... }`, `if await item.isReady { ... }`) and in a `switch` subject
+    // (`switch await state { ... }`). Through `_expression`, the `{` after the name was taken for a
+    // trailing closure passed to it, since `try` and `await` reach a call through their own
+    // higher-precedence routes, and Swift never reads a trailing closure there. These productions
+    // exist only in those positions, and only the `{` or `,` that may end one decides between
+    // them and `_expression`: every other shape (`try a == b`, `try? f()`, `await a.b()`) still goes
+    // through `_expression`. The trees are the same `try_expression` and `await_expression`.
+    //
+    // `guard` (ended by `else`) and `repeat ... while` (ended by the statement's end) have no `{` to
+    // misread, so they keep the plain `_plain_condition_sequence_item`.
+    //
+    // The factoring of these rules (a hidden `_condition_value` for a plain condition, the `let`
+    // binding as two productions, `_condition_effect_on_name` inlined, `guard` and `repeat` left out)
+    // is deliberate. Query analysis in `ts_query_new` never converges for patterns on
+    // `dictionary_literal` or `if_statement` and stops at its iteration cap, so its cost is the size of
+    // its walk at that point, which swings by orders of magnitude with how these productions are
+    // factored, even between factorings that build the same trees: the first version of this change
+    // (a `choice` with `_condition_effect_on_name` in each of the three positions) made compiling some
+    // `dictionary_literal` queries ~400x slower. Re-time query compilation after changing them.
+    _condition_value: ($) => choice($._expression, $._condition_effect_on_name),
+    _condition_effect_on_name: ($) =>
+      prec(
+        PRECS.condition_effect,
+        choice(
+          alias($._condition_consume_constructor, $.consume_expression),
+          alias($._condition_try_on_name, $.try_expression),
+          alias($._condition_await_on_name, $.await_expression),
+          alias($._condition_unsafe_on_name, $.unsafe_expression)
+        )
+      ),
+    // The type arguments in `Box<Int>(x).flag` can also look like two comparisons.
+    // Keep the constructor reading available up to the end of the condition.
+    _constructor_operand: ($) =>
+      choice(
+        $.constructor_expression,
+        alias($._constructor_member, $.navigation_expression),
+        alias($._constructor_postfix, $.postfix_expression),
+        seq($._constructor_operand, alias($._immediate_quest, "?"))
+      ),
+    _constructor_member: ($) =>
+      seq(
+        field("target", $._constructor_operand),
+        field("suffix", $.navigation_suffix)
+      ),
+    _constructor_postfix: ($) =>
+      seq(
+        field("target", $._constructor_operand),
+        field("operation", $._postfix_unary_operator)
+      ),
+    _condition_consume_constructor: ($) =>
+      prec(
+        PRECS.condition_effect,
+        seq($._consume_operator, field("expr", $._constructor_operand))
+      ),
+    _condition_try_on_name: ($) =>
+      prec(
+        PRECS.condition_effect,
+        seq(
+          $.try_operator,
+          field(
+            "expr",
+            choice(
+              alias($._condition_await_on_name, $.await_expression),
+              alias($._condition_unsafe_on_name, $.unsafe_expression),
+              $._condition_name
+            )
+          )
+        )
+      ),
+    _condition_await_on_name: ($) =>
+      prec(
+        PRECS.condition_effect,
+        seq(
+          $._await_operator,
+          field(
+            "expr",
+            choice(
+              alias($._condition_unsafe_on_name, $.unsafe_expression),
+              $.simple_identifier,
+              $.navigation_expression,
+              $._constructor_operand,
+              $.macro_invocation,
+              $.array_literal,
+              $.dictionary_literal,
+              $.tuple_expression,
+              prec.dynamic(-1, prec(-1, $._binary_expression))
+            )
+          )
+        )
+      ),
+    // A binary operand (`if await a == b { ... }`) ends at the condition's `{` like `try`'s own binary route, but only there:
+    // a longer chain keeps going (`if await a == b && c { ... }` awaits the whole `&&`). `unsafe` takes no bare name:
+    // `if unsafe g { 1 } { ... }` passes a trailing closure to `g`.
+    _condition_unsafe_on_name: ($) =>
+      prec(
+        PRECS.condition_effect,
+        seq(
+          $._unsafe_operator,
+          field(
+            "expr",
+            choice(
+              prec.dynamic(-1, prec(-1, $._binary_expression)),
+              $._constructor_operand
+            )
+          )
+        )
+      ),
+    // A generic type's initializer (`if let b = try? Box<Int>(x) { ... }`) is here too: `try` and `await` reach a
+    // call through a route of their own, but a `constructor_expression` only through `_expression`, where the `{`
+    // went to `Box<Int>(x)` as a trailing closure and the only reading left was the comparisons
+    // `(Box < Int) > (x)`.
+    _condition_name: ($) =>
+      prec(
+        PRECS.condition_effect,
+        choice(
+          $.simple_identifier,
+          $.navigation_expression,
+          $.constructor_expression,
+          $.macro_invocation,
+          $.array_literal,
+          $.dictionary_literal,
+          $.tuple_expression
+        )
+      ),
+    _plain_condition_sequence_item: ($) =>
+      choice($._plain_if_let_binding, $._expression, $.availability_condition),
+    _plain_if_let_binding: ($) =>
       seq(
         $._direct_or_indirect_binding,
         optional(seq($._equal_sign, $._expression)),
@@ -1178,7 +1664,7 @@ module.exports = grammar({
         PRECS["if"],
         seq(
           "guard",
-          sep1(field("condition", $._if_condition_sequence_item), ","),
+          sep1(field("condition", $._plain_condition_sequence_item), ","),
           $["else"],
           $._block
         )
@@ -1188,8 +1674,11 @@ module.exports = grammar({
         PRECS["switch"],
         seq(
           "switch",
-          field("expr", $._expression),
+          field("expr", choice($._expression, $._condition_effect_on_name)),
           "{",
+          // A `case` body absorbs the directives that follow it, leaving only those ahead of the first `case`. Until the
+          // braces are known not to be a closure, a newline after one of these may be scanned as a `_semi`.
+          repeat(seq($.directive, optional($._semi))),
           repeat($.switch_entry),
           "}"
         )
@@ -1212,7 +1701,7 @@ module.exports = grammar({
         ),
         ":",
         $.statements,
-        optional("fallthrough")
+        optional(seq("fallthrough", repeat($.directive)))
       ),
     switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
     do_statement: ($) =>
@@ -1228,8 +1717,19 @@ module.exports = grammar({
     catch_block: ($) =>
       seq(
         $.catch_keyword,
-        field("error", optional(alias($._binding_pattern_no_expr, $.pattern))),
-        optional($.where_clause),
+        optional(
+          sep1(
+            choice(
+              seq(
+                field("error", alias($._binding_pattern_no_expr, $.pattern)),
+                optional($.where_clause)
+              ),
+              // `catch where cond` binds the implicit `error`
+              $.where_clause
+            ),
+            ","
+          )
+        ),
         $._block
       ),
     where_clause: ($) => prec.left(seq($.where_keyword, $._expression)),
@@ -1285,21 +1785,16 @@ module.exports = grammar({
     _multiplicative_operator: ($) =>
       choice("*", alias(token(prec(PRECS.regex, "/")), "/"), "%"),
     as_operator: ($) => choice($._as, $._as_quest, $._as_bang),
+    // Before an operand an operator is a prefix operator, never a reference to the operator function
+    // (`reduce(0, +)`): `+(a, b)` applies unary `+` to a tuple, and `!(a).b` is `!((a).b)`.
     _prefix_unary_operator: ($) =>
       prec.right(
-        choice(
-          "++",
-          "--",
-          "-",
-          "+",
-          $.bang,
-          "&",
-          "~",
-          $._dot,
-          $.custom_operator
-        )
+        PRECS.prefix_operator_token,
+        choice("++", "--", "-", "+", $.bang, "&", "~", $.custom_operator)
       ),
-    _bitwise_binary_operator: ($) => choice("&", "|", "^", "<<", ">>"),
+    // A rule of its own, as when it was one of `_prefix_unary_operator`'s choices: the reduction is
+    // where a `case` pattern (`.repeat(let x)`) and an expression (`.repeat(3)`) part ways.
+    _implicit_member_dot: ($) => prec.right($._dot),
     _postfix_unary_operator: ($) => choice("++", "--", $.bang),
     directly_assignable_expression: ($) => $._expression,
 
@@ -1307,24 +1802,26 @@ module.exports = grammar({
     // Statements - https://docs.swift.org/swift-book/ReferenceManual/Statements.html
     ////////////////////////////////
     statements: ($) =>
-      prec.left(
-        // Left precedence is required in switch statements
-        seq(
-          $._local_statement,
-          repeat(seq($._semi, $._local_statement)),
-          optional($._semi)
-        )
+      seq(
+        $._local_statement,
+        repeat(seq($._semi, $._local_statement)),
+        optional($._semi)
       ),
     _local_statement: ($) =>
       choice(
         $._expression,
         $._local_declaration,
         $._labeled_statement,
-        $.control_transfer_statement
+        $.control_transfer_statement,
+        $._bare_control_transfer_and_directive
       ),
+    // Used at the top level and among a type's members, not in function bodies: modifier words are ordinary names
+    // there (`prefix = ""`).
+    _attributed_macro: ($) => seq($.modifiers, $.macro_invocation),
     _top_level_statement: ($) =>
       choice(
         $._expression,
+        $._attributed_macro,
         $._global_declaration,
         $._labeled_statement,
         $._throw_statement
@@ -1343,7 +1840,7 @@ module.exports = grammar({
           $.switch_statement
         )
       ),
-    statement_label: ($) => token(/[a-zA-Z_][a-zA-Z_0-9]*:/),
+    statement_label: ($) => token(seq(LEXICAL_IDENTIFIER, ":")),
     for_statement: ($) =>
       prec(
         PRECS.loop,
@@ -1366,10 +1863,26 @@ module.exports = grammar({
       // here.
       //
       // To fix that, we simply undo the special casing by defining our own `await_expression`/`unsafe_expression`.
+      // `try` likewise needs its own route to the operands that are complete without a call, or the loop's `{` is
+      // taken as a trailing closure on them. Calls and operators still go through `_expression`.
       choice(
         $._expression,
+        alias($.for_statement_try, $.try_expression),
         alias($.for_statement_await, $.await_expression),
         alias($.for_statement_unsafe, $.unsafe_expression)
+      ),
+    for_statement_try: ($) =>
+      seq(
+        $.try_operator,
+        field(
+          "expr",
+          choice(
+            $._primary_expression,
+            $.simple_identifier,
+            $.navigation_expression,
+            alias($.for_statement_await, $.await_expression)
+          )
+        )
       ),
     for_statement_await: ($) => seq($._await_operator, $._expression),
     for_statement_unsafe: ($) => seq($._unsafe_operator, $._expression),
@@ -1396,7 +1909,7 @@ module.exports = grammar({
           // Make sure we make it to the `while` before assuming this is a parameter pack.
           repeat($._implicit_semi),
           "while",
-          sep1(field("condition", $._if_condition_sequence_item), ",")
+          sep1(field("condition", $._plain_condition_sequence_item), ",")
         )
       ),
     control_transfer_statement: ($) =>
@@ -1408,12 +1921,28 @@ module.exports = grammar({
             $._optionally_valueful_control_keyword,
             field("result", optional($._expression))
           )
+        ),
+        // Only a label may follow these, so a line break always ends them.
+        prec.right(
+          PRECS.control_transfer,
+          seq(
+            choice("break", "continue"),
+            field("result", optional($.simple_identifier))
+          )
         )
       ),
+    // A directive on the next line ends a `return` or `yield`, while any other `#` there (`#isolation`) may begin its
+    // operand. No `_semi` separates the directive, as the scanner would have to emit one before knowing which it is.
+    _bare_control_transfer_and_directive: ($) =>
+      seq(
+        alias($._bare_control_transfer, $.control_transfer_statement),
+        $.directive
+      ),
+    _bare_control_transfer: ($) =>
+      prec(PRECS.bare_control_transfer, $._optionally_valueful_control_keyword),
     _throw_statement: ($) => seq($.throw_keyword, $._expression),
     throw_keyword: ($) => "throw",
-    _optionally_valueful_control_keyword: ($) =>
-      choice("return", "continue", "break", "yield"),
+    _optionally_valueful_control_keyword: ($) => choice("return", "yield"),
     discard_statement: ($) =>
       prec.right(PRECS.consume, seq($._discard_operator, $.self_expression)),
     _discard_operator: ($) => alias("discard", "discard"),
@@ -1454,7 +1983,6 @@ module.exports = grammar({
         $.protocol_declaration,
         $.operator_declaration,
         $.precedence_group_declaration,
-        $.associatedtype_declaration,
         $.macro_declaration
       ),
     _type_level_declaration: ($) =>
@@ -1469,8 +1997,7 @@ module.exports = grammar({
         $.deinit_declaration,
         $.subscript_declaration,
         $.operator_declaration,
-        $.precedence_group_declaration,
-        $.associatedtype_declaration
+        $.precedence_group_declaration
       ),
     _local_declaration: ($) =>
       choice(
@@ -1565,10 +2092,25 @@ module.exports = grammar({
       ),
     _expression_without_willset_didset: ($) =>
       seq($._equal_sign, field("value", $._expression)),
+    _leading_directive: ($) => seq($.directive, optional($._semi)),
     willset_didset_block: ($) =>
       choice(
-        seq("{", $.willset_clause, optional($.didset_clause), "}"),
-        seq("{", $.didset_clause, optional($.willset_clause), "}")
+        seq(
+          "{",
+          repeat($._leading_directive),
+          $.willset_clause,
+          repeat($.directive),
+          optional(seq($.didset_clause, repeat($.directive))),
+          "}"
+        ),
+        seq(
+          "{",
+          repeat($._leading_directive),
+          $.didset_clause,
+          repeat($.directive),
+          optional(seq($.willset_clause, repeat($.directive))),
+          "}"
+        )
       ),
     willset_clause: ($) =>
       seq(
@@ -1589,20 +2131,26 @@ module.exports = grammar({
     _modifierless_typealias_declaration: ($) =>
       seq(
         "typealias",
-        field("name", alias($.simple_identifier, $.type_identifier)),
+        field("name", alias($._type_name, $.type_identifier)),
         optional($.type_parameters),
         $._equal_sign,
-        field("value", $._type)
+        field("value", $._type),
+        // `typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, ...`
+        optional($.type_constraints)
       ),
     function_declaration: ($) =>
-      prec.right(
-        seq($._bodyless_function_declaration, field("body", $.function_body))
+      seq(
+        $._bodyless_function_declaration,
+        optional($._trailing_function_body)
       ),
+    // A comment can also separate class members, so a comment before the body needs to be explored both ways.
+    _trailing_function_body: ($) =>
+      seq(repeat($.multiline_comment), field("body", $.function_body)),
     _modifierless_function_declaration: ($) =>
       prec.right(
         seq(
           $._modifierless_function_declaration_no_body,
-          field("body", $.function_body)
+          optional(field("body", $.function_body))
         )
       ),
     _bodyless_function_declaration: ($) =>
@@ -1635,7 +2183,7 @@ module.exports = grammar({
         $._macro_head,
         $.simple_identifier,
         optional($.type_parameters),
-        $._macro_signature,
+        optional($._macro_signature),
         optional(field("definition", $.macro_definition)),
         optional($.type_constraints)
       ),
@@ -1661,7 +2209,7 @@ module.exports = grammar({
         choice(
           seq(
             field("declaration_kind", choice("class", "struct", "actor")),
-            field("name", alias($.simple_identifier, $.type_identifier)),
+            field("name", alias($._type_name, $.type_identifier)),
             optional($.type_parameters),
             optional(seq(":", $._inheritance_specifiers)),
             optional($.type_constraints),
@@ -1676,9 +2224,9 @@ module.exports = grammar({
             field("body", $.class_body)
           ),
           seq(
-            optional("indirect"),
+            optional(seq("indirect", optional($._modifier_marker))),
             field("declaration_kind", "enum"),
-            field("name", alias($.simple_identifier, $.type_identifier)),
+            field("name", alias($._type_name, $.type_identifier)),
             optional($.type_parameters),
             optional(seq(":", $._inheritance_specifiers)),
             optional($.type_constraints),
@@ -1713,13 +2261,13 @@ module.exports = grammar({
         optional(seq(":", $._type))
       ),
     _type_parameter_possibly_packed: ($) =>
-      choice(
-        alias($.simple_identifier, $.type_identifier),
-        $.type_parameter_pack
-      ),
+      choice(alias($._type_name, $.type_identifier), $.type_parameter_pack),
 
+    // No trailing comma: swiftc rejects `where A == B,`. Besides matching the compiler, this
+    // keeps a newline after the comma from ending the constraint list early (the implicit
+    // semicolon would otherwise terminate the member before the next constraint).
     type_constraints: ($) =>
-      prec.right(seq($.where_keyword, sep1Opt($.type_constraint, ","))),
+      prec.right(seq($.where_keyword, sep1($.type_constraint, ","))),
     type_constraint: ($) =>
       choice($.inheritance_constraint, $.equality_constraint),
     inheritance_constraint: ($) =>
@@ -1733,7 +2281,7 @@ module.exports = grammar({
       seq(
         repeat($.attribute),
         field("constrained_type", $._constrained_type),
-        choice($._equal_sign, $._eq_eq),
+        $._eq_eq,
         field("must_equal", $._type)
       ),
     _constrained_type: ($) =>
@@ -1747,11 +2295,18 @@ module.exports = grammar({
     _class_member_separator: ($) => choice($._semi, $.multiline_comment),
     _class_member_declarations: ($) =>
       seq(
-        sep1(
-          choice($._type_level_declaration, $.directive),
-          $._class_member_separator
-        ),
+        sep1($._class_member, $._class_member_separator),
         optional($._class_member_separator)
+      ),
+    _class_member: ($) =>
+      choice($._type_level_declaration, $._freestanding_member),
+    // Lines that may sit among a type's members without declaring one.
+    _freestanding_member: ($) =>
+      choice(
+        $.directive,
+        $.diagnostic,
+        $.macro_invocation,
+        $._attributed_macro
       ),
     _function_value_parameters: ($) =>
       repeat1(
@@ -1759,7 +2314,7 @@ module.exports = grammar({
       ),
     _function_value_parameter: ($) =>
       seq(
-        optional($.attribute),
+        repeat($._conditional_attribute),
         $.parameter,
         optional(seq($._equal_sign, field("default_value", $._expression)))
       ),
@@ -1820,15 +2375,11 @@ module.exports = grammar({
     throws_clause: ($) =>
       seq($._throws_keyword, "(", field("type", $._unannotated_type), ")"),
     enum_class_body: ($) =>
-      seq(
-        "{",
-        repeat(choice($.enum_entry, $._type_level_declaration, $.directive)),
-        "}"
-      ),
+      seq("{", repeat(choice($.enum_entry, $._class_member)), "}"),
     enum_entry: ($) =>
       seq(
         optional($.modifiers),
-        optional("indirect"),
+        optional(seq("indirect", optional($._modifier_marker))),
         "case",
         sep1(
           seq(
@@ -1866,18 +2417,32 @@ module.exports = grammar({
         seq(
           optional($.modifiers),
           field("declaration_kind", "protocol"),
-          field("name", alias($.simple_identifier, $.type_identifier)),
+          field("name", alias($._type_name, $.type_identifier)),
           optional($.type_parameters),
-          optional(seq(":", $._inheritance_specifiers)),
+          optional(seq(":", $._protocol_inheritance_specifiers)),
           optional($.type_constraints),
           field("body", $.protocol_body)
         )
       ),
+    _protocol_inheritance_specifiers: ($) =>
+      choice(
+        $._inheritance_specifiers,
+        seq(
+          alias($._class_constraint, $.inheritance_specifier),
+          optional(seq(",", $._inheritance_specifiers))
+        )
+      ),
+    _class_constraint: ($) =>
+      field("inherits_from", alias($._class_constraint_type, $.user_type)),
+    _class_constraint_type: ($) => alias("class", $.type_identifier),
     protocol_body: ($) =>
       seq("{", optional($._protocol_member_declarations), "}"),
     _protocol_member_declarations: ($) =>
       seq(
-        sep1(choice($._protocol_member_declaration, $.directive), $._semi),
+        sep1(
+          choice($._protocol_member_declaration, $._freestanding_member),
+          $._semi
+        ),
         optional($._semi)
       ),
     _protocol_member_declaration: ($) =>
@@ -1938,23 +2503,38 @@ module.exports = grammar({
         "{",
         choice(
           optional($.statements),
-          repeat(
-            choice($.computed_getter, $.computed_setter, $.computed_modify)
+          seq(
+            repeat1(
+              choice($.computed_getter, $.computed_setter, $.computed_modify)
+            ),
+            repeat($._leading_directive)
           )
         ),
         "}"
       ),
     computed_getter: ($) =>
-      seq(repeat($.attribute), $.getter_specifier, optional($._block)),
+      seq(
+        repeat($._conditional_attribute),
+        $.getter_specifier,
+        optional($._block)
+      ),
     computed_modify: ($) =>
-      seq(repeat($.attribute), $.modify_specifier, optional($._block)),
+      seq(
+        repeat($._conditional_attribute),
+        $.modify_specifier,
+        optional($._block)
+      ),
     computed_setter: ($) =>
       seq(
-        repeat($.attribute),
+        repeat($._conditional_attribute),
         $.setter_specifier,
         optional(seq("(", $.simple_identifier, ")")),
         optional($._block)
       ),
+    // Where nothing else can begin with a directive, one may lead the attributes too. Until the next token shows what
+    // the braces hold, a newline after one may be scanned as a `_semi`.
+    _conditional_attribute: ($) =>
+      choice($.attribute, seq($.directive, optional($._semi))),
     getter_specifier: ($) =>
       seq(optional($.mutation_modifier), "get", optional($._getter_effects)),
     setter_specifier: ($) => seq(optional($.mutation_modifier), "set"),
@@ -1991,10 +2571,11 @@ module.exports = grammar({
       seq(
         optional($.modifiers),
         "associatedtype",
-        field("name", alias($.simple_identifier, $.type_identifier)),
-        optional(seq(":", field("must_inherit", $._type))),
-        optional($.type_constraints),
-        optional(seq($._equal_sign, field("default_value", $._type)))
+        field("name", alias($._type_name, $.type_identifier)),
+        // `associatedtype Index: Equatable, Comparable, Hashable`
+        optional(seq(":", sep1(field("must_inherit", $._type), ","))),
+        optional(seq($._equal_sign, field("default_value", $._type))),
+        optional($.type_constraints)
       ),
     ////////////////////////////////
     // Attributes - https://docs.swift.org/swift-book/ReferenceManual/Attributes.html
@@ -2002,10 +2583,15 @@ module.exports = grammar({
     attribute: ($) =>
       seq(
         "@",
-        $.user_type,
+        alias($._attribute_name, $.user_type),
         // attribute arguments are a mess of special cases, maybe this is good enough?
         optional(seq("(", optional(sep1Opt($._attribute_argument, ",")), ")"))
       ),
+    // An attribute's name is a `user_type` whose dots are plain, immediate `.` tokens rather than the scanner's
+    // `_dot`. After a name the scanner may then tell an attribute apart from a dotted name read as a type, which it
+    // ends at a newline before a bracketed group that starts a statement: after an attribute, a function type,
+    // closure parameters or a capture list may follow on the next line (`{ @MainActor` NEWLINE `[weak self] in`).
+    _attribute_name: ($) => sep1($._simple_user_type, token.immediate(".")),
     _attribute_argument: ($) =>
       choice(
         // labeled function parameters, used in custom property wrappers
@@ -2055,10 +2641,32 @@ module.exports = grammar({
         choice(
           $._universally_allowed_pattern,
           $._binding_pattern,
-          $._expression
+          $._expression,
+          alias($._pattern_range, $.range_expression),
+          alias($._pattern_open_end_range, $.open_end_range_expression)
         ),
         optional($._quest)
       ),
+    // A range whose lower bound starts like a pattern (`.min..<0`, `(a + 1)...b`). The bound
+    // is only known to be a range's once the operator appears.
+    _pattern_range: ($) =>
+      seq(
+        field("start", $._pattern_range_start),
+        field("op", $._range_operator),
+        field("end", $._expression)
+      ),
+    _pattern_open_end_range: ($) =>
+      prec.right(
+        PRECS.open_end_range,
+        seq(field("start", $._pattern_range_start), $._three_dot_operator)
+      ),
+    _pattern_range_start: ($) =>
+      choice(
+        alias($._pattern_implicit_member, $.prefix_expression),
+        alias($._tuple_pattern, $.pattern)
+      ),
+    _pattern_implicit_member: ($) =>
+      seq(field("operation", $._dot), field("target", $.simple_identifier)),
     _non_binding_pattern_with_expr: ($) =>
       seq(
         choice($._universally_allowed_pattern, $._expression),
@@ -2115,11 +2723,21 @@ module.exports = grammar({
     modifiers: ($) =>
       repeat1(
         prec.left(
-          choice($._non_local_scope_modifier, $._locally_permitted_modifiers)
+          choice(
+            seq($._non_local_scope_modifier, optional($._modifier_marker)),
+            $._locally_permitted_modifiers
+          )
         )
       ),
     _locally_permitted_modifiers: ($) =>
-      repeat1(choice($.attribute, $._locally_permitted_modifier)),
+      repeat1(
+        choice(
+          // Directives may surround an attribute. The `#if` ahead of the first one is read as a statement or member of
+          // its own, so only those that follow an attribute belong to the modifiers.
+          seq($.attribute, repeat($.directive)),
+          seq($._locally_permitted_modifier, optional($._modifier_marker))
+        )
+      ),
     parameter_modifiers: ($) => repeat1($.parameter_modifier),
     _modifier: ($) =>
       choice($._non_local_scope_modifier, $._locally_permitted_modifier),
@@ -2136,8 +2754,10 @@ module.exports = grammar({
       choice(
         $.ownership_modifier,
         $.inheritance_modifier,
-        $.property_behavior_modifier
+        $.property_behavior_modifier,
+        alias($._nonisolated_unsafe_modifier, $.member_modifier)
       ),
+    _nonisolated_unsafe_modifier: ($) => seq("nonisolated", "(", "unsafe", ")"),
     property_behavior_modifier: ($) => "lazy",
     type_modifiers: ($) => repeat1($.attribute),
     member_modifier: ($) =>
@@ -2147,9 +2767,13 @@ module.exports = grammar({
         "required",
         // `nonisolated` may optionally take a parenthesized argument: `nonisolated(unsafe)`
         // (SE-0414-style escape hatch) or `nonisolated(nonsending)` (SE-0461).
-        seq(
-          "nonisolated",
-          optional(seq("(", choice("unsafe", "nonsending"), ")"))
+        // Outranks reading `nonisolated(unsafe)` on its own line as a call
+        prec.dynamic(
+          2,
+          seq(
+            "nonisolated",
+            optional(seq("(", choice("unsafe", "nonsending"), ")"))
+          )
         )
       ),
     visibility_modifier: ($) =>
@@ -2169,7 +2793,7 @@ module.exports = grammar({
     mutation_modifier: ($) => choice("mutating", "nonmutating"),
     property_modifier: ($) =>
       choice("static", "dynamic", "optional", "class", "distributed"),
-    inheritance_modifier: ($) => choice("final"),
+    inheritance_modifier: ($) => "final",
     parameter_modifier: ($) =>
       choice(
         "inout",
@@ -2223,8 +2847,27 @@ module.exports = grammar({
             sep1($.integer_literal, "."),
             ")"
           ),
-          seq("canImport", "(", sep1($.simple_identifier, "."), ")"),
+          seq(
+            "canImport",
+            "(",
+            sep1($.simple_identifier, "."),
+            // `canImport(Module, _version: 2.0)`
+            optional(
+              seq(
+                ",",
+                $.simple_identifier,
+                ":",
+                choice(sep1($.integer_literal, "."), $.line_string_literal)
+              )
+            ),
+            ")"
+          ),
           seq("targetEnvironment", "(", $.simple_identifier, ")"),
+          // Without parentheses these can also be custom compilation flags.
+          alias("hasFeature", $.simple_identifier),
+          alias("hasAttribute", $.simple_identifier),
+          seq("hasFeature", "(", $.simple_identifier, ")"),
+          seq("hasAttribute", "(", $.simple_identifier, ")"),
           $.boolean_literal,
           $.simple_identifier,
           seq("(", $._compilation_condition, ")"),
@@ -2249,9 +2892,9 @@ module.exports = grammar({
           choice(
             // Using regexes here, rather than actually validating the string literal, because complex string literals
             // cannot be used inside `token()` and we need that to ensure we get the right precedence.
-            seq(/error([^\r\n]*)/),
-            seq(/warning([^\r\n]*)/),
-            seq(/sourceLocation([^\r\n]*)/)
+            /error([^\r\n]*)/,
+            /warning([^\r\n]*)/,
+            /sourceLocation([^\r\n]*)/
           )
         )
       ),
@@ -2264,6 +2907,35 @@ module.exports = grammar({
       choice(alias("unused1", "try?"), alias("unused2", "try!")),
   },
 });
+function bitwise_production($, precedence, operator) {
+  return prec.left(
+    precedence,
+    seq(
+      field("lhs", binary_lhs($)),
+      field("op", operator),
+      field("rhs", $._expression)
+    )
+  );
+}
+
+// What a prefix operator applies to. Inlined (not a rule of its own) so that it adds no reduction.
+function prefix_target($) {
+  return choice(
+    $._expression,
+    alias(choice("async", "if", "switch"), $._expression)
+  );
+}
+
+// The left operand of a binary operator. `consume x` and `copy x` take a postfix operand, as in Swift, so an operator
+// after one applies to the whole `consume` expression (`consume a == b` is `(consume a) == b`). Elsewhere
+// calls still use the direct route in `consume_expression`. Inlined so that it adds no reduction.
+function binary_lhs($) {
+  return choice(
+    $._expression,
+    alias($._consume_postfix_expression, $.consume_expression)
+  );
+}
+
 function sep1(rule, separator) {
   return seq(rule, repeat(seq(separator, rule)));
 }

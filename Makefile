@@ -1,21 +1,10 @@
-VERSION := 0.7.4
+VERSION := 0.7.5
 
 # Repository
 SRC_DIR := src
 
-PARSER_REPO_URL := $(shell git -C $(SRC_DIR) remote get-url origin )
-
-ifeq (, $(PARSER_NAME))
-	PARSER_NAME := $(shell basename $(PARSER_REPO_URL))
-	PARSER_NAME := $(subst tree-sitter-,,$(PARSER_NAME))
-	PARSER_NAME := $(subst .git,,$(PARSER_NAME))
-endif
-
-ifeq (, $(PARSER_URL))
-	PARSER_URL := $(subst :,/,$(PARSER_REPO_URL))
-	PARSER_URL := $(subst git@,https://,$(PARSER_URL))
-	PARSER_URL := $(subst .git,,$(PARSER_URL))
-endif
+PARSER_NAME ?= swift
+PARSER_URL ?= https://github.com/alex-pinkus/tree-sitter-swift
 
 UPPER_PARSER_NAME := $(shell echo $(PARSER_NAME) | tr a-z A-Z )
 
@@ -34,8 +23,8 @@ else
 	ADDITIONALLIBS := -lc++
 endif
 
-# collect sources
-SRC := $(wildcard $(SRC_DIR)/*.c)
+# collect sources, except copies of the parser for a specific ABI: each defines the same symbols as parser.c
+SRC := $(filter-out $(SRC_DIR)/parser_abi%.c,$(wildcard $(SRC_DIR)/*.c))
 SRC += $(CPPSRC)
 OBJ := $(addsuffix .o,$(basename $(SRC)))
 

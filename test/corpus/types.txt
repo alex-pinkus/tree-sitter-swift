@@ -602,3 +602,503 @@ let i: [Int].Index? = nil
               (type_identifier)))
           (type_identifier))))
     (nil_literal)))
+
+================================================================================
+Type alias with a where clause
+================================================================================
+
+public typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, Bound.Stride: SignedInteger
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (modifiers
+      (visibility_modifier))
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)))
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier))))
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier)
+            (simple_identifier))
+          (user_type
+            (type_identifier)))))))
+
+================================================================================
+Reject assignment in a type alias same-type requirement
+================================================================================
+
+typealias Items<T: Sequence> = [T] where T.Element = Int
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)
+        (user_type
+          (type_identifier))))
+    (array_type
+      (user_type
+        (type_identifier))))
+  (ERROR
+    (where_keyword)
+    (user_type
+      (type_identifier)
+      (type_identifier))
+    (UNEXPECTED 'I')))
+
+================================================================================
+Reject a reserved word as a type alias constraint
+================================================================================
+
+typealias A<T> = T where T: let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier))))))
+  (ERROR))
+
+================================================================================
+Async throwing function type with an attribute and a function result
+================================================================================
+
+typealias A = @Sendable (Int) async throws -> (Int) -> Bool
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    name: (type_identifier)
+    value: (type_modifiers
+      (attribute
+        (user_type
+          (type_identifier))))
+    name: (function_type
+      params: (tuple_type
+        element: (tuple_type_item
+          name: (user_type
+            (type_identifier))))
+      (throws)
+      name: (function_type
+        params: (tuple_type
+          element: (tuple_type_item
+            name: (user_type
+              (type_identifier))))
+        name: (user_type
+          (type_identifier))))))
+
+================================================================================
+Reject a reserved type alias name
+================================================================================
+
+typealias let = Int
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR)
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier
+        (MISSING "simple_identifier_token1")))
+    (simple_identifier)))
+
+================================================================================
+Reject a reserved type name after an array type
+================================================================================
+
+typealias X = [Int].let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (array_type
+      (user_type
+        (type_identifier))))
+  (ERROR))
+
+================================================================================
+Reject a reserved name in a suppressed constraint
+================================================================================
+
+typealias X = ~let
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR))
+
+================================================================================
+Tuple metatypes with type-only elements
+================================================================================
+
+_ = (Int, any P).self
+_ = (some P, Int).self
+_ = (Int, A.B<String>).self
+withTaskGroup(of: (String, any P).self) { g in 1 }
+_ = (a: Int, b: any P).self
+_ = ((Int, any P), Int,).self
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (existential_type
+            (user_type
+              (type_identifier)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (opaque_type
+            (user_type
+              (type_identifier))))
+        (tuple_type_item
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (user_type
+            (type_identifier)
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))))
+      (navigation_suffix
+        (simple_identifier))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (value_argument_label
+            (simple_identifier))
+          (navigation_expression
+            (tuple_type
+              (tuple_type_item
+                (user_type
+                  (type_identifier)))
+              (tuple_type_item
+                (existential_type
+                  (user_type
+                    (type_identifier)))))
+            (navigation_suffix
+              (simple_identifier)))))
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier))))
+        (statements
+          (integer_literal)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (simple_identifier)
+          (user_type
+            (type_identifier)))
+        (tuple_type_item
+          (simple_identifier)
+          (existential_type
+            (user_type
+              (type_identifier)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (tuple_type
+            (tuple_type_item
+              (user_type
+                (type_identifier)))
+            (tuple_type_item
+              (existential_type
+                (user_type
+                  (type_identifier))))))
+        (tuple_type_item
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
+Sending result on a function type
+================================================================================
+
+func f(_ body: () async throws -> sending Int) {}
+typealias Make = () -> sending (Int) -> sending T
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (function_type
+        (tuple_type)
+        (throws)
+        (parameter_modifiers
+          (parameter_modifier))
+        (user_type
+          (type_identifier))))
+    (function_body))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (parameter_modifiers
+        (parameter_modifier))
+      (function_type
+        (tuple_type
+          (tuple_type_item
+            (user_type
+              (type_identifier))))
+        (parameter_modifiers
+          (parameter_modifier))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Type named sending as a function type result
+================================================================================
+
+typealias Make = () -> sending
+typealias Optionally = () -> sending?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (user_type
+        (type_identifier))))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (tuple_type)
+      (optional_type
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Function types without parameter parentheses
+================================================================================
+
+typealias A = T -> Void
+typealias B = Void -> Stream<T>
+let c: NSTimer? -> T
+let d: A -> B -> C
+let e: [T] -> U
+let f: [K: V] throws -> U
+let g: Foo.Bar async -> U
+let h: [T].Element -> U
+let i: T?.Type -> U
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (user_type
+        (type_identifier))
+      (user_type
+        (type_identifier))))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (user_type
+        (type_identifier))
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (optional_type
+          (user_type
+            (type_identifier)))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (user_type
+          (type_identifier))
+        (function_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (array_type
+          (user_type
+            (type_identifier)))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (dictionary_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier)))
+        (throws)
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (user_type
+          (type_identifier)
+          (type_identifier))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (bracket_qualified_type
+          (array_type
+            (user_type
+              (type_identifier)))
+          (type_identifier))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (metatype
+          (optional_type
+            (user_type
+              (type_identifier))))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Function type without parameter parentheses after an attribute
+================================================================================
+
+func f(@autoclosure(escaping) _ a: Void -> C?, b: @escaping T -> Void) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (attribute
+      (user_type
+        (type_identifier))
+      (simple_identifier))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (function_type
+        (user_type
+          (type_identifier))
+        (optional_type
+          (user_type
+            (type_identifier)))))
+    (parameter
+      (simple_identifier)
+      (parameter_modifiers
+        (parameter_modifier))
+      (function_type
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))))
+    (function_body)))

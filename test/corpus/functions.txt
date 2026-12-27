@@ -220,6 +220,136 @@ func returnGetsImplicitlyUnwrapped() -> String! {
           (nil_literal))))))
 
 ================================================================================
+Functions without a body
+================================================================================
+
+public extension ParentMO {
+    @objc(addChildObject:)
+    @NSManaged func addToChildren(_ value: ChildMO)
+    @NSManaged func removeFromChildren(_ value: ChildMO)
+}
+
+@_silgen_name("swift_x") func x() -> Int
+
+func outer() {
+    func inner()
+    inner()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (modifiers
+      (visibility_modifier))
+    (user_type
+      (type_identifier))
+    (class_body
+      (function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier))
+          (attribute
+            (user_type
+              (type_identifier))))
+        (simple_identifier)
+        (parameter
+          (simple_identifier)
+          (simple_identifier)
+          (user_type
+            (type_identifier))))
+      (function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))))
+        (simple_identifier)
+        (parameter
+          (simple_identifier)
+          (simple_identifier)
+          (user_type
+            (type_identifier))))))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier))
+        (line_string_literal
+          (line_str_text))))
+    (simple_identifier)
+    (user_type
+      (type_identifier)))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (function_declaration
+          (simple_identifier))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Comments between a function signature and its body in a type
+================================================================================
+
+class A {
+    func a() /* x */ {}
+    func b()
+    /* x */
+    /* y */
+    {}
+    func c() /* x */
+    func d() {}
+    func e()
+    /* x */
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (function_declaration
+        (simple_identifier)
+        (multiline_comment)
+        (function_body))
+      (function_declaration
+        (simple_identifier)
+        (multiline_comment)
+        (multiline_comment)
+        (function_body))
+      (function_declaration
+        (simple_identifier))
+      (multiline_comment)
+      (function_declaration
+        (simple_identifier)
+        (function_body))
+      (function_declaration
+        (simple_identifier))
+      (multiline_comment))))
+
+================================================================================
+Function without a parameter list
+================================================================================
+
+func a
+func b() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (ERROR
+      (UNEXPECTED '('))
+    (function_body)))
+
+================================================================================
 Variadic functions
 ================================================================================
 
@@ -732,6 +862,77 @@ test { (a: Any?) in foo(a) }
               (value_arguments
                 (value_argument
                   (simple_identifier))))))))))
+
+================================================================================
+Typed closure parameter named self
+================================================================================
+
+final class C {
+    func f() {
+        register { (self: Self, _: Int) in self.g() }
+    }
+
+    func g() {}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (modifiers
+      (inheritance_modifier))
+    (type_identifier)
+    (class_body
+      (function_declaration
+        (simple_identifier)
+        (function_body
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (lambda_function_type
+                    (lambda_function_type_parameters
+                      (lambda_parameter
+                        (self_expression)
+                        (user_type
+                          (type_identifier)))
+                      (lambda_parameter
+                        (simple_identifier)
+                        (user_type
+                          (type_identifier)))))
+                  (statements
+                    (call_expression
+                      (navigation_expression
+                        (self_expression)
+                        (navigation_suffix
+                          (simple_identifier)))
+                      (call_suffix
+                        (value_arguments))))))))))
+      (function_declaration
+        (simple_identifier)
+        (function_body)))))
+
+================================================================================
+Typed self closure parameter with an explicit underscore label
+================================================================================
+
+register { (_ self: C) in }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier)
+              (self_expression)
+              (user_type
+                (type_identifier)))))))))
 
 ================================================================================
 Higher-order functions - pt 11
@@ -1409,17 +1610,17 @@ func makePairs<each First, each Second>(
       (statements
         (control_transfer_statement
           (tuple_expression
-            (call_expression
-              (value_pack_expansion
-                (simple_identifier))
-              (call_suffix
-                (value_arguments
-                  (value_argument
-                    (value_parameter_pack
-                      (simple_identifier)))
-                  (value_argument
-                    (value_parameter_pack
-                      (simple_identifier))))))))))))
+            (value_pack_expansion
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (value_parameter_pack
+                        (simple_identifier)))
+                    (value_argument
+                      (value_parameter_pack
+                        (simple_identifier)))))))))))))
 
 ===
 Parameter lists with trailing commas

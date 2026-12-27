@@ -1,6 +1,7 @@
 node_modules
 /src/*
 !/src/scanner.c
+!/src/*.json
 *.swp
 /build
 Cargo.lock
@@ -13,3 +14,6 @@ bindings/c/*.h
 bindings/c/tree-sitter-*.pc
 .vscode/
 /.build
+
+# Copied from src/ by scripts/copy-go-sources.sh
+bindings/go/src/

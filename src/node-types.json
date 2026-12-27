@@ -4248,6 +4248,10 @@
           "named": true
         },
         {
+          "type": "type_arguments",
+          "named": true
+        },
+        {
           "type": "unsafe_expression",
           "named": true
         },
@@ -4696,7 +4700,7 @@
     "named": true,
     "fields": {
       "error": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
@@ -5232,15 +5236,15 @@
       "required": false,
       "types": [
         {
-          "type": "associatedtype_declaration",
-          "named": true
-        },
-        {
           "type": "class_declaration",
           "named": true
         },
         {
           "type": "deinit_declaration",
+          "named": true
+        },
+        {
+          "type": "diagnostic",
           "named": true
         },
         {
@@ -5257,6 +5261,14 @@
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -5410,11 +5422,19 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "inheritance_modifier",
           "named": true
         },
         {
           "type": "inheritance_specifier",
+          "named": true
+        },
+        {
+          "type": "member_modifier",
           "named": true
         },
         {
@@ -6189,6 +6209,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "getter_specifier",
           "named": true
         },
@@ -6209,6 +6233,10 @@
       "types": [
         {
           "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -6243,6 +6271,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "statements",
           "named": true
         }
@@ -6259,6 +6291,10 @@
       "types": [
         {
           "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -9079,6 +9115,10 @@
           "named": true
         },
         {
+          "type": "line_string_literal",
+          "named": true
+        },
+        {
           "type": "simple_identifier",
           "named": true
         }
@@ -10107,15 +10147,15 @@
       "required": false,
       "types": [
         {
-          "type": "associatedtype_declaration",
-          "named": true
-        },
-        {
           "type": "class_declaration",
           "named": true
         },
         {
           "type": "deinit_declaration",
+          "named": true
+        },
+        {
+          "type": "diagnostic",
           "named": true
         },
         {
@@ -10136,6 +10176,14 @@
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -12327,7 +12375,7 @@
     "fields": {
       "body": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "function_body",
@@ -12951,11 +12999,23 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "inheritance_modifier",
           "named": true
         },
         {
+          "type": "member_modifier",
+          "named": true
+        },
+        {
           "type": "modifiers",
+          "named": true
+        },
+        {
+          "type": "multiline_comment",
           "named": true
         },
         {
@@ -13081,19 +13141,7 @@
             "named": true
           },
           {
-            "type": "existential_type",
-            "named": true
-          },
-          {
-            "type": "function_type",
-            "named": true
-          },
-          {
             "type": "metatype",
-            "named": true
-          },
-          {
-            "type": "opaque_type",
             "named": true
           },
           {
@@ -13101,23 +13149,7 @@
             "named": true
           },
           {
-            "type": "protocol_composition_type",
-            "named": true
-          },
-          {
-            "type": "suppressed_constraint",
-            "named": true
-          },
-          {
             "type": "tuple_type",
-            "named": true
-          },
-          {
-            "type": "type_pack_expansion",
-            "named": true
-          },
-          {
-            "type": "type_parameter_pack",
             "named": true
           },
           {
@@ -13194,9 +13226,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "parameter_modifiers",
+          "named": true
+        },
         {
           "type": "throws",
           "named": true
@@ -15768,6 +15804,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "modifiers",
           "named": true
         },
@@ -16740,6 +16780,10 @@
             "named": true
           },
           {
+            "type": "self_expression",
+            "named": true
+          },
+          {
             "type": "simple_identifier",
             "named": true
           },
@@ -16850,11 +16894,6 @@
         }
       ]
     }
-  },
-  {
-    "type": "line_str_text",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "line_string_literal",
@@ -17273,6 +17312,10 @@
         },
         {
           "type": "dictionary_type",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         },
         {
@@ -17723,7 +17766,7 @@
           "named": true
         },
         {
-          "type": "type_parameters",
+          "type": "type_arguments",
           "named": true
         }
       ]
@@ -17814,6 +17857,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "function_modifier",
           "named": true
         },
@@ -17866,11 +17913,6 @@
         }
       ]
     }
-  },
-  {
-    "type": "multi_line_str_text",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "multi_line_string_literal",
@@ -19032,6 +19074,10 @@
             "named": true
           },
           {
+            "type": "tuple_type",
+            "named": true
+          },
+          {
             "type": "unsafe_expression",
             "named": true
           },
@@ -20130,6 +20176,10 @@
           },
           {
             "type": "open_start_range_expression",
+            "named": true
+          },
+          {
+            "type": "pattern",
             "named": true
           },
           {
@@ -22643,7 +22693,15 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "inheritance_modifier",
+          "named": true
+        },
+        {
+          "type": "member_modifier",
           "named": true
         },
         {
@@ -22710,11 +22768,23 @@
           "named": true
         },
         {
+          "type": "diagnostic",
+          "named": true
+        },
+        {
           "type": "directive",
           "named": true
         },
         {
           "type": "init_declaration",
+          "named": true
+        },
+        {
+          "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -23485,6 +23555,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "modifiers",
           "named": true
         },
@@ -24214,6 +24288,10 @@
           },
           {
             "type": "open_start_range_expression",
+            "named": true
+          },
+          {
+            "type": "pattern",
             "named": true
           },
           {
@@ -25239,10 +25317,6 @@
           "named": true
         },
         {
-          "type": "associatedtype_declaration",
-          "named": true
-        },
-        {
           "type": "await_expression",
           "named": true
         },
@@ -25384,6 +25458,10 @@
         },
         {
           "type": "macro_invocation",
+          "named": true
+        },
+        {
+          "type": "modifiers",
           "named": true
         },
         {
@@ -26342,6 +26420,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "modifiers",
           "named": true
         },
@@ -26363,11 +26445,6 @@
         }
       ]
     }
-  },
-  {
-    "type": "super_expression",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "suppressed_constraint",
@@ -27030,6 +27107,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "directive",
+          "named": true
+        },
         {
           "type": "switch_entry",
           "named": true
@@ -28569,7 +28650,7 @@
       },
       "value": {
         "multiple": true,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "!=",
@@ -29801,7 +29882,15 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "inheritance_modifier",
+          "named": true
+        },
+        {
+          "type": "member_modifier",
           "named": true
         },
         {
@@ -29814,6 +29903,10 @@
         },
         {
           "type": "property_behavior_modifier",
+          "named": true
+        },
+        {
+          "type": "type_constraints",
           "named": true
         },
         {
@@ -32232,6 +32325,10 @@
           "named": true
         },
         {
+          "type": "directive",
+          "named": true
+        },
+        {
           "type": "willset_clause",
           "named": true
         }
@@ -32683,6 +32780,14 @@
     "named": false
   },
   {
+    "type": "hasAttribute",
+    "named": false
+  },
+  {
+    "type": "hasFeature",
+    "named": false
+  },
+  {
     "type": "hex_literal",
     "named": true
   },
@@ -32751,8 +32856,16 @@
     "named": false
   },
   {
+    "type": "line_str_text",
+    "named": true
+  },
+  {
     "type": "macro",
     "named": false
+  },
+  {
+    "type": "multi_line_str_text",
+    "named": true
   },
   {
     "type": "multiline_comment",
@@ -32923,8 +33036,8 @@
     "named": false
   },
   {
-    "type": "super",
-    "named": false
+    "type": "super_expression",
+    "named": true
   },
   {
     "type": "swift",

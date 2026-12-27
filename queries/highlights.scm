@@ -22,11 +22,37 @@
   (super_expression)
 ] @variable.builtin
 
-; Declarations
+; Keywords
+;
+; Keywords are matched as bare tokens wherever possible: in incomplete code the parser may not
+; have built the surrounding node yet.
+;
+; The exceptions are the words that can also name things (`actor`, `open`, `copy`, ...). Such a
+; name is a `simple_identifier` with the keyword token inside it, so a bare pattern would claim it.
 [
   "func"
   "deinit"
+  "macro"
 ] @keyword.function
+
+[
+  "public"
+  "private"
+  "internal"
+  "fileprivate"
+  "infix"
+  "postfix"
+  "prefix"
+  "mutating"
+  "nonmutating"
+  "static"
+  "dynamic"
+  "optional"
+  "distributed"
+  "inout"
+  "@escaping"
+  "@autoclosure"
+] @keyword.modifier
 
 [
   (visibility_modifier)
@@ -35,6 +61,7 @@
   (property_modifier)
   (parameter_modifier)
   (inheritance_modifier)
+  (property_behavior_modifier)
   (mutation_modifier)
 ] @keyword.modifier
 
@@ -74,17 +101,33 @@
   "override"
   "convenience"
   "required"
+  "associatedtype"
+  "precedencegroup"
+  "operator"
   "some"
   "any"
   "weak"
   "unowned"
+  "unowned(safe)"
+  "unowned(unsafe)"
   "didSet"
   "willSet"
+  "get"
+  "_modify"
   "subscript"
   "let"
   "var"
+  "is"
+  "as"
+  "as?"
+  "as!"
+  "case"
+  "fallthrough"
+  "yield"
   (throws)
   (where_keyword)
+  (default_keyword)
+  ; `get`, `set` and `_modify` along with any modifier in front of them
   (getter_specifier)
   (setter_specifier)
   (modify_specifier)
@@ -104,8 +147,78 @@
   "await"
 ] @keyword.coroutine
 
+"import" @keyword.import
+
+[
+  "for"
+  "while"
+  "repeat"
+  "continue"
+  "break"
+] @keyword.repeat
+
+[
+  "guard"
+  "if"
+  "switch"
+] @keyword.conditional
+
+"return" @keyword.return
+
+[
+  "do"
+  "try"
+  (try_operator)
+  (throw_keyword)
+  (catch_keyword)
+] @keyword.exception
+
+"init" @constructor
+
+"self" @variable.builtin
+
+[
+  "true"
+  "false"
+] @boolean
+
+; Keywords that are matched in context
+(for_statement
+  "in" @keyword.repeat)
+
+(lambda_literal
+  "in" @keyword.operator)
+
+(class_declaration
+  declaration_kind: "actor" @keyword.type)
+
 (unsafe_expression
   "unsafe" @keyword)
+
+[
+  (type_parameter_pack
+    "each" @keyword)
+  (value_parameter_pack
+    "each" @keyword)
+]
+
+(discard_statement
+  "discard" @keyword)
+
+(consume_expression
+  [
+    "consume"
+    "copy"
+  ] @keyword)
+
+; Incomplete code, where the surrounding node may be missing
+(ERROR
+  "actor" @keyword.type)
+
+(ERROR
+  [
+    "in"
+  ] @keyword)
 
 (shebang_line) @keyword.directive
 
@@ -125,12 +238,6 @@
 (value_argument
   name: (value_argument_label
     (simple_identifier) @variable.member))
-
-(import_declaration
-  "import" @keyword.import)
-
-(enum_entry
-  "case" @keyword)
 
 (modifiers
   (attribute
@@ -170,52 +277,11 @@
 
 (special_literal) @constant.macro
 
-; Statements
-(for_statement
-  "for" @keyword.repeat)
-
-(for_statement
-  "in" @keyword.repeat)
-
-[
-  "while"
-  "repeat"
-  "continue"
-  "break"
-] @keyword.repeat
-
-(guard_statement
-  "guard" @keyword.conditional)
-
-(if_statement
-  "if" @keyword.conditional)
-
-(switch_statement
-  "switch" @keyword.conditional)
-
-(switch_entry
-  "case" @keyword)
-
-(switch_entry
-  "fallthrough" @keyword)
-
-(switch_entry
-  (default_keyword) @keyword)
-
-"return" @keyword.return
-
 (ternary_expression
   [
     "?"
     ":"
   ] @keyword.conditional.ternary)
-
-[
-  (try_operator)
-  "do"
-  (throw_keyword)
-  (catch_keyword)
-] @keyword.exception
 
 (statement_label) @label
 
@@ -267,10 +333,6 @@
   "\""
   "\"\"\""
 ] @string
-
-; Lambda literals
-(lambda_literal
-  "in" @keyword.operator)
 
 ; Basic literals
 [

@@ -170,6 +170,68 @@ someVeryLongFunctionCall()
     (simple_identifier)))
 
 ================================================================================
+Nested ternary is right-associative
+================================================================================
+
+a ? b : c ? d : e
+let x = a ? b ? 1 : 2 : r ? 3 : 4
+let y = isLarge
+    ? .large
+    : isSmall ? .small : .medium
+let z = (a ? b : c) ? d : e
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ternary_expression
+    (simple_identifier)
+    (simple_identifier)
+    (ternary_expression
+      (simple_identifier)
+      (simple_identifier)
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (simple_identifier)
+      (ternary_expression
+        (simple_identifier)
+        (integer_literal)
+        (integer_literal))
+      (ternary_expression
+        (simple_identifier)
+        (integer_literal)
+        (integer_literal))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (simple_identifier)
+      (prefix_expression
+        (simple_identifier))
+      (ternary_expression
+        (simple_identifier)
+        (prefix_expression
+          (simple_identifier))
+        (prefix_expression
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (tuple_expression
+        (ternary_expression
+          (simple_identifier)
+          (simple_identifier)
+          (simple_identifier)))
+      (simple_identifier)
+      (simple_identifier))))
+
+================================================================================
 Ternary within another expression
 ================================================================================
 
@@ -459,6 +521,91 @@ func math() {
             (integer_literal)
             (simple_identifier)
             (integer_literal)))))))
+
+================================================================================
+Empty tuple expressions
+================================================================================
+
+func unit(completion: (Result<Void, Error>) -> Void) {
+    completion(.success(()))
+    log(tag: "reset", payload: ())
+    let pair = (1, ())
+    let empty = ()
+    continuation.resume(returning: ())
+    return ()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (function_type
+        (tuple_type
+          (tuple_type_item
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))
+                (user_type
+                  (type_identifier))))))
+        (user_type
+          (type_identifier))))
+    (function_body
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (call_expression
+                  (prefix_expression
+                    (simple_identifier))
+                  (call_suffix
+                    (value_arguments
+                      (value_argument
+                        (tuple_expression)))))))))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (value_argument_label
+                  (simple_identifier))
+                (line_string_literal
+                  (line_str_text)))
+              (value_argument
+                (value_argument_label
+                  (simple_identifier))
+                (tuple_expression)))))
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (tuple_expression
+            (integer_literal)
+            (tuple_expression)))
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (tuple_expression))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (value_argument_label
+                  (simple_identifier))
+                (tuple_expression)))))
+        (control_transfer_statement
+          (tuple_expression))))))
 
 ================================================================================
 Function calls
@@ -1286,6 +1433,208 @@ let a = false
     (simple_identifier)))
 
 ================================================================================
+Binary operator at the start of a continuation line
+================================================================================
+
+let ms = 5
+    * 60
+    % 7
+    / 2
+
+let same = a
+    === b
+
+let slice = start
+    ..< end
+
+let closed = start
+    ... end
+
+let cast = value
+    is Int
+
+total
+    += 1
+total
+    *= 2
+total
+    // Comment between the operands
+    -= 3
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (multiplicative_expression
+        (multiplicative_expression
+          (integer_literal)
+          (integer_literal))
+        (integer_literal))
+      (integer_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (equality_expression
+      (simple_identifier)
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (range_expression
+      (simple_identifier)
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (range_expression
+      (simple_identifier)
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (check_expression
+      (simple_identifier)
+      (user_type
+        (type_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (integer_literal))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (integer_literal))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (comment)
+    (integer_literal)))
+
+================================================================================
+Binary operator at the start of a line after a trailing closure
+================================================================================
+
+items.map { $0 }
+    * scale
+
+let total = items.map { $0 }
+    * scale
+
+let both = items.first { $0 }
+    & mask
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (multiplicative_expression
+    (call_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier)))))
+    (simple_identifier))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (bitwise_operation
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (simple_identifier))))
+
+================================================================================
+Prefix operator at the start of a line starts a statement
+================================================================================
+
+a
+&b
+
+a
+|>b
+
+a
+<=b
+
+a
+// Comment
+!b
+
+a
+/b/.run()
+
+a
+...
+b()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (simple_identifier)
+  (prefix_expression
+    (simple_identifier))
+  (simple_identifier)
+  (prefix_expression
+    (custom_operator)
+    (simple_identifier))
+  (simple_identifier)
+  (prefix_expression
+    (custom_operator)
+    (simple_identifier))
+  (simple_identifier)
+  (comment)
+  (prefix_expression
+    (bang)
+    (simple_identifier))
+  (simple_identifier)
+  (call_expression
+    (navigation_expression
+      (regex_literal)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (simple_identifier)
+  (fully_open_range)
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
 Calling `async` in positions where it could be a keyword
 ================================================================================
 async(async: async, qos: qos, flags: flags) {
@@ -1443,13 +1792,13 @@ let bullet =
       (conjunction_expression
         (simple_identifier)
         (tuple_expression
-          (equality_expression
-            (simple_identifier)
-            (disjunction_expression
-              (integer_literal)
-              (prefix_expression
-                (bang)
-                (simple_identifier))))))
+          (disjunction_expression
+            (equality_expression
+              (simple_identifier)
+              (integer_literal))
+            (prefix_expression
+              (bang)
+              (simple_identifier)))))
       (statements
         (line_string_literal))
       (else)
@@ -1649,20 +1998,18 @@ let result = try !(inner1() || inner2())
       (simple_identifier))
     (try_expression
       (try_operator)
-      (call_expression
+      (prefix_expression
         (bang)
-        (call_suffix
-          (value_arguments
-            (value_argument
-              (disjunction_expression
-                (call_expression
-                  (simple_identifier)
-                  (call_suffix
-                    (value_arguments)))
-                (call_expression
-                  (simple_identifier)
-                  (call_suffix
-                    (value_arguments)))))))))))
+        (tuple_expression
+          (disjunction_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))))))
 
 ================================================================================
 Assignment split over multiple lines

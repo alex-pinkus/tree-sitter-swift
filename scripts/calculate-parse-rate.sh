@@ -12,7 +12,7 @@ while read line ; do
     checkout $line
 done < $top_repositories
 
-file_count=$(find "$tmpdir" -name *.swift -not -path '*/Pods/*' | wc -l)
+file_count=$(swift_files_under "$tmpdir" | wc -l)
 error_count=$(wc -l < $known_failures)
 
 # Now, since we can assume that the "top-repos" workflow ran, our parse rate is the number of

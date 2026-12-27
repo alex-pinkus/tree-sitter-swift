@@ -115,6 +115,207 @@ This is a string that acts as though it \
     (multi_line_str_text)))
 
 ================================================================================
+Line continuation with trailing whitespace in a multiline string
+================================================================================
+
+let s = """
+  a \ 
+  b
+  """
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multi_line_string_literal
+      (multi_line_str_text)
+      (str_escaped_char)
+      (multi_line_str_text))))
+
+================================================================================
+Unterminated string ends at the line break
+================================================================================
+
+func foo() {
+  let a = "abcd
+  someObj.call()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (property_declaration
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (line_string_literal
+            (line_str_text)
+            (MISSING """)))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Unterminated string does not pair with a later quote
+================================================================================
+
+let a = "abc
+let b = "ok"
+let c = "
+foo()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)
+      (MISSING """)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (MISSING """)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
+Unterminated raw string ends at the line break
+================================================================================
+
+let a = #"abc
+let b = 2
+let c = #"x"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ERROR
+      (UNEXPECTED '#'))
+    (line_string_literal
+      (line_str_text)
+      (MISSING """)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
+Line breaks in multiline raw strings
+================================================================================
+
+let a = #"""
+  one
+  \#(x)
+  two
+  """#
+let b = #""#
+let c = #"""#
+let d = #""" e"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
+Single-line string text that resembles whitespace and comments
+================================================================================
+
+let a = "   "
+let b = " // c "
+let d = " \(e) \t "
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (line_string_literal
+      (line_str_text)
+      (interpolated_expression
+        (simple_identifier))
+      (line_str_text)
+      (str_escaped_char)
+      (line_str_text))))
+
+================================================================================
 Integer literals
 ================================================================================
 
@@ -287,6 +488,36 @@ let _ = #"Foo"
       (line_str_text))))
 
 ================================================================================
+Raw strings with non-ASCII characters before a hash
+================================================================================
+
+let _ = #"aĢ#b"#
+let _ = #"丢#"#
+let _ = #"Ŝ#(x)"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
 Raw strings with interpolation
 ================================================================================
 
@@ -327,6 +558,48 @@ extension URL {
                   (interpolated_expression
                     (simple_identifier)))
                 (raw_str_end_part)))))))))
+
+================================================================================
+Raw strings with 128 delimiter hashes
+================================================================================
+
+let value = ################################################################################################################################"before\################################################################################################################################(name)after"################################################################################################################################
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part))))
+
+================================================================================
+Raw strings with more delimiter hashes than error recovery counts
+================================================================================
+
+let value = ################################################################################################################################################################################################################################################################"before\################################################################################################################################################################################################################################################################(name)after"################################################################################################################################################################################################################################################################
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part))))
 
 ================================================================================
 Raw strings interpolation edge cases
@@ -403,6 +676,102 @@ let _ = #"""
       (raw_str_end_part))))
 
 ================================================================================
+Raw strings with a long segment after an interpolation
+================================================================================
+
+let s = #"a \#(b) word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part))))
+
+================================================================================
+Raw strings are found again after a broken interpolation
+================================================================================
+
+let s = #"a \#(b ` c) d"#
+let t = #"x"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier)))
+  (ERROR
+    (raw_str_part)
+    (raw_str_interpolation_start)
+    (ERROR)
+    (assignment
+      (directly_assignable_expression
+        (raw_string_literal
+          (raw_str_end_part)))
+      (ERROR
+        (UNEXPECTED ' '))
+      (raw_string_literal
+        (raw_str_end_part)))))
+
+================================================================================
+Error recovery stops looking for the end of a distant raw string
+================================================================================
+
+let s = #"a \#(b ` c) word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word d"#
+let t = 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier)))
+  (ERROR
+    (raw_str_part)
+    (raw_str_interpolation_start)
+    (UNEXPECTED '\n'))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)))
+
+================================================================================
+Long raw strings are read next to an error
+================================================================================
+
+let a = ) #"word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"#
+let b = 2
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ERROR
+      (UNEXPECTED 1))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)))
+
+================================================================================
 Unicode escape sequences
 ================================================================================
 
@@ -471,6 +840,159 @@ let regex2 = /([ab])|\d+/
     (pattern
       (simple_identifier))
     (regex_literal)))
+
+================================================================================
+Single line regex literals with escaped slashes
+================================================================================
+
+let regex1 = /a\/b/
+let regex2 = /a([^:@\/+]+)b/
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
+===
+Regex literals that start with an operator character
+===
+
+let anchored = /^(\d+)\.(\d+)/
+let others = [/+abc/, /!abc/, /<abc/, /^[)]$/]
+let extended = #/^abc/#
+x = /^a/
+f { x in /^a/.y }
+let quotient = a /^ b / c
+let prefixed = /^ b / c
+let reference = reduce(1, /^) / 2
+func /^(a: A, b: A) -> A { a/b }
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (array_literal
+      (regex_literal)
+      (regex_literal)
+      (regex_literal)
+      (regex_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (regex_literal))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier))))
+        (statements
+          (navigation_expression
+            (regex_literal)
+            (navigation_suffix
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (multiplicative_expression
+        (simple_identifier)
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (prefix_expression
+        (custom_operator)
+        (simple_identifier))
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multiplicative_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))
+            (value_argument
+              (custom_operator)))))
+      (integer_literal)))
+  (function_declaration
+    (custom_operator)
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (multiplicative_expression
+          (simple_identifier)
+          (simple_identifier))))))
+
+================================================================================
+Operator reference before a comment is not a regex literal
+================================================================================
+
+let _ = [/+,x/* c */]
+let _ = [/^,x// c
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (array_literal
+      (custom_operator)
+      (simple_identifier)
+      (multiline_comment)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (array_literal
+      (custom_operator)
+      (simple_identifier)
+      (comment))))
 
 ================================================================================
 Multiline regex literals
@@ -572,27 +1094,27 @@ let y = array.reduce(1, /) + otherArray.reduce(1, /)
     (value_binding_pattern)
     (pattern
       (simple_identifier))
-    (call_expression
-      (additive_expression
-        (call_expression
-          (navigation_expression
-            (simple_identifier)
-            (navigation_suffix
-              (simple_identifier)))
-          (call_suffix
-            (value_arguments
-              (value_argument
-                (integer_literal))
-              (value_argument))))
+    (additive_expression
+      (call_expression
         (navigation_expression
           (simple_identifier)
           (navigation_suffix
-            (simple_identifier))))
-      (call_suffix
-        (value_arguments
-          (value_argument
-            (integer_literal))
-          (value_argument))))))
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))
+            (value_argument))))
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal))
+            (value_argument)))))))
 
 ================================================================================
 Unapplied custom operators
@@ -663,15 +1185,15 @@ let e = !/y / .foo() // Prefix '!/' with infix '/' and operand '.foo()'
     (value_binding_pattern)
     (pattern
       (simple_identifier))
-    (call_expression
+    (multiplicative_expression
       (prefix_expression
         (custom_operator)
-        (multiplicative_expression
-          (simple_identifier)
-          (prefix_expression
-            (simple_identifier))))
-      (call_suffix
-        (value_arguments))))
+        (simple_identifier))
+      (call_expression
+        (prefix_expression
+          (simple_identifier))
+        (call_suffix
+          (value_arguments)))))
   (comment))
 
 ================================================================================
@@ -846,3 +1368,65 @@ let r = #/
     (pattern
       (simple_identifier))
     (regex_literal)))
+
+================================================================================
+Comment openers inside string literals are text
+================================================================================
+
+let _ = "/*"
+let _ = "*/"
+let _ = """
+  /* text
+  """
+let _ = "a \(b /* comment */) /* text"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (multi_line_string_literal
+      (multi_line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)
+      (interpolated_expression
+        (simple_identifier))
+      (multiline_comment)
+      (line_str_text))))
+
+================================================================================
+Block comments between a keyword and a name
+================================================================================
+
+enum /* c */ E {}
+struct /* c */ S {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (multiline_comment)
+    (type_identifier)
+    (enum_class_body))
+  (class_declaration
+    (multiline_comment)
+    (type_identifier)
+    (class_body)))

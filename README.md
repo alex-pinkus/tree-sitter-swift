@@ -1,6 +1,6 @@
 ![Parse rate badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/parse_rate)
-[![Crates.io badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/crates_io_version)](https://crates.io/crates/tree-sitter-swift)
-[![NPM badge](https://byob.yarr.is/alex-pinkus/tree-sitter-swift/npm_version)](https://www.npmjs.com/package/tree-sitter-swift)
+[![Crates.io badge](https://img.shields.io/crates/v/tree-sitter-swift?label=crates.io)](https://crates.io/crates/tree-sitter-swift)
+[![NPM badge](https://img.shields.io/npm/v/tree-sitter-swift?label=npm)](https://www.npmjs.com/package/tree-sitter-swift)
 [![Build](https://github.com/alex-pinkus/tree-sitter-swift/actions/workflows/top-repos.yml/badge.svg)](https://github.com/alex-pinkus/tree-sitter-swift/actions/workflows/top-repos.yml)
 
 # tree-sitter-swift
@@ -16,15 +16,15 @@ To use this parser to parse Swift code, you'll want to depend on either the Rust
 To use the Rust crate, you'll add this to your `Cargo.toml`:
 
 ```
-tree-sitter = "0.23.0"
-tree-sitter-swift = "=0.7.0"
+tree-sitter = "0.25"
+tree-sitter-swift = "=0.7.5"
 ```
 
 Then you can use a `tree-sitter` parser with the language declared here:
 
 ```
 let mut parser = tree_sitter::Parser::new();
-parser.set_language(tree_sitter_swift::language())?;
+parser.set_language(&tree_sitter_swift::LANGUAGE.into())?;
 
 // ...
 
@@ -38,7 +38,7 @@ To use this from NPM, you'll add similar dependencies to `package.json`:
 
 ```
 "dependencies: {
-  "tree-sitter-swift": "0.7.0",
+  "tree-sitter-swift": "0.7.5",
   "tree-sitter": "^0.22.1"
 }
 ```
@@ -57,6 +57,44 @@ parser.setLanguage(Swift);
 const tree = parser.parse(mySourceCode);
 ```
 
+### Swift
+
+Releases for Swift Package Manager include the checked-in generated parser, and their versions say so with a
+`-with-generated-files` suffix. To use one, name the suffix in your `Package.swift`:
+
+```
+.package(url: "https://github.com/alex-pinkus/tree-sitter-swift", from: "0.7.5-with-generated-files")
+```
+
+A requirement without the suffix, such as `from: "0.7.0"`, never selects generated code.
+
+### Go
+
+The Go module lives in `bindings/go`. Its releases include the generated parser, which the `main` branch does not.
+
+```
+go get github.com/alex-pinkus/tree-sitter-swift/bindings/go@latest
+go get github.com/tree-sitter/go-tree-sitter
+```
+
+Then you can use a `tree-sitter` parser with the language declared here:
+
+```
+import (
+	tree_sitter_swift "github.com/alex-pinkus/tree-sitter-swift/bindings/go"
+	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+)
+
+// ...
+
+parser := tree_sitter.NewParser()
+defer parser.Close()
+parser.SetLanguage(tree_sitter.NewLanguage(tree_sitter_swift.Language()))
+
+tree := parser.Parse(mySourceCode, nil)
+defer tree.Close()
+```
+
 ### Editing the grammar
 
 With this package checked out, a common workflow for editing the grammar will look something like:
@@ -67,6 +105,13 @@ With this package checked out, a common workflow for editing the grammar will lo
    substitute `tree-sitter test` directly.
 3. Run `tree-sitter parse` on some real Swift codebase and see whether (or where) it fails.
 4. Use any failures to create new corpus test cases.
+
+## Releasing
+
+Set the version in the package manifests, then push a `release-X.Y.Z` tag. The workflows publish the packages and
+create the `X.Y.Z-with-generated-files` and `bindings/go/vX.Y.Z` tags. The npm package is only staged: approve it with
+2FA under "Staged Packages" on npmjs.com, or with `npm stage approve`. Do not push a tag that SwiftPM reads as a
+version, such as `X.Y.Z` or `vX.Y.Z`: it would take precedence over the suffixed releases.
 
 ## Contributions
 

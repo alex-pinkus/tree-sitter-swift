@@ -1999,3 +1999,344 @@ actor A { isolated deinit { print("x") } }
                   (value_argument
                     (line_string_literal
                       (line_str_text))))))))))))
+
+================================================================================
+Multiple bounds on an associated type
+================================================================================
+
+protocol P {
+  associatedtype Index: Equatable, Comparable, Hashable
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Multiline where clause with dotted equality constraints
+================================================================================
+
+protocol P {
+  associatedtype A: Sendable
+  associatedtype B: Sendable
+  where
+    A.C == B,
+    A.D == B
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier)))
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (type_constraints
+          (where_keyword)
+          (type_constraint
+            (equality_constraint
+              (identifier
+                (simple_identifier)
+                (simple_identifier))
+              (user_type
+                (type_identifier))))
+          (type_constraint
+            (equality_constraint
+              (identifier
+                (simple_identifier)
+                (simple_identifier))
+              (user_type
+                (type_identifier)))))))))
+
+================================================================================
+Reject assignment in an associated type same-type requirement
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable where A.Element = Int }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (ERROR
+          (where_keyword)
+          (user_type
+            (type_identifier)
+            (type_identifier)))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Function bound without parameter parentheses
+================================================================================
+
+protocol P { associatedtype A: Equatable, Int -> String }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (function_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier)))))))
+
+================================================================================
+Reject an associated type at file scope
+================================================================================
+
+associatedtype A
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (simple_identifier)
+  (ERROR
+    (UNEXPECTED 'A')))
+
+================================================================================
+Reject an associated type in a struct
+================================================================================
+
+struct S { associatedtype A: Equatable, Sendable }
+
+--------------------------------------------------------------------------------
+
+(ERROR
+  (ERROR
+    (UNEXPECTED 'A'))
+  (inheritance_specifier
+    (user_type
+      (type_identifier))))
+
+================================================================================
+Reject an associated type in an enum
+================================================================================
+
+enum E { associatedtype A }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (ERROR
+        (UNEXPECTED 'A')))))
+
+================================================================================
+Associated type default before a where clause
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable = [Int] where A.Element == Int }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (array_type
+          (user_type
+            (type_identifier)))
+        (type_constraints
+          (where_keyword)
+          (type_constraint
+            (equality_constraint
+              (identifier
+                (simple_identifier)
+                (simple_identifier))
+              (user_type
+                (type_identifier)))))))))
+
+================================================================================
+Reject an associated type default after a where clause
+================================================================================
+
+protocol P { associatedtype A: Sequence, Sendable where A.Element == Int = [Int] }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))
+        (type_constraints
+          (where_keyword)
+          (type_constraint
+            (equality_constraint
+              (identifier
+                (simple_identifier)
+                (simple_identifier))
+              (ERROR)
+              (array_type
+                (user_type
+                  (type_identifier))))))))))
+
+================================================================================
+Reject a reserved word as an associated type bound
+================================================================================
+
+protocol P { associatedtype A: Equatable, let }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (associatedtype_declaration
+        (type_identifier)
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier)))
+      (ERROR))))
+
+================================================================================
+Class-only protocol
+================================================================================
+
+protocol P: class {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    name: (type_identifier)
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    body: (protocol_body)))
+
+================================================================================
+Class constraint before inherited protocols
+================================================================================
+
+protocol P: class, Codable {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    name: (type_identifier)
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    (inheritance_specifier
+      inherits_from: (user_type
+        (type_identifier)))
+    body: (protocol_body)))
+
+================================================================================
+Reject a class constraint after an inherited protocol
+================================================================================
+
+protocol P: Codable, class {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (inheritance_specifier
+      (user_type
+        (type_identifier)))
+    (ERROR)
+    (protocol_body)))
+
+================================================================================
+Reject a reserved struct name
+================================================================================
+
+struct let {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR)
+  (lambda_literal))
+
+================================================================================
+Reject a reserved actor name
+================================================================================
+
+actor let {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (ERROR)
+    (call_suffix
+      (lambda_literal))))
+
+================================================================================
+Reject a reserved enum name
+================================================================================
+
+enum let {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR)
+  (lambda_literal))
+
+================================================================================
+Reject a reserved protocol name
+================================================================================
+
+protocol let {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (ERROR)
+  (lambda_literal))
