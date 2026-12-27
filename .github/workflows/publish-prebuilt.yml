@@ -31,10 +31,8 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Install dependencies
-        run: npm i --omit peer --omit optional
       - name: Build Wasm binaries
-        run: npm x -- tree-sitter build --wasm
+        run: ./scripts/build-wasm.sh
       - name: Upload binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
