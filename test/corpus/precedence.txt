@@ -253,6 +253,139 @@ let n = MemoryLayout<T>.size
         (simple_identifier)))))
 
 ================================================================================
+Generic types in expression position
+================================================================================
+
+request(type: Response<Data>.self, service: MyService.endpoint)
+let a = MemoryLayout<Float>.stride
+let b = MemoryLayout<Float>.stride + 1
+let c = Set<Int>?.none
+let d = Outer.Box<Int>?.some(x)
+let e = (Set<Int>?.none, 1)
+f(a < b, c > d)
+let g = a < b ? .less : .more
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (value_argument_label
+            (simple_identifier))
+          (navigation_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (navigation_suffix
+              (simple_identifier))))
+        (value_argument
+          (value_argument_label
+            (simple_identifier))
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (additive_expression
+      (navigation_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (navigation_suffix
+          (simple_identifier)))
+      (integer_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (navigation_expression
+        (user_type
+          (type_identifier)
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (tuple_expression
+      (navigation_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (navigation_suffix
+          (simple_identifier)))
+      (integer_literal)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (comparison_expression
+            (simple_identifier)
+            (simple_identifier)))
+        (value_argument
+          (comparison_expression
+            (simple_identifier)
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (comparison_expression
+        (simple_identifier)
+        (simple_identifier))
+      (prefix_expression
+        (simple_identifier))
+      (prefix_expression
+        (simple_identifier)))))
+
+================================================================================
 try with implicit members and prefixed calls
 ================================================================================
 
