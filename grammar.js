@@ -1227,7 +1227,7 @@ module.exports = grammar({
           seq(
             $._hash_symbol,
             $.simple_identifier,
-            optional($.type_parameters),
+            optional($.type_arguments),
             // A freestanding macro may take no arguments at all: `#isolation`
             optional($.call_suffix)
           )

@@ -97,8 +97,8 @@ let messagePredicate = #Predicate<Message> { message in
       (simple_identifier))
     (macro_invocation
       (simple_identifier)
-      (type_parameters
-        (type_parameter
+      (type_arguments
+        (user_type
           (type_identifier)))
       (call_suffix
         (lambda_literal
@@ -122,3 +122,81 @@ let messagePredicate = #Predicate<Message> { message in
                 (line_string_literal
                   (line_str_text))))))))))
 
+===
+Macro expansion with full types as generic arguments
+===
+
+let a = #m<A.B>()
+let b = #Predicate<Store.Item> { $0 }
+let c = #m<[A], B?, [K: V]>()
+let d = #m<A<B.C>, (Int) -> Void>
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier)
+          (type_identifier)))
+      (call_suffix
+        (value_arguments))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier)
+          (type_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (array_type
+          (user_type
+            (type_identifier)))
+        (optional_type
+          (user_type
+            (type_identifier)))
+        (dictionary_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier))))
+      (call_suffix
+        (value_arguments))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier)
+              (type_identifier))))
+        (function_type
+          (tuple_type
+            (tuple_type_item
+              (user_type
+                (type_identifier))))
+          (user_type
+            (type_identifier)))))))

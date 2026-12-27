@@ -17662,7 +17662,7 @@
           "named": true
         },
         {
-          "type": "type_parameters",
+          "type": "type_arguments",
           "named": true
         }
       ]

@@ -4576,7 +4576,7 @@
               "members": [
                 {
                   "type": "SYMBOL",
-                  "name": "type_parameters"
+                  "name": "type_arguments"
                 },
                 {
                   "type": "BLANK"
