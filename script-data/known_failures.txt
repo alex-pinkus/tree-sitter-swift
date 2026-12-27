@@ -1,4 +1,3 @@
-Alamofire/Source/Core/Protected.swift
 Nuke/Sources/NukeUI/ImageLoader+Previews.swift
 SwiftLint/Source/SwiftLintCore/Extensions/SwiftLintFile+Cache.swift
 SwiftLint/Tests/BuiltInRulesTests/Resources/FileNameRuleFixtures/MyMacro.swift

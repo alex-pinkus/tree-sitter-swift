@@ -10093,6 +10093,23 @@
         }
       ]
     },
+    "_type_body_member": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_type_level_declaration"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "directive"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "diagnostic"
+        }
+      ]
+    },
     "_class_member_separator": {
       "type": "CHOICE",
       "members": [
@@ -10113,17 +10130,8 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "_type_level_declaration"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "directive"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_type_body_member"
             },
             {
               "type": "REPEAT",
@@ -10135,17 +10143,8 @@
                     "name": "_class_member_separator"
                   },
                   {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "_type_level_declaration"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "directive"
-                      }
-                    ]
+                    "type": "SYMBOL",
+                    "name": "_type_body_member"
                   }
                 ]
               }
@@ -10626,11 +10625,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_type_level_declaration"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "directive"
+                "name": "_type_body_member"
               }
             ]
           }
@@ -11166,6 +11161,10 @@
                 {
                   "type": "SYMBOL",
                   "name": "directive"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "diagnostic"
                 }
               ]
             },
@@ -11188,6 +11187,10 @@
                       {
                         "type": "SYMBOL",
                         "name": "directive"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "diagnostic"
                       }
                     ]
                   }

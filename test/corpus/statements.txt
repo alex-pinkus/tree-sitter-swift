@@ -3602,6 +3602,81 @@ Compiler diagnostics
   (diagnostic)
   (directive))
 
+================================================================================
+Diagnostics and source locations as type members
+================================================================================
+
+class C {
+  #warning("a")
+  func f() {}
+  #if os(iOS)
+    var x = 1
+  #else
+    #error("b")
+  #endif
+}
+
+enum E {
+  #warning("a")
+  case a
+  #error("b")
+}
+
+protocol P {
+  #warning("a")
+  func f()
+  #sourceLocation(file: "a", line: 1)
+  func g()
+  #sourceLocation()
+}
+
+extension E {
+  #error("a")
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (diagnostic)
+      (function_declaration
+        (simple_identifier)
+        (function_body))
+      (directive
+        (simple_identifier))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal))
+      (directive)
+      (diagnostic)
+      (directive)))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (diagnostic)
+      (enum_entry
+        (simple_identifier))
+      (diagnostic)))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (diagnostic)
+      (protocol_function_declaration
+        (simple_identifier))
+      (diagnostic)
+      (protocol_function_declaration
+        (simple_identifier))
+      (diagnostic)))
+  (class_declaration
+    (user_type
+      (type_identifier))
+    (class_body
+      (diagnostic))))
+
 ===
 Feature and attribute compilation conditions
 ===

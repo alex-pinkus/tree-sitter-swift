@@ -2244,13 +2244,13 @@ module.exports = grammar({
           optional(seq(".", sep1($.simple_identifier, ".")))
         )
       ),
+    // Compiler control statements are members alongside declarations.
+    _type_body_member: ($) =>
+      choice($._type_level_declaration, $.directive, $.diagnostic),
     _class_member_separator: ($) => choice($._semi, $.multiline_comment),
     _class_member_declarations: ($) =>
       seq(
-        sep1(
-          choice($._type_level_declaration, $.directive),
-          $._class_member_separator
-        ),
+        sep1($._type_body_member, $._class_member_separator),
         optional($._class_member_separator)
       ),
     _function_value_parameters: ($) =>
@@ -2320,11 +2320,7 @@ module.exports = grammar({
     throws_clause: ($) =>
       seq($._throws_keyword, "(", field("type", $._unannotated_type), ")"),
     enum_class_body: ($) =>
-      seq(
-        "{",
-        repeat(choice($.enum_entry, $._type_level_declaration, $.directive)),
-        "}"
-      ),
+      seq("{", repeat(choice($.enum_entry, $._type_body_member)), "}"),
     enum_entry: ($) =>
       seq(
         optional($.modifiers),
@@ -2388,7 +2384,10 @@ module.exports = grammar({
       seq("{", optional($._protocol_member_declarations), "}"),
     _protocol_member_declarations: ($) =>
       seq(
-        sep1(choice($._protocol_member_declaration, $.directive), $._semi),
+        sep1(
+          choice($._protocol_member_declaration, $.directive, $.diagnostic),
+          $._semi
+        ),
         optional($._semi)
       ),
     _protocol_member_declaration: ($) =>

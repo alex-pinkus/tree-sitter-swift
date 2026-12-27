@@ -5240,6 +5240,10 @@
           "named": true
         },
         {
+          "type": "diagnostic",
+          "named": true
+        },
+        {
           "type": "directive",
           "named": true
         },
@@ -10120,6 +10124,10 @@
         },
         {
           "type": "deinit_declaration",
+          "named": true
+        },
+        {
+          "type": "diagnostic",
           "named": true
         },
         {
@@ -22713,6 +22721,10 @@
         },
         {
           "type": "deinit_declaration",
+          "named": true
+        },
+        {
+          "type": "diagnostic",
           "named": true
         },
         {
