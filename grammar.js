@@ -119,23 +119,6 @@ const RESERVED_WORDS = (
   "public rethrows return self static struct subscript super switch throw " +
   "throws true try typealias var where while"
 ).split(" ");
-const TYPE_NAME = new RegExp(
-  `(${NON_LOWER_START}|[a-z]+${NON_LOWER_CONTINUE})${ID_TAIL}|` +
-    non_keyword_words(["", ...RESERVED_WORDS])
-);
-
-function non_keyword_words(words) {
-  const letters = [...new Set(words.filter(Boolean).map((word) => word[0]))];
-  const alternatives = letters.map((letter) => {
-    const tails = words.filter((w) => w[0] === letter).map((w) => w.slice(1));
-    return letter + non_keyword_words(tails);
-  });
-  const other = [..."abcdefghijklmnopqrstuvwxyz"]
-    .filter((letter) => !letters.includes(letter))
-    .join("");
-  alternatives.push(`[${other}][a-z]*`);
-  return `(${alternatives.join("|")})${words.includes("") ? "" : "?"}`;
-}
 
 module.exports = grammar({
   name: "swift",
@@ -308,6 +291,11 @@ module.exports = grammar({
     $.multiline_comment,
     /\s+/, // Whitespace
   ],
+  // Keywords are told apart from identifiers in a separate, smaller lexer. Without this, every prefix of every keyword
+  // is a state in the main lexer with its own copy of the Unicode identifier ranges, and V8 runs out of memory
+  // optimizing the Wasm build of a lexer that large.
+  word: ($) => $._word,
+
   externals: ($) => [
     // Comments and raw strings are parsed in a custom scanner because they require us to carry forward state to
     // maintain symmetry. For instance, parsing a multiline comment requires us to increment a counter whenever we see
@@ -400,11 +388,12 @@ module.exports = grammar({
     ////////////////////////////////
     comment: ($) => token(prec(PRECS.comment, seq("//", /.*/))),
     // Identifiers
+    _word: ($) => LEXICAL_IDENTIFIER,
     simple_identifier: ($) =>
       choice($._type_name, new RegExp(RESERVED_WORDS.join("|"))),
     _type_name: ($) =>
       choice(
-        TYPE_NAME,
+        $._word,
         /`[^\r\n`]+`/,
         /\$[0-9]+/,
         token(seq("$", LEXICAL_IDENTIFIER)),
