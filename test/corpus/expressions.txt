@@ -1998,20 +1998,18 @@ let result = try !(inner1() || inner2())
       (simple_identifier))
     (try_expression
       (try_operator)
-      (call_expression
+      (prefix_expression
         (bang)
-        (call_suffix
-          (value_arguments
-            (value_argument
-              (disjunction_expression
-                (call_expression
-                  (simple_identifier)
-                  (call_suffix
-                    (value_arguments)))
-                (call_expression
-                  (simple_identifier)
-                  (call_suffix
-                    (value_arguments)))))))))))
+        (tuple_expression
+          (disjunction_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))))))
 
 ================================================================================
 Assignment split over multiple lines

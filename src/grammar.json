@@ -7014,7 +7014,7 @@
     },
     "_prefix_unary_operator": {
       "type": "PREC_RIGHT",
-      "value": 0,
+      "value": 1,
       "content": {
         "type": "CHOICE",
         "members": [
@@ -13478,14 +13478,6 @@
     ],
     [
       "statements"
-    ],
-    [
-      "_additive_operator",
-      "_prefix_unary_operator"
-    ],
-    [
-      "_referenceable_operator",
-      "_prefix_unary_operator"
     ],
     [
       "capture_list_item",
