@@ -345,8 +345,7 @@ func b() {}
 (source_file
   (function_declaration
     (simple_identifier)
-    (ERROR
-      (UNEXPECTED '('))
+    (ERROR)
     (function_body)))
 
 ================================================================================

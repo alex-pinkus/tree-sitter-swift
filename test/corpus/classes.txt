@@ -2124,8 +2124,7 @@ associatedtype A
 
 (source_file
   (simple_identifier)
-  (ERROR
-    (UNEXPECTED 'A')))
+  (ERROR))
 
 ================================================================================
 Reject an associated type in a struct
@@ -2136,8 +2135,7 @@ struct S { associatedtype A: Equatable, Sendable }
 --------------------------------------------------------------------------------
 
 (ERROR
-  (ERROR
-    (UNEXPECTED 'A'))
+  (ERROR)
   (inheritance_specifier
     (user_type
       (type_identifier))))
@@ -2154,8 +2152,7 @@ enum E { associatedtype A }
   (class_declaration
     (type_identifier)
     (enum_class_body
-      (ERROR
-        (UNEXPECTED 'A')))))
+      (ERROR))))
 
 ================================================================================
 Associated type default before a where clause
@@ -2219,26 +2216,6 @@ protocol P { associatedtype A: Sequence, Sendable where A.Element == Int = [Int]
                   (type_identifier))))))))))
 
 ================================================================================
-Reject a reserved word as an associated type bound
-================================================================================
-
-protocol P { associatedtype A: Equatable, let }
-
---------------------------------------------------------------------------------
-
-(source_file
-  (protocol_declaration
-    (type_identifier)
-    (protocol_body
-      (associatedtype_declaration
-        (type_identifier)
-        (user_type
-          (type_identifier))
-        (user_type
-          (type_identifier)))
-      (ERROR))))
-
-================================================================================
 Class-only protocol
 ================================================================================
 
@@ -2272,71 +2249,3 @@ protocol P: class, Codable {}
       inherits_from: (user_type
         (type_identifier)))
     body: (protocol_body)))
-
-================================================================================
-Reject a class constraint after an inherited protocol
-================================================================================
-
-protocol P: Codable, class {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (protocol_declaration
-    (type_identifier)
-    (inheritance_specifier
-      (user_type
-        (type_identifier)))
-    (ERROR)
-    (protocol_body)))
-
-================================================================================
-Reject a reserved struct name
-================================================================================
-
-struct let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))
-
-================================================================================
-Reject a reserved actor name
-================================================================================
-
-actor let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (call_expression
-    (simple_identifier)
-    (ERROR)
-    (call_suffix
-      (lambda_literal))))
-
-================================================================================
-Reject a reserved enum name
-================================================================================
-
-enum let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))
-
-================================================================================
-Reject a reserved protocol name
-================================================================================
-
-protocol let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))

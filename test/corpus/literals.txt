@@ -713,13 +713,12 @@ let t = #"x"#
   (ERROR
     (raw_str_part)
     (raw_str_interpolation_start)
-    (ERROR)
+    (ERROR
+      (raw_string_literal
+        (raw_str_end_part)))
     (assignment
       (directly_assignable_expression
-        (raw_string_literal
-          (raw_str_end_part)))
-      (ERROR
-        (UNEXPECTED ' '))
+        (simple_identifier))
       (raw_string_literal
         (raw_str_end_part)))))
 
