@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 35
+#define TOKEN_COUNT 36
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -40,7 +40,8 @@ enum TokenType {
     DIRECTIVE_ELSE,
     DIRECTIVE_ENDIF,
     FAKE_TRY_BANG,
-    IN_STRING_LITERAL
+    IN_STRING_LITERAL,
+    BANG_BEFORE_ARROW
 };
 
 #define OPERATOR_COUNT 20
@@ -965,6 +966,8 @@ static enum ParseDirective eat_whitespace(
             if (semi_is_valid) {
                 ws_directive = STOP_PARSING_TOKEN_FOUND;
                 lexer->advance(lexer, false);
+                // The token takes the `;` even after whitespace, so that one `;` separates once.
+                lexer->mark_end(lexer);
             }
 
             break;
@@ -1290,6 +1293,25 @@ bool tree_sitter_swift_external_scanner_scan(
     // Nothing here is scanned externally: whitespace and `/*` are part of the string.
     if (is_in_string_literal(valid_symbols)) {
         return false;
+    }
+
+    // `T! -> U`: only where no expression `!` can follow, so that nothing else is waiting for this
+    // `!` once it has been consumed. That also leaves out error recovery, where every symbol is valid.
+    if (valid_symbols[BANG_BEFORE_ARROW] && !valid_symbols[BANG] && lexer->lookahead == '!') {
+        advance(lexer);
+        lexer->mark_end(lexer);
+        while (iswspace(lexer->lookahead)) {
+            advance(lexer);
+        }
+        if (lexer->lookahead != '-') {
+            return false;
+        }
+        advance(lexer);
+        if (lexer->lookahead != '>') {
+            return false;
+        }
+        lexer->result_symbol = BANG_BEFORE_ARROW;
+        return true;
     }
 
     // Consume any whitespace at the start.

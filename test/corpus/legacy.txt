@@ -1,0 +1,62 @@
+================================================================================
+Swift 2 var closure parameters
+================================================================================
+
+foo { var a, b in }
+foo { (var a, let b) in }
+foo { (a: Int, var b: Int) -> Void in }
+foo { var a = 1 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (value_binding_pattern)
+              (simple_identifier))
+            (lambda_parameter
+              (simple_identifier)))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (value_binding_pattern)
+              (simple_identifier))
+            (lambda_parameter
+              (value_binding_pattern)
+              (simple_identifier)))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier)
+              (user_type
+                (type_identifier)))
+            (lambda_parameter
+              (value_binding_pattern)
+              (simple_identifier)
+              (user_type
+                (type_identifier))))
+          (user_type
+            (type_identifier))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (property_declaration
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (integer_literal)))))))

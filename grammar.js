@@ -142,6 +142,12 @@ module.exports = grammar({
   conflicts: ($) => [
     // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
     [$._unary_expression, $.switch_statement],
+    // The `{` after the second `;` of a C-style `for` opens the body or a closure in the update.
+    [$._c_style_for_clauses],
+    [$._expression, $._c_style_for_step],
+    [$.tuple_expression, $._c_style_for_clauses],
+    // `for var i: Int` goes on with `=` in a C-style `for` and with `in` in the other.
+    [$._c_style_for_declarator, $._binding_pattern],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -158,6 +164,8 @@ module.exports = grammar({
     [$.value_argument],
     // { (foo, bar) ...
     [$._expression, $.lambda_parameter],
+    // `{ var a` starts a closure's parameter list or a declaration.
+    [$._bound_identifier, $.lambda_parameter],
     [$._primary_expression, $.lambda_parameter],
     // After a `{` in a function or switch context, it's ambigous whether we're starting a set of local statements or
     // applying some modifiers to a capture or pattern.
@@ -353,6 +361,10 @@ module.exports = grammar({
     // Never produced by the scanner. It is valid only between the quotes of a string literal, which tells the scanner
     // that `/*` there is text rather than the start of a comment.
     $._in_string_literal,
+
+    // A `!` directly followed by `->`: the `!` of an implicitly unwrapped parameter written without
+    // parentheses. As a token of its own it cannot be confused with the `!` that ends a type.
+    $._bang_before_arrow,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -557,6 +569,7 @@ module.exports = grammar({
           $.opaque_type,
           $.existential_type,
           $.protocol_composition_type,
+          alias($._angle_protocol_composition, $.protocol_composition_type),
           $.type_parameter_pack,
           $.type_pack_expansion,
           $.suppressed_constraint
@@ -595,7 +608,8 @@ module.exports = grammar({
         seq(
           optional($._tuple_type_item_identifier),
           optional($.parameter_modifiers),
-          field("type", $._type)
+          field("type", $._type),
+          optional(token.immediate("!"))
         )
       ),
     _tuple_type_item_identifier: ($) =>
@@ -609,23 +623,17 @@ module.exports = grammar({
       ),
     function_type: ($) =>
       seq(
-        field(
-          "params",
-          choice(
-            $.tuple_type,
-            // Swift 2 and earlier allow a lone parameter type without
-            // parentheses (`T -> U`). The penalty keeps a parenthesized list
-            // as the parameters wherever both readings exist.
-            prec.dynamic(
-              -1,
-              choice(
-                $.user_type,
-                $.optional_type,
-                $.array_type,
-                $.dictionary_type,
-                $.bracket_qualified_type,
-                $.metatype
-              )
+        choice(
+          field("params", $.tuple_type),
+          // Swift 2 and earlier allow a lone parameter type without
+          // parentheses (`T -> U`). The penalty keeps a parenthesized list
+          // as the parameters wherever both readings exist.
+          prec.dynamic(
+            -1,
+            seq(
+              field("params", $._unparenthesized_function_parameter),
+              // `T! -> U`
+              optional(alias($._bang_before_arrow, "!"))
             )
           )
         ),
@@ -635,9 +643,23 @@ module.exports = grammar({
         optional($.parameter_modifiers),
         field("return_type", $._type)
       ),
+    _unparenthesized_function_parameter: ($) =>
+      choice(
+        $.user_type,
+        $.optional_type,
+        $.array_type,
+        $.dictionary_type,
+        $.bracket_qualified_type,
+        $.metatype
+      ),
     array_type: ($) =>
       choice(
-        seq("[", field("element", $._type), "]"),
+        seq(
+          "[",
+          field("element", $._type),
+          optional(token.immediate("!")),
+          "]"
+        ),
         seq(
           "[",
           field("count", choice($.integer_literal, $.simple_identifier)),
@@ -647,7 +669,15 @@ module.exports = grammar({
         )
       ),
     dictionary_type: ($) =>
-      seq("[", field("key", $._type), ":", field("value", $._type), "]"),
+      seq(
+        "[",
+        field("key", $._type),
+        optional(token.immediate("!")),
+        ":",
+        field("value", $._type),
+        optional(token.immediate("!")),
+        "]"
+      ),
     optional_type: ($) =>
       prec.left(
         seq(
@@ -658,7 +688,8 @@ module.exports = grammar({
               $.tuple_type,
               $.array_type,
               $.dictionary_type,
-              $.bracket_qualified_type
+              $.bracket_qualified_type,
+              alias($._angle_protocol_composition, $.protocol_composition_type)
             )
           ),
           repeat1(
@@ -698,6 +729,22 @@ module.exports = grammar({
           $._unannotated_type,
           repeat1(seq("&", prec.right($._unannotated_type)))
         )
+      ),
+    // The spelling Swift 3 replaced with `A & B`; `protocol<>` is `Any`.
+    _angle_protocol_composition: ($) =>
+      seq(
+        // One token, so that `protocol` stays usable as a label: `case a(protocol: P)`.
+        alias(token("protocol<"), "protocol"),
+        optional(
+          sep1(
+            choice(
+              $._unannotated_type,
+              alias($._class_constraint_type, $.user_type)
+            ),
+            ","
+          )
+        ),
+        ">"
       ),
     suppressed_constraint: ($) =>
       prec.right(
@@ -1022,7 +1069,17 @@ module.exports = grammar({
       prec.left(
         prec.dynamic(
           1,
-          seq("<", sep1Opt(choice($._type, $.integer_literal), ","), ">")
+          seq(
+            "<",
+            sep1Opt(
+              choice(
+                seq($._type, optional(token.immediate("!"))),
+                $.integer_literal
+              ),
+              ","
+            ),
+            ">"
+          )
         )
       ),
     value_arguments: ($) =>
@@ -1402,14 +1459,25 @@ module.exports = grammar({
         choice(
           $.self_expression,
           prec(PRECS.expr, field("name", $.simple_identifier)),
+          // `{ var a, b in`, as Swift 2 allowed.
+          seq(
+            $._possibly_async_binding_pattern_kind,
+            field("name", $.simple_identifier)
+          ),
           prec(
             PRECS.expr,
             seq(
+              optional($._possibly_async_binding_pattern_kind),
               optional(field("external_name", $.simple_identifier)),
               field("name", choice($.simple_identifier, $.self_expression)),
               ":",
               optional($.parameter_modifiers),
-              field("type", $._possibly_implicitly_unwrapped_type)
+              choice(
+                field("type", $._possibly_implicitly_unwrapped_type),
+                // These parentheses may also turn out to be a tuple, where the `!` is the postfix
+                // operator, so here it can arrive as that token.
+                seq(field("type", $._type), alias($._bang_custom, "!"))
+              )
             )
           )
         )
@@ -1441,7 +1509,17 @@ module.exports = grammar({
           $._equal_sign,
           $._condition_effect_on_name,
           optional($.where_clause)
-        )
+        ),
+        $._continued_binding
+      ),
+    // Before Swift 3, one `let` or `var` covered the bindings after it too: `if let a = b, c = d`.
+    _continued_binding: ($) =>
+      seq(
+        field("bound_identifier", $.simple_identifier),
+        optional($.type_annotation),
+        $._equal_sign,
+        $._condition_value,
+        optional($.where_clause)
       ),
     // `try`/`await` on a bare name or member in a condition (`if let x = try? await task { ... }`,
     // `while let x = await queue { ... }`, `if await item.isReady { ... }`) and in a `switch` subject
@@ -1571,9 +1649,21 @@ module.exports = grammar({
     _plain_condition_sequence_item: ($) =>
       choice($._plain_if_let_binding, $._expression, $.availability_condition),
     _plain_if_let_binding: ($) =>
+      choice(
+        seq(
+          $._direct_or_indirect_binding,
+          optional(seq($._equal_sign, $._expression)),
+          optional($.where_clause)
+        ),
+        $._plain_continued_binding
+      ),
+    // `_continued_binding`, for the conditions that are not ended by `{`.
+    _plain_continued_binding: ($) =>
       seq(
-        $._direct_or_indirect_binding,
-        optional(seq($._equal_sign, $._expression)),
+        field("bound_identifier", $.simple_identifier),
+        optional($.type_annotation),
+        $._equal_sign,
+        $._expression,
         optional($.where_clause)
       ),
     guard_statement: ($) =>
@@ -1759,16 +1849,72 @@ module.exports = grammar({
         PRECS.loop,
         seq(
           "for",
-          optional($.try_operator),
-          optional($._await_operator),
-          optional($._unsafe_operator),
-          field("item", alias($._binding_pattern_no_expr, $.pattern)),
-          optional($.type_annotation),
-          "in",
-          field("collection", $._for_statement_collection),
-          optional($.where_clause),
+          choice(
+            seq(
+              optional($.try_operator),
+              optional($._await_operator),
+              optional($._unsafe_operator),
+              field("item", alias($._binding_pattern_no_expr, $.pattern)),
+              optional($.type_annotation),
+              "in",
+              field("collection", $._for_statement_collection),
+              optional($.where_clause)
+            ),
+            $._c_style_for_clauses,
+            seq("(", $._c_style_for_clauses, ")")
+          ),
           $._block
         )
+      ),
+    // `for var i = 0; i < n; i++`, removed in Swift 3.
+    _c_style_for_clauses: ($) =>
+      seq(
+        optional(
+          choice(
+            field(
+              "initializer",
+              alias($._c_style_for_binding, $.property_declaration)
+            ),
+            sep1(field("initializer", $._expression), ",")
+          )
+        ),
+        $._semi,
+        optional(field("condition", $._expression)),
+        $._semi,
+        optional(
+          sep1(
+            field(
+              "update",
+              choice($._expression, alias($._c_style_for_step, $.assignment))
+            ),
+            ","
+          )
+        )
+      ),
+    // `i += 1` ahead of the body. Through `assignment` alone, `1 {` is a call with a trailing closure.
+    _c_style_for_step: ($) =>
+      prec(
+        PRECS.expr,
+        seq(
+          field("target", $.directly_assignable_expression),
+          field("operator", $._assignment_and_operator),
+          field(
+            "result",
+            choice(
+              $._primary_expression,
+              $.simple_identifier,
+              $.navigation_expression
+            )
+          )
+        )
+      ),
+    _c_style_for_binding: ($) =>
+      seq($.value_binding_pattern, sep1($._c_style_for_declarator, ",")),
+    _c_style_for_declarator: ($) =>
+      seq(
+        field("name", alias($._no_expr_pattern_already_bound, $.pattern)),
+        optional($.type_annotation),
+        optional(seq($._equal_sign, field("value", $._expression)))
       ),
     _for_statement_collection: ($) =>
       // If this expression has "await" or "unsafe", this triggers some special-cased logic to prefer function calls.
@@ -1815,7 +1961,9 @@ module.exports = grammar({
       prec(
         PRECS.loop,
         seq(
-          "repeat",
+          // Swift 1 spelled it `do`. There the `while` must be on the line of the `}`, since on the
+          // next line it starts a loop of its own.
+          choice("repeat", "do"),
           "{",
           optional($.statements),
           "}",
@@ -2032,7 +2180,10 @@ module.exports = grammar({
         field("name", alias($._type_name, $.type_identifier)),
         optional($.type_parameters),
         $._equal_sign,
+        // Swift 2's `typealias F = inout T -> U`.
+        optional($.parameter_modifiers),
         field("value", $._type),
+        optional(token.immediate("!")),
         // `typealias RangeType<Bound> = Range<Bound> where Bound: Strideable, ...`
         optional($.type_constraints)
       ),
@@ -2135,7 +2286,12 @@ module.exports = grammar({
       prec.left(
         field(
           "inherits_from",
-          choice($.user_type, $.function_type, $.suppressed_constraint)
+          choice(
+            $.user_type,
+            $.function_type,
+            $.suppressed_constraint,
+            alias($._angle_protocol_composition, $.protocol_composition_type)
+          )
         )
       ),
     _annotated_inheritance_specifier: ($) =>
@@ -2207,7 +2363,18 @@ module.exports = grammar({
       ),
     parameter: ($) =>
       seq(
-        optional(field("external_name", $.simple_identifier)),
+        // Swift 1: `#name` uses the name as the argument label too.
+        optional($._hash_symbol),
+        // Swift 2 allowed `inout` or `var` ahead of a label: `inout _ name`.
+        optional(
+          choice(
+            field("external_name", $.simple_identifier),
+            seq(
+              $.simple_identifier,
+              field("external_name", $.simple_identifier)
+            )
+          )
+        ),
         field("name", $.simple_identifier),
         ":",
         optional($.parameter_modifiers),
@@ -2347,6 +2514,7 @@ module.exports = grammar({
         $.protocol_property_declaration,
         $.typealias_declaration,
         $.associatedtype_declaration,
+        alias($._typealias_associatedtype, $.associatedtype_declaration),
         $.subscript_declaration
       ),
     init_declaration: ($) =>
@@ -2448,6 +2616,22 @@ module.exports = grammar({
         // `associatedtype Index: Equatable, Comparable, Hashable`
         optional(seq(":", sep1(field("must_inherit", $._type), ","))),
         optional(seq($._equal_sign, field("default_value", $._type))),
+        optional($.type_constraints)
+      ),
+    // Before Swift 2.2, `typealias` without a type to alias declared an associated type.
+    _typealias_associatedtype: ($) =>
+      seq(
+        optional($.modifiers),
+        "typealias",
+        field("name", alias($._type_name, $.type_identifier)),
+        // With no `:`, any `=` makes it an ordinary `typealias`.
+        optional(
+          seq(
+            ":",
+            sep1(field("must_inherit", $._type), ","),
+            optional(seq($._equal_sign, field("default_value", $._type)))
+          )
+        ),
         optional($.type_constraints)
       ),
     ////////////////////////////////
@@ -2744,7 +2928,9 @@ module.exports = grammar({
             // cannot be used inside `token()` and we need that to ensure we get the right precedence.
             /error([^\r\n]*)/,
             /warning([^\r\n]*)/,
-            /sourceLocation([^\r\n]*)/
+            /sourceLocation([^\r\n]*)/,
+            // Swift 2's spelling of `#sourceLocation`. A bare `#line` is the literal.
+            /line[ \t]+[0-9]([^\r\n]*)/
           )
         )
       ),
