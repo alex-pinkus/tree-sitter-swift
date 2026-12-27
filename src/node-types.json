@@ -186,10 +186,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -554,10 +550,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -911,10 +903,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -1419,10 +1407,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -1955,10 +1939,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -2439,10 +2419,6 @@
           "named": true
         },
         {
-          "type": "diagnostic",
-          "named": true
-        },
-        {
           "type": "dictionary_literal",
           "named": true
         },
@@ -2813,10 +2789,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -3061,10 +3033,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -3417,10 +3385,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -3800,10 +3764,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -4085,10 +4045,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -4499,10 +4455,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -4975,10 +4927,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -5637,10 +5585,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -6010,10 +5954,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -6489,10 +6429,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -6850,10 +6786,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -7277,10 +7209,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -7637,10 +7565,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -7885,10 +7809,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -8338,10 +8258,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -8689,10 +8605,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -9198,10 +9110,6 @@
           "named": true
         },
         {
-          "type": "diagnostic",
-          "named": true
-        },
-        {
           "type": "dictionary_literal",
           "named": true
         },
@@ -9564,10 +9472,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -9925,10 +9829,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -10410,10 +10310,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -10736,10 +10632,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -11316,10 +11208,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -11689,10 +11577,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -12134,10 +12018,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -12553,10 +12433,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -13498,10 +13374,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -14079,10 +13951,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -14614,10 +14482,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -14975,10 +14839,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -15599,10 +15459,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -16031,10 +15887,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -16333,10 +16185,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -17102,10 +16950,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -17559,10 +17403,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -18125,10 +17965,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -18494,10 +18330,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -18902,10 +18734,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -19302,10 +19130,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -19653,10 +19477,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -20083,10 +19903,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -20444,10 +20260,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -21022,10 +20834,6 @@
           "named": true
         },
         {
-          "type": "diagnostic",
-          "named": true
-        },
-        {
           "type": "dictionary_literal",
           "named": true
         },
@@ -21286,10 +21094,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -21658,10 +21462,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -22015,10 +21815,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -22507,10 +22303,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -22889,10 +22681,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -23499,10 +23287,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -24217,10 +24001,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -24582,10 +24362,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -25074,10 +24850,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -25475,10 +25247,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -26492,10 +26260,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -27324,10 +27088,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -27510,6 +27270,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "diagnostic",
+          "named": true
+        },
         {
           "type": "directive",
           "named": true
@@ -27695,10 +27459,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -28052,10 +27812,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -28403,10 +28159,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -28839,10 +28591,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -29221,10 +28969,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
@@ -30496,10 +30240,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -30744,10 +30484,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -31137,10 +30873,6 @@
             "named": true
           },
           {
-            "type": "diagnostic",
-            "named": true
-          },
-          {
             "type": "dictionary_literal",
             "named": true
           },
@@ -31453,10 +31185,6 @@
           "named": true
         },
         {
-          "type": "diagnostic",
-          "named": true
-        },
-        {
           "type": "dictionary_literal",
           "named": true
         },
@@ -31697,10 +31425,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -31949,10 +31673,6 @@
         },
         {
           "type": "custom_operator",
-          "named": true
-        },
-        {
-          "type": "diagnostic",
           "named": true
         },
         {
@@ -32358,10 +32078,6 @@
           },
           {
             "type": "custom_operator",
-            "named": true
-          },
-          {
-            "type": "diagnostic",
             "named": true
           },
           {
