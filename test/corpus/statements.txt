@@ -3205,6 +3205,291 @@ public init() {
           (function_body))))))
 
 ================================================================================
+Ownership and inheritance modifiers as identifiers at the start of a statement
+================================================================================
+
+func run() {
+    weak.insert(1)
+    unowned = 1
+    final.removeAll()
+    indirect(weak)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (integer_literal)))))
+        (assignment
+          (directly_assignable_expression
+            (simple_identifier))
+          (integer_literal))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))))))
+
+================================================================================
+Operator modifiers as identifiers at the start of a computed property
+================================================================================
+
+extension String {
+    var a: String { prefix(1) + "x" }
+    var b: String { postfix.x }
+    var c: String { infix(1) }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (user_type
+      (type_identifier))
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (statements
+            (additive_expression
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (integer_literal)))))
+              (line_string_literal
+                (line_str_text))))))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (statements
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier))))))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments
+                  (value_argument
+                    (integer_literal)))))))))))
+
+================================================================================
+Modifiers as closure parameters after a chained trailing closure
+================================================================================
+
+let r = f { 1 }.map { prefix in prefix }
+f { 1 }.map { postfix, infix in override }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (lambda_literal
+          (lambda_function_type
+            (lambda_function_type_parameters
+              (lambda_parameter
+                (simple_identifier))))
+          (statements
+            (simple_identifier))))))
+  (call_expression
+    (navigation_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier))
+            (lambda_parameter
+              (simple_identifier))))
+        (statements
+          (simple_identifier))))))
+
+================================================================================
+Modifiers as identifiers before a declaration on the next line
+================================================================================
+
+let a = weak
+x = optional
+let b = dynamic
+prefix
+final.run()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (simple_identifier))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (simple_identifier)
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments))))
+
+================================================================================
+Modifiers on the line before their declaration
+================================================================================
+
+weak
+var a: A?
+
+nonisolated(unsafe)
+var b = 1
+
+override
+func f() {}
+
+lazy // comment
+var c = 2
+
+let d = e {
+    unowned(safe)
+    let g = h
+    final
+    class C {}
+}
+
+indirect
+enum E {
+    indirect
+    case i
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (modifiers
+      (ownership_modifier))
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (optional_type
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (modifiers
+      (member_modifier))
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal))
+  (function_declaration
+    (modifiers
+      (member_modifier))
+    (simple_identifier)
+    (function_body))
+  (property_declaration
+    (modifiers
+      (property_behavior_modifier))
+    (comment)
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (property_declaration
+              (ownership_modifier)
+              (value_binding_pattern)
+              (pattern
+                (simple_identifier))
+              (simple_identifier))
+            (class_declaration
+              (inheritance_modifier)
+              (type_identifier)
+              (class_body)))))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (enum_entry
+        (simple_identifier)))))
+
+================================================================================
 Compiler diagnostics
 ================================================================================
 

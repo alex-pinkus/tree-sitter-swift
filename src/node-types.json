@@ -15304,6 +15304,11 @@
     }
   },
   {
+    "type": "inheritance_modifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "inheritance_specifier",
     "named": true,
     "fields": {
@@ -32613,6 +32618,10 @@
     "named": false
   },
   {
+    "type": "final",
+    "named": false
+  },
+  {
     "type": "for",
     "named": false
   },
@@ -32671,10 +32680,6 @@
   {
     "type": "infix",
     "named": false
-  },
-  {
-    "type": "inheritance_modifier",
-    "named": true
   },
   {
     "type": "init",
