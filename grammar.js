@@ -1141,7 +1141,8 @@ module.exports = grammar({
         choice(
           $.value_arguments,
           prec.dynamic(-1, $._fn_call_lambda_arguments), // Prefer to treat `foo() { }` as one call not two
-          seq($.value_arguments, $._fn_call_lambda_arguments)
+          // `try f(x) { }` is also `(try f(x)) { }`, which has two calls to add up. Without this the two readings tie.
+          prec.dynamic(1, seq($.value_arguments, $._fn_call_lambda_arguments))
         )
       ),
     constructor_suffix: ($) =>
@@ -1150,9 +1151,12 @@ module.exports = grammar({
         choice(
           alias($._constructor_value_arguments, $.value_arguments),
           prec.dynamic(-1, $._fn_call_lambda_arguments), // As above
-          seq(
-            alias($._constructor_value_arguments, $.value_arguments),
-            $._fn_call_lambda_arguments
+          prec.dynamic(
+            1,
+            seq(
+              alias($._constructor_value_arguments, $.value_arguments),
+              $._fn_call_lambda_arguments
+            )
           )
         )
       ),
@@ -1412,7 +1416,7 @@ module.exports = grammar({
         PRECS.call_suffix,
         choice(
           $.value_arguments,
-          seq($.value_arguments, $._fn_call_lambda_arguments)
+          prec.dynamic(1, seq($.value_arguments, $._fn_call_lambda_arguments)) // As in `call_suffix`
         )
       ),
     _call_suffix_closures_only: ($) =>

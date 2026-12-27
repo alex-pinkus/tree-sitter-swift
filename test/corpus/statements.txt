@@ -6804,3 +6804,83 @@ struct S { var e = 1 ; var f = 2 }
         (pattern
           (simple_identifier))
         (integer_literal)))))
+
+================================================================================
+Two blocks after a call with arguments in a condition
+================================================================================
+
+if f(x) { 1 } { 2 }
+if try f(x) { 1 } { 2 }
+if try Box<Int>(x) { 1 } { 2 }
+if await #m(x) { 1 } { 2 }
+if f(x) { 1 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))
+        (lambda_literal
+          (statements
+            (integer_literal)))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (try_expression
+      (try_operator)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (try_expression
+      (try_operator)
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (constructor_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (await_expression
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))))
+    (statements
+      (integer_literal))))
