@@ -191,6 +191,7 @@ module.exports = grammar({
     // `try await foo()!` is ambiguous between `(try await foo())!` and `try (await foo())!` until the postfix
     // operator is consumed; parse both and pick the survivor.
     [$.try_expression, $._primary_expression],
+    [$.for_statement_try, $._unary_expression],
     // await {expression} has the same special cases as `try`.
     [$.await_expression, $._unary_expression],
     [$.await_expression, $._expression],
@@ -1719,10 +1720,26 @@ module.exports = grammar({
       // here.
       //
       // To fix that, we simply undo the special casing by defining our own `await_expression`/`unsafe_expression`.
+      // `try` likewise needs its own route to the operands that are complete without a call, or the loop's `{` is
+      // taken as a trailing closure on them. Calls and operators still go through `_expression`.
       choice(
         $._expression,
+        alias($.for_statement_try, $.try_expression),
         alias($.for_statement_await, $.await_expression),
         alias($.for_statement_unsafe, $.unsafe_expression)
+      ),
+    for_statement_try: ($) =>
+      seq(
+        $.try_operator,
+        field(
+          "expr",
+          choice(
+            $._primary_expression,
+            $.simple_identifier,
+            $.navigation_expression,
+            alias($.for_statement_await, $.await_expression)
+          )
+        )
       ),
     for_statement_await: ($) => seq($._await_operator, $._expression),
     for_statement_unsafe: ($) => seq($._unsafe_operator, $._expression),
