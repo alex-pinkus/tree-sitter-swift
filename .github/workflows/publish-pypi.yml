@@ -2,7 +2,7 @@ name: Publish package to pypi
 
 on:
   push:
-    tags-ignore: ["*-with-generated-files"]
+    tags: ["release-*"]
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}

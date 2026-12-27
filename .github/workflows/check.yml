@@ -29,6 +29,11 @@ jobs:
         env:
           PREFIX: /tmp
       - run: cargo test
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bindings/go/go.mod
+          cache-dependency-path: bindings/go/go.sum
+      - run: ./scripts/copy-go-sources.sh && cd bindings/go && go test
       - run: cd ./test-npm-package && npm test; cd -
       - run: npm pack && cd .. && npm install -g ./tree-sitter-swift/tree-sitter-swift-*.tgz; cd -
 
