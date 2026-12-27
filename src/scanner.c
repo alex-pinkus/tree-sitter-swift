@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 34
+#define TOKEN_COUNT 35
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -39,7 +39,8 @@ enum TokenType {
     DIRECTIVE_ELSEIF,
     DIRECTIVE_ELSE,
     DIRECTIVE_ENDIF,
-    FAKE_TRY_BANG
+    FAKE_TRY_BANG,
+    IN_STRING_LITERAL
 };
 
 #define OPERATOR_COUNT 20
@@ -712,6 +713,11 @@ static bool eat_operators(
     return false;
 }
 
+// During error recovery every symbol is valid, the implicit semicolon included, so this does not apply.
+static bool is_in_string_literal(const bool *valid_symbols) {
+    return valid_symbols[IN_STRING_LITERAL] && !valid_symbols[IMPLICIT_SEMI];
+}
+
 static enum ParseDirective eat_comment(
     TSLexer *lexer,
     const bool *valid_symbols,
@@ -1067,6 +1073,11 @@ bool tree_sitter_swift_external_scanner_scan(
 ) {
     // Figure out our scanner state
     struct ScannerState *state = (struct ScannerState *)payload;
+
+    // Nothing here is scanned externally: whitespace and `/*` are part of the string.
+    if (is_in_string_literal(valid_symbols)) {
+        return false;
+    }
 
     // Consume any whitespace at the start.
     bool token_is_immediate = !should_treat_as_wspace(lexer->lookahead);

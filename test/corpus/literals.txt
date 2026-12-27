@@ -918,3 +918,65 @@ let r = #/
     (pattern
       (simple_identifier))
     (regex_literal)))
+
+================================================================================
+Comment openers inside string literals are text
+================================================================================
+
+let _ = "/*"
+let _ = "*/"
+let _ = """
+  /* text
+  """
+let _ = "a \(b /* comment */) /* text"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (multi_line_string_literal
+      (multi_line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (line_string_literal
+      (line_str_text)
+      (interpolated_expression
+        (simple_identifier))
+      (multiline_comment)
+      (line_str_text))))
+
+================================================================================
+Block comments between a keyword and a name
+================================================================================
+
+enum /* c */ E {}
+struct /* c */ S {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (multiline_comment)
+    (type_identifier)
+    (enum_class_body))
+  (class_declaration
+    (multiline_comment)
+    (type_identifier)
+    (class_body)))
