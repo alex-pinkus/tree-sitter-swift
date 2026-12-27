@@ -454,10 +454,18 @@ module.exports = grammar({
             $._in_string_literal
           )
         ),
-        '"'
+        token.immediate(prec(-1, '"'))
       ),
-    _line_string_content: ($) => choice($.line_str_text, $.str_escaped_char),
-    line_str_text: ($) => /[^\\"]+/,
+    // Every token up to the closing quote is immediate, so that no line break is skipped as whitespace: a
+    // single-line string ends on the line it starts on.
+    _line_string_content: ($) =>
+      choice(
+        $.line_str_text,
+        alias($._line_str_escaped_char, $.str_escaped_char)
+      ),
+    _line_str_escaped_char: ($) =>
+      token.immediate(/\\([0\\tnr"']|u\{[0-9a-fA-F]+\})/),
+    line_str_text: ($) => token.immediate(/[^\\"\r\n]+/),
     str_escaped_char: ($) =>
       choice($._escaped_identifier, $._uni_character_literal),
     _uni_character_literal: ($) => seq("\\", "u", /\{[0-9a-fA-F]+\}/),
@@ -489,7 +497,10 @@ module.exports = grammar({
     raw_str_interpolation_start: ($) => /\\#*\(/,
     _multi_line_string_content: ($) =>
       choice($.multi_line_str_text, $.str_escaped_char, '"'),
-    _interpolation: ($) => seq("\\(", $._interpolation_contents, ")"),
+    // Immediate so that a single-line string cannot continue onto the next line. Multiline strings share the token:
+    // queries on older tree-sitter versions cannot match two different tokens that are both named `\(`.
+    _interpolation: ($) =>
+      seq(alias(token.immediate("\\("), "\\("), $._interpolation_contents, ")"),
     _interpolation_contents: ($) =>
       sep1Opt(
         field(
