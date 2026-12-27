@@ -42,10 +42,17 @@
 (init_declaration) @indent.begin
 
 (init_declaration
-  [
-    "init"
-    "("
-  ] @indent.branch)
+  (modifiers)
+  "init" @indent.branch)
+
+(init_declaration
+  (modifiers
+    .
+    (attribute)
+    (_)* @indent.branch))
+
+(init_declaration
+  "(" @indent.branch)
 
 ; indentation for init parameters
 (init_declaration
