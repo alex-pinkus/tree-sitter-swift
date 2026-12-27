@@ -31,3 +31,16 @@ jobs:
       - run: cargo test
       - run: cd ./test-npm-package && npm test; cd -
       - run: npm pack && cd .. && npm install -g ./tree-sitter-swift/tree-sitter-swift-*.tgz; cd -
+
+  # The npm publish workflow builds the binding on Windows, where `node-gyp` runs `binding.gyp` through MSBuild.
+  windows-build:
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: "npm"
+      - run: npm install

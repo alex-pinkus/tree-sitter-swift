@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: parse_rate
-        run: echo "##[set-output name=parse_rate;]$(./scripts/calculate-parse-rate.sh)"
+        run: echo "parse_rate=$(./scripts/calculate-parse-rate.sh)" >> "$GITHUB_OUTPUT"
       - name: BYOB
         if: ${{ github.event_name == 'push' }}
         uses: RubbaBoy/BYOB@v1.3.0
