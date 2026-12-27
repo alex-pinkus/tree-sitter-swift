@@ -151,6 +151,8 @@ module.exports = grammar({
     ],
     [$._nonisolated_unsafe_modifier, $.member_modifier],
     [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
+    // `f().b<`: generic arguments of a method, or a comparison.
+    [$._unary_expression, $.call_expression],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -809,14 +811,29 @@ module.exports = grammar({
     constructor_expression: ($) =>
       prec(
         PRECS.call,
-        seq(
-          field(
-            "constructed_type",
-            choice($.array_type, $.dictionary_type, $.user_type)
+        choice(
+          seq(
+            field(
+              "constructed_type",
+              choice($.array_type, $.dictionary_type, $.user_type)
+            ),
+            $.constructor_suffix
           ),
-          $.constructor_suffix
+          // `A<B>[0]`: only a type with generic arguments, since any other name before a `[` is
+          // subscripted as a value.
+          seq(
+            field("constructed_type", alias($._specialized_type, $.user_type)),
+            alias($._subscript_suffix, $.constructor_suffix)
+          )
         )
       ),
+    _subscript_suffix: ($) =>
+      prec(
+        PRECS.call_suffix,
+        alias($._subscript_value_arguments, $.value_arguments)
+      ),
+    _subscript_value_arguments: ($) =>
+      seq("[", optional(sep1Opt($.value_argument, ",")), "]"),
     _parenthesized_type: ($) =>
       seq(
         "(",
@@ -1286,6 +1303,16 @@ module.exports = grammar({
               $._expression,
               alias($._call_suffix_with_arguments, $.call_suffix)
             )
+          )
+        ),
+        // `f(x).b<C>(y)`. Where the member's target is a name, `x.b<C>(y)` constructs a type and
+        // that reading is preferred.
+        prec.dynamic(
+          -1,
+          seq(
+            $.navigation_expression,
+            $.type_arguments,
+            alias($._call_suffix_with_arguments, $.call_suffix)
           )
         ),
         // A call made of trailing closures alone stays below the operators, so that the

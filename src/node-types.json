@@ -4248,6 +4248,10 @@
           "named": true
         },
         {
+          "type": "type_arguments",
+          "named": true
+        },
+        {
           "type": "unsafe_expression",
           "named": true
         },

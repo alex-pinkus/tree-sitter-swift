@@ -253,6 +253,163 @@ let n = MemoryLayout<T>.size
         (simple_identifier)))))
 
 ================================================================================
+Subscript of a generic type
+================================================================================
+
+A<B>[0]
+let x = A.B<C>[0]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (constructor_expression
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (constructor_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (constructor_expression
+      (user_type
+        (type_identifier)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (constructor_suffix
+        (value_arguments
+          (value_argument
+            (integer_literal)))))))
+
+================================================================================
+Generic method of a call's result
+================================================================================
+
+f(x).b<C>(y)
+let z = f().b<C>() { $0 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (navigation_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))))
+      (navigation_suffix
+        (simple_identifier)))
+    (type_arguments
+      (user_type
+        (type_identifier)))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier)))
+      (call_suffix
+        (value_arguments)
+        (lambda_literal
+          (statements
+            (simple_identifier)))))))
+
+================================================================================
+Comparisons after a call's result are not generic arguments
+================================================================================
+
+let a = f().n < 3
+let b = f().n < m
+if f().n < m.count && c > (d) {}
+let e = f().n < m ? c : d
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (comparison_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (integer_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (comparison_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (simple_identifier)))
+  (if_statement
+    (conjunction_expression
+      (comparison_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments)))
+          (navigation_suffix
+            (simple_identifier)))
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier))))
+      (comparison_expression
+        (simple_identifier)
+        (tuple_expression
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (comparison_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments)))
+          (navigation_suffix
+            (simple_identifier)))
+        (simple_identifier))
+      (simple_identifier)
+      (simple_identifier))))
+
+================================================================================
 Generic types in expression position
 ================================================================================
 
