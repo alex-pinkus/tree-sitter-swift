@@ -287,6 +287,36 @@ let _ = #"Foo"
       (line_str_text))))
 
 ================================================================================
+Raw strings with non-ASCII characters before a hash
+================================================================================
+
+let _ = #"aĢ#b"#
+let _ = #"丢#"#
+let _ = #"Ŝ#(x)"#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (wildcard_pattern))
+    (raw_string_literal
+      (raw_str_end_part))))
+
+================================================================================
 Raw strings with interpolation
 ================================================================================
 
