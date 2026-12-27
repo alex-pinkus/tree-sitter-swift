@@ -220,6 +220,136 @@ func returnGetsImplicitlyUnwrapped() -> String! {
           (nil_literal))))))
 
 ================================================================================
+Functions without a body
+================================================================================
+
+public extension ParentMO {
+    @objc(addChildObject:)
+    @NSManaged func addToChildren(_ value: ChildMO)
+    @NSManaged func removeFromChildren(_ value: ChildMO)
+}
+
+@_silgen_name("swift_x") func x() -> Int
+
+func outer() {
+    func inner()
+    inner()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (modifiers
+      (visibility_modifier))
+    (user_type
+      (type_identifier))
+    (class_body
+      (function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier))
+          (attribute
+            (user_type
+              (type_identifier))))
+        (simple_identifier)
+        (parameter
+          (simple_identifier)
+          (simple_identifier)
+          (user_type
+            (type_identifier))))
+      (function_declaration
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))))
+        (simple_identifier)
+        (parameter
+          (simple_identifier)
+          (simple_identifier)
+          (user_type
+            (type_identifier))))))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier))
+        (line_string_literal
+          (line_str_text))))
+    (simple_identifier)
+    (user_type
+      (type_identifier)))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (function_declaration
+          (simple_identifier))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Comments between a function signature and its body in a type
+================================================================================
+
+class A {
+    func a() /* x */ {}
+    func b()
+    /* x */
+    /* y */
+    {}
+    func c() /* x */
+    func d() {}
+    func e()
+    /* x */
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (function_declaration
+        (simple_identifier)
+        (multiline_comment)
+        (function_body))
+      (function_declaration
+        (simple_identifier)
+        (multiline_comment)
+        (multiline_comment)
+        (function_body))
+      (function_declaration
+        (simple_identifier))
+      (multiline_comment)
+      (function_declaration
+        (simple_identifier)
+        (function_body))
+      (function_declaration
+        (simple_identifier))
+      (multiline_comment))))
+
+================================================================================
+Function without a parameter list
+================================================================================
+
+func a
+func b() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (ERROR
+      (UNEXPECTED '('))
+    (function_body)))
+
+================================================================================
 Variadic functions
 ================================================================================
 
