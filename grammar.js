@@ -649,7 +649,26 @@ module.exports = grammar({
       ),
     function_type: ($) =>
       seq(
-        field("params", $.tuple_type),
+        field(
+          "params",
+          choice(
+            $.tuple_type,
+            // Swift 2 and earlier allow a lone parameter type without
+            // parentheses (`T -> U`). The penalty keeps a parenthesized list
+            // as the parameters wherever both readings exist.
+            prec.dynamic(
+              -1,
+              choice(
+                $.user_type,
+                $.optional_type,
+                $.array_type,
+                $.dictionary_type,
+                $.bracket_qualified_type,
+                $.metatype
+              )
+            )
+          )
+        ),
         optional($._async_keyword),
         optional(choice($.throws_clause, $.throws)),
         $._arrow_operator,

@@ -947,3 +947,158 @@ typealias Optionally = () -> sending?
       (optional_type
         (user_type
           (type_identifier))))))
+
+================================================================================
+Function types without parameter parentheses
+================================================================================
+
+typealias A = T -> Void
+typealias B = Void -> Stream<T>
+let c: NSTimer? -> T
+let d: A -> B -> C
+let e: [T] -> U
+let f: [K: V] throws -> U
+let g: Foo.Bar async -> U
+let h: [T].Element -> U
+let i: T?.Type -> U
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (user_type
+        (type_identifier))
+      (user_type
+        (type_identifier))))
+  (typealias_declaration
+    (type_identifier)
+    (function_type
+      (user_type
+        (type_identifier))
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (optional_type
+          (user_type
+            (type_identifier)))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (user_type
+          (type_identifier))
+        (function_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (array_type
+          (user_type
+            (type_identifier)))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (dictionary_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier)))
+        (throws)
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (user_type
+          (type_identifier)
+          (type_identifier))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (bracket_qualified_type
+          (array_type
+            (user_type
+              (type_identifier)))
+          (type_identifier))
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (function_type
+        (metatype
+          (optional_type
+            (user_type
+              (type_identifier))))
+        (user_type
+          (type_identifier))))))
+
+================================================================================
+Function type without parameter parentheses after an attribute
+================================================================================
+
+func f(@autoclosure(escaping) _ a: Void -> C?, b: @escaping T -> Void) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (attribute
+      (user_type
+        (type_identifier))
+      (simple_identifier))
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (function_type
+        (user_type
+          (type_identifier))
+        (optional_type
+          (user_type
+            (type_identifier)))))
+    (parameter
+      (simple_identifier)
+      (parameter_modifiers
+        (parameter_modifier))
+      (function_type
+        (user_type
+          (type_identifier))
+        (user_type
+          (type_identifier))))
+    (function_body)))

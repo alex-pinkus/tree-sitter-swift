@@ -9,14 +9,5 @@ GRDB/Tests/GRDBTests/ValueObservation/ValueObservationTests.swift
 Nuke/Sources/NukeUI/ImageLoader+Previews.swift
 Nuke/Tests/NukeExtensionsTests/ImageViewExtensionsProgressiveDecodingTests.swift
 Nuke/Tests/NukeTests/ImagePrefetcherTests.swift
-ReactKit/ReactKit/Foundation/NSTimer+Stream.swift
-ReactKit/ReactKit/Foundation/TargetAction.swift
-ReactKit/ReactKit/Stream.swift
-ReactKit/ReactKit/UIKit/UIBarButtonItem+Stream.swift
-ReactKit/ReactKit/UIKit/UIButton+Stream.swift
-ReactKit/ReactKit/UIKit/UIControl+Stream.swift
-ReactKit/ReactKit/UIKit/UIGestureRecognizer+Stream.swift
-ReactKit/ReactKitTests/_TestCase.swift
 SwiftLint/Source/SwiftLintCore/Extensions/SwiftLintFile+Cache.swift
 SwiftLint/Tests/BuiltInRulesTests/Resources/FileNameRuleFixtures/MyMacro.swift
-Taylor/Sources/Taylor/Taylor.swift
