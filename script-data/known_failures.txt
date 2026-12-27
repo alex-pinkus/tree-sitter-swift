@@ -1,7 +1,6 @@
 Alamofire/Source/Core/Protected.swift
 GRDB/GRDB/Core/Configuration.swift
 GRDB/GRDB/Core/SchedulingWatchdog.swift
-GRDB/GRDB/Utils/Pool.swift
 GRDB/GRDB/ValueObservation/Observers/ValueConcurrentObserver.swift
 GRDB/GRDB/ValueObservation/Observers/ValueWriteOnlyObserver.swift
 GRDB/GRDB/ValueObservation/Reducers/RemoveDuplicates.swift
