@@ -1644,8 +1644,46 @@
           "type": "FIELD",
           "name": "params",
           "content": {
-            "type": "SYMBOL",
-            "name": "tuple_type"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "tuple_type"
+              },
+              {
+                "type": "PREC_DYNAMIC",
+                "value": -1,
+                "content": {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "user_type"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "optional_type"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "array_type"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "dictionary_type"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "bracket_qualified_type"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "metatype"
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         {

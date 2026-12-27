@@ -13069,7 +13069,31 @@
         "required": true,
         "types": [
           {
+            "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "bracket_qualified_type",
+            "named": true
+          },
+          {
+            "type": "dictionary_type",
+            "named": true
+          },
+          {
+            "type": "metatype",
+            "named": true
+          },
+          {
+            "type": "optional_type",
+            "named": true
+          },
+          {
             "type": "tuple_type",
+            "named": true
+          },
+          {
+            "type": "user_type",
             "named": true
           }
         ]

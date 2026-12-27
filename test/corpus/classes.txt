@@ -2093,7 +2093,7 @@ protocol P { associatedtype A: Sequence, Sendable where A.Element = Int }
           (type_identifier))))))
 
 ================================================================================
-Reject a function bound without parameter parentheses
+Function bound without parameter parentheses
 ================================================================================
 
 protocol P { associatedtype A: Equatable, Int -> String }
@@ -2108,11 +2108,11 @@ protocol P { associatedtype A: Equatable, Int -> String }
         (type_identifier)
         (user_type
           (type_identifier))
-        (user_type
-          (type_identifier)))
-      (ERROR
-        (UNEXPECTED 'S')
-        (UNEXPECTED ' ')))))
+        (function_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier)))))))
 
 ================================================================================
 Reject an associated type at file scope
