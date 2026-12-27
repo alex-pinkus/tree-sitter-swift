@@ -20080,6 +20080,10 @@
             "named": true
           },
           {
+            "type": "pattern",
+            "named": true
+          },
+          {
             "type": "playground_literal",
             "named": true
           },
@@ -24161,6 +24165,10 @@
           },
           {
             "type": "open_start_range_expression",
+            "named": true
+          },
+          {
+            "type": "pattern",
             "named": true
           },
           {
