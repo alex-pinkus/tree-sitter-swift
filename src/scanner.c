@@ -1180,6 +1180,7 @@ static enum ParseDirective eat_whitespace(
             if (semi_is_valid) {
                 ws_directive = STOP_PARSING_TOKEN_FOUND;
                 lexer->advance(lexer, false);
+                lexer->mark_end(lexer);
             }
 
             break;
