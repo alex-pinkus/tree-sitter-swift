@@ -1,13 +1,4 @@
 Alamofire/Source/Core/Protected.swift
-GRDB/GRDB/ValueObservation/Observers/ValueConcurrentObserver.swift
-GRDB/GRDB/ValueObservation/Observers/ValueWriteOnlyObserver.swift
-GRDB/GRDB/ValueObservation/Reducers/RemoveDuplicates.swift
-GRDB/Tests/GRDBTests/Core/DatabaseRegionObservationTests.swift
-GRDB/Tests/GRDBTests/Record/PersistableRecord/RecordMappedOnMutableViewTests.swift
-GRDB/Tests/GRDBTests/ValueObservation/SharedValueObservationTests.swift
-GRDB/Tests/GRDBTests/ValueObservation/ValueObservationTests.swift
 Nuke/Sources/NukeUI/ImageLoader+Previews.swift
-Nuke/Tests/NukeExtensionsTests/ImageViewExtensionsProgressiveDecodingTests.swift
-Nuke/Tests/NukeTests/ImagePrefetcherTests.swift
 SwiftLint/Source/SwiftLintCore/Extensions/SwiftLintFile+Cache.swift
 SwiftLint/Tests/BuiltInRulesTests/Resources/FileNameRuleFixtures/MyMacro.swift

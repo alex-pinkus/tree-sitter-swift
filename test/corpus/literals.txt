@@ -115,6 +115,27 @@ This is a string that acts as though it \
     (multi_line_str_text)))
 
 ================================================================================
+Line continuation with trailing whitespace in a multiline string
+================================================================================
+
+let s = """
+  a \ 
+  b
+  """
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multi_line_string_literal
+      (multi_line_str_text)
+      (str_escaped_char)
+      (multi_line_str_text))))
+
+================================================================================
 Unterminated string ends at the line break
 ================================================================================
 
