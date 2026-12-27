@@ -16,15 +16,15 @@ To use this parser to parse Swift code, you'll want to depend on either the Rust
 To use the Rust crate, you'll add this to your `Cargo.toml`:
 
 ```
-tree-sitter = "0.23.0"
-tree-sitter-swift = "=0.7.4"
+tree-sitter = "0.25"
+tree-sitter-swift = "=0.7.5"
 ```
 
 Then you can use a `tree-sitter` parser with the language declared here:
 
 ```
 let mut parser = tree_sitter::Parser::new();
-parser.set_language(tree_sitter_swift::language())?;
+parser.set_language(&tree_sitter_swift::LANGUAGE.into())?;
 
 // ...
 
@@ -38,7 +38,7 @@ To use this from NPM, you'll add similar dependencies to `package.json`:
 
 ```
 "dependencies: {
-  "tree-sitter-swift": "0.7.4",
+  "tree-sitter-swift": "0.7.5",
   "tree-sitter": "^0.22.1"
 }
 ```
