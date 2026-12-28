@@ -233,6 +233,11 @@
     (pattern
       (simple_identifier) @variable.member)))
 
+(if_config_clause
+  member: (property_declaration
+    (pattern
+      (simple_identifier) @variable.member)))
+
 (protocol_property_declaration
   (pattern
     (simple_identifier) @variable.member))
@@ -246,6 +251,12 @@
     (simple_identifier) @variable.member))
 
 (modifiers
+  (attribute
+    "@" @attribute
+    (user_type
+      (type_identifier) @attribute)))
+
+(if_config_clause
   (attribute
     "@" @attribute
     (user_type

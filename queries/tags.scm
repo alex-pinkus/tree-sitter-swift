@@ -43,6 +43,29 @@
     )
 ) @definition.property
 
+; Members inside `#if`, however deeply it is nested
+(if_config_clause
+    member: [
+        (function_declaration
+            name: (simple_identifier) @name
+        )
+        (protocol_function_declaration
+            name: (simple_identifier) @name
+        )
+        (subscript_declaration
+            (parameter (simple_identifier) @name)
+        )
+        (init_declaration "init" @name)
+        (deinit_declaration "deinit" @name)
+    ]
+) @definition.method
+
+(if_config_clause
+    member: (property_declaration
+        (pattern (simple_identifier) @name)
+    )
+) @definition.property
+
 (property_declaration
     (pattern (simple_identifier) @name)
 ) @definition.property

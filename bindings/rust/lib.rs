@@ -65,4 +65,73 @@ mod tests {
             tree.root_node().to_sexp(),
         );
     }
+
+    #[test]
+    fn test_tags_members_in_nested_if_configs() {
+        let code = r#"
+class Network {
+  #if DEBUG
+  func log() {
+    #if VERBOSE
+    func format() {}
+    #endif
+  }
+  #if os(macOS)
+  var port = 1
+  init() {}
+  #if arch(arm64)
+  func connect() {}
+  deinit {}
+  subscript(index: Int) -> Int { index }
+  #endif
+  #else
+  func fallback() {}
+  #endif
+  #endif
+}
+
+protocol Transport {
+  #if DEBUG
+  #if VERBOSE
+  func trace()
+  #endif
+  #endif
+}
+"#;
+        let language = super::LANGUAGE.into();
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&language)
+            .expect("Error loading Swift parser");
+        let tree = parser.parse(code, None).expect("Unable to parse!");
+        assert!(!tree.root_node().has_error());
+
+        let query = tree_sitter::Query::new(&language, super::TAGS_QUERY).expect("Invalid query");
+        let mut cursor = tree_sitter::QueryCursor::new();
+        let mut methods = Vec::new();
+        let mut properties = Vec::new();
+        for found in cursor.matches(&query, tree.root_node(), code.as_bytes()) {
+            let mut name = "";
+            let mut kind = "";
+            for capture in found.captures {
+                match query.capture_names()[capture.index as usize] {
+                    "name" => name = &code[capture.node.byte_range()],
+                    definition => kind = definition,
+                }
+            }
+            match kind {
+                "definition.method" => methods.push(name),
+                "definition.property" => properties.push(name),
+                _ => {}
+            }
+        }
+        methods.sort_unstable();
+        properties.dedup();
+
+        assert_eq!(
+            vec!["connect", "deinit", "fallback", "index", "init", "log", "trace"],
+            methods,
+        );
+        assert_eq!(vec!["port"], properties);
+    }
 }

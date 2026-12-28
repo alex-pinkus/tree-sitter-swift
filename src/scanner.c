@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 64
+#define TOKEN_COUNT 76
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -39,9 +39,12 @@ enum TokenType {
     DIRECTIVE_ELSEIF,
     DIRECTIVE_ELSE,
     DIRECTIVE_ENDIF,
+    DIRECTIVE_IF_CASE,
     FAKE_TRY_BANG,
     IN_STRING_LITERAL,
     MODIFIER_MARKER,
+    ACCESSOR_WORD_AS_NAME,
+    ACCESSOR_MARKER,
     POSTFIX_IF_MARKER,
     UNSAFE_OPERATOR,
     EACH_OPERATOR,
@@ -69,7 +72,16 @@ enum TokenType {
     MACRO_NAME_MARKER,
     INFIX_OPERATOR_MARKER,
     RESERVED_NAME,
-    MULTI_HASH_REGEX_LITERAL
+    MULTI_HASH_REGEX_LITERAL,
+    DIRECTIVE_IF_ATTRIBUTES,
+    DIRECTIVE_IF_EMPTY,
+    DIRECTIVE_IF_STATEMENTS,
+    SWITCH_START_MARKER,
+    AFTER_DIRECTIVE_MARKER,
+    FLAT_DIRECTIVE_IF,
+    FLAT_DIRECTIVE_ELSEIF,
+    FLAT_DIRECTIVE_ELSE,
+    FLAT_DIRECTIVE_ENDIF
 };
 
 /// Tokens with a fixed spelling, apart from `as?` and `as!`.
@@ -114,7 +126,8 @@ static const struct {
     "associatedtype case class deinit enum extension fileprivate func import init inout internal let operator " \
     "precedencegroup private protocol public static struct subscript typealias var"
 
-/// Words with the same role that are also legal identifiers, so they only count when another word follows them.
+/// Words with the same role that are also legal identifiers, so they only count when another of these words follows them,
+/// or the name that `actor` and `macro` declare.
 #define CONTEXTUAL_DECLARATION_WORDS \
     "actor async borrowing consuming convenience distributed dynamic final indirect infix lazy macro mutating " \
     "nonisolated nonmutating open optional override package postfix prefix required unowned weak"
@@ -128,6 +141,10 @@ struct RawString {
     bool is_multiline;
 };
 
+// How deep `#if`s may be nested. Swift has the same limit.
+#define MAX_IF_DEPTH 256
+#define FLAT_IFS_LENGTH (MAX_IF_DEPTH / 8)
+
 struct ScannerState {
     // The raw strings that an interpolation has interrupted, the innermost last.
     struct RawString raw_strs[MAX_RAW_STR_DEPTH];
@@ -140,6 +157,11 @@ struct ScannerState {
     int32_t after_comment_char;
     // Whether a line break precedes that comment or runs through it, so that what follows the comment starts a line.
     bool comment_has_line_break;
+    // How many `#if`s are open, counting from the outermost whose directives are flat, and which of them are flat, with
+    // the lowest bit of the first byte for the outermost. Zero outside flat blocks, so that a block does not affect the
+    // state of the scanner after it, or inside it.
+    uint32_t open_if_count;
+    uint8_t flat_ifs[FLAT_IFS_LENGTH];
 };
 
 // How far to look for the rest of a raw string during error recovery.
@@ -168,6 +190,8 @@ void tree_sitter_swift_external_scanner_reset(void *payload) {
     state->after_comment = 0;
     state->after_comment_char = '\0';
     state->comment_has_line_break = false;
+    state->open_if_count = 0;
+    memset(state->flat_ifs, 0, FLAT_IFS_LENGTH);
 }
 
 static void write_u32(char *buffer, uint32_t value) {
@@ -185,7 +209,7 @@ static uint32_t read_u32(const char *buffer) {
 }
 
 // The size of the state with no open raw strings, and of each of those.
-#define SERIALIZED_STATE_SIZE 13
+#define SERIALIZED_STATE_SIZE (17 + FLAT_IFS_LENGTH)
 #define SERIALIZED_RAW_STR_SIZE 5
 
 unsigned tree_sitter_swift_external_scanner_serialize(void *payload, char *buffer) {
@@ -194,6 +218,8 @@ unsigned tree_sitter_swift_external_scanner_serialize(void *payload, char *buffe
     write_u32(buffer + 4, state->after_comment);
     write_u32(buffer + 8, (uint32_t) state->after_comment_char);
     buffer[12] = state->comment_has_line_break;
+    write_u32(buffer + 13, state->open_if_count);
+    memcpy(buffer + 17, state->flat_ifs, FLAT_IFS_LENGTH);
     unsigned length = SERIALIZED_STATE_SIZE;
     for (uint32_t i = 0; i < state->raw_str_depth; i++) {
         write_u32(buffer + length, state->raw_strs[i].hash_count);
@@ -218,11 +244,21 @@ void tree_sitter_swift_external_scanner_deserialize(
     state->after_comment = read_u32(buffer + 4);
     state->after_comment_char = (int32_t) read_u32(buffer + 8);
     state->comment_has_line_break = buffer[12];
+    state->open_if_count = read_u32(buffer + 13);
+    memcpy(state->flat_ifs, buffer + 17, FLAT_IFS_LENGTH);
     for (unsigned i = SERIALIZED_STATE_SIZE; i + SERIALIZED_RAW_STR_SIZE <= length; i += SERIALIZED_RAW_STR_SIZE) {
         struct RawString *raw_str = &state->raw_strs[state->raw_str_depth++];
         raw_str->hash_count = read_u32(buffer + i);
         raw_str->is_multiline = buffer[i + 4];
     }
+}
+
+static bool is_innermost_if_flat(const struct ScannerState *state) {
+    if (state->open_if_count == 0 || state->open_if_count > MAX_IF_DEPTH) {
+        return false;
+    }
+    uint32_t index = state->open_if_count - 1;
+    return (state->flat_ifs[index / 8] >> (index % 8)) & 1;
 }
 
 /// What the scanner is asked for, and what it has passed on the way to the next token.
@@ -536,19 +572,32 @@ static bool is_at_continuing_word(TSLexer *lexer) {
     return is_at_word(lexer, "as is in else where case default");
 }
 
-/// Whether a word that has been read shows that a declaration, or else a statement, begins or continues with it.
-static bool is_declaration_word(TSLexer *lexer, const char *word, bool or_statement) {
-    if (iswalnum(lexer->lookahead) || lexer->lookahead == '_') {
-        return false;
+/// Whether a word that has been read shows that a declaration, or else a statement, begins or continues with it. `word`
+/// is overwritten by the words after it.
+static bool is_declaration_word(TSLexer *lexer, char *word, bool or_statement) {
+    for (;;) {
+        if (iswalnum(lexer->lookahead) || lexer->lookahead == '_') {
+            return false;
+        }
+        if (is_one_of(word, DECLARATION_KEYWORDS) || (or_statement && is_one_of(word, STATEMENT_KEYWORDS))) {
+            return true;
+        }
+        if (!is_one_of(word, CONTEXTUAL_DECLARATION_WORDS)) {
+            return false;
+        }
+        bool is_after_line_break = false;
+        while (iswspace(lexer->lookahead)) {
+            is_after_line_break = is_after_line_break || is_line_break(lexer->lookahead);
+            advance(lexer);
+        }
+        if (lexer->lookahead == '@') {
+            return true;
+        }
+        if (!is_after_line_break && is_one_of(word, "actor macro")) {
+            return continues_word(lexer->lookahead);
+        }
+        read_word(lexer, word);
     }
-    if (is_one_of(word, DECLARATION_KEYWORDS) || (or_statement && is_one_of(word, STATEMENT_KEYWORDS))) {
-        return true;
-    }
-    if (!is_one_of(word, CONTEXTUAL_DECLARATION_WORDS)) {
-        return false;
-    }
-    skip_spaces(lexer);
-    return iswalpha(lexer->lookahead) || lexer->lookahead == '@';
 }
 
 static bool is_at_declaration_word(TSLexer *lexer) {
@@ -1315,7 +1364,10 @@ static bool ends_after_modifier(struct Scan *scan) {
                                is_one_of(word, "default false nil self super true try");
             return is_reserved && emit(scan, IMPLICIT_SEMI);
         }
-        return !is_declaration_word(lexer, word, /* or_statement */ false) && emit(scan, IMPLICIT_SEMI);
+        // Where a statement may end, there can be no enum case, only one of a `switch`.
+        bool continues = is_declaration_word(lexer, word, /* or_statement */ false) &&
+                         !(valid[IMPLICIT_SEMI] && strcmp(word, "case") == 0);
+        return !continues && emit(scan, IMPLICIT_SEMI);
     }
 
     // After `async`
@@ -1404,45 +1456,932 @@ static bool scan_word_at_line_start(struct Scan *scan) {
     return !is_at_labeled_closure(lexer) && emit(scan, IMPLICIT_SEMI);
 }
 
-/// Whether the `#if` here applies to the expression before it. As in Swift, it does if its first branch starts with a
-/// member (`.padding()`), which may sit inside further `#if`s. The end of the token is not marked.
-static bool is_at_postfix_if(TSLexer *lexer) {
-    while (lexer->lookahead == '#') {
+/// Reads a whole word, with a `?` for each character that is not ASCII, and keeps as much of it as fits.
+static void read_whole_word(TSLexer *lexer, char *word, size_t size) {
+    size_t length = 0;
+    while (continues_word(lexer->lookahead)) {
+        if (length + 1 < size) {
+            word[length++] = lexer->lookahead < 128 ? (char)lexer->lookahead : '?';
+        }
         advance(lexer);
-        if (!is_at_word(lexer, "if")) {
-            return false;
-        }
+    }
+    word[length] = '\0';
+}
 
-        // The condition runs to the end of the line, or of the line that closes its parentheses.
-        int32_t paren_depth = 0;
-        while (lexer->lookahead != '\0' && (paren_depth > 0 || lexer->lookahead != '\n')) {
-            int32_t c = lexer->lookahead;
-            advance(lexer);
-            if (c == '/') {
-                bool saw_line_break = false;
-                bool is_comment = lexer->lookahead == '/' || lexer->lookahead == '*';
-                if (!is_comment || !skip_comment(lexer, &saw_line_break)) {
-                    return false;
-                }
-            } else if (c == '(') {
-                paren_depth++;
-            } else if (c == ')' && paren_depth > 0) {
-                paren_depth--;
-            }
-        }
+/// Reads ahead of the token without marking its end. Characters can be read again after `reader_rewind`, which is how a
+/// `/` that turns out not to open a regex literal is undone.
+#define READER_BUFFER_SIZE 512
 
-        if (read_gap(lexer, false).next == '/') {
-            return false;
-        }
+struct Reader {
+    TSLexer *lexer;
+    int32_t buffer[READER_BUFFER_SIZE];
+    uint32_t length;
+    uint32_t position;
+    bool is_recording;
+};
+
+static int32_t reader_peek(const struct Reader *reader) {
+    return reader->position < reader->length ? reader->buffer[reader->position] : reader->lexer->lookahead;
+}
+
+static void reader_advance(struct Reader *reader) {
+    if (reader->position < reader->length) {
+        reader->position++;
+        return;
     }
 
-    if (lexer->lookahead != '.') {
+    if (reader->is_recording) {
+        reader->buffer[reader->length++] = reader->lexer->lookahead;
+        reader->position++;
+    }
+    advance(reader->lexer);
+}
+
+static bool reader_eat(struct Reader *reader, int32_t character) {
+    if (reader_peek(reader) != character) {
         return false;
     }
+    reader_advance(reader);
+    return true;
+}
+
+static bool is_line_end(int32_t character) {
+    return character == '\n' || character == '\r' || character == '\0';
+}
+
+static void reader_skip_line(struct Reader *reader) {
+    while (!is_line_end(reader_peek(reader))) {
+        reader_advance(reader);
+    }
+}
+
+/// Skips the rest of a block comment, whose opening has been read.
+static void reader_skip_block_comment(struct Reader *reader) {
+    uint32_t depth = 1;
+    while (depth > 0 && reader_peek(reader) != '\0') {
+        if (reader_eat(reader, '*')) {
+            if (reader_eat(reader, '/')) {
+                depth--;
+            }
+        } else if (reader_eat(reader, '/')) {
+            if (reader_eat(reader, '*')) {
+                depth++;
+            }
+        } else {
+            reader_advance(reader);
+        }
+    }
+}
+
+/// Skips a regex literal whose opening `/` has been read. Without one, goes back to after the `/`.
+static void reader_skip_regex(struct Reader *reader) {
+    // The rest of an earlier attempt on this line is still there to be read again.
+    uint32_t remaining = reader->length - reader->position;
+    memmove(reader->buffer, reader->buffer + reader->position, remaining * sizeof(int32_t));
+    reader->length = remaining;
+    reader->position = 0;
+
+    reader->is_recording = true;
+    struct RegexScan scan = {0};
+    int32_t first = reader_peek(reader);
+    if (first == ' ' || first == '\t') {
+        scan.outcome = REGEX_IMPOSSIBLE;
+    }
+    while (scan.outcome == REGEX_UNDECIDED && reader->position < READER_BUFFER_SIZE) {
+        scan_regex_char(&scan, reader_peek(reader));
+        if (scan.outcome == REGEX_UNDECIDED) {
+            reader_advance(reader);
+        }
+    }
+    reader->is_recording = false;
+    if (scan.outcome != REGEX_CLOSED) {
+        reader->position = 0;
+    }
+}
+
+// How deep strings may be nested in the interpolations of others when looking ahead.
+#define MAX_STRING_DEPTH 32
+
+/// Skips a string whose opening quote, after `hash_count` hashes, has been read.
+static void reader_skip_string(struct Reader *reader, uint32_t hash_count, uint32_t depth) {
+    bool is_multiline = false;
+    if (reader_eat(reader, '"')) {
+        if (!reader_eat(reader, '"')) {
+            // An empty string. With hashes, `#""` may also open a string that starts with a quote.
+            uint32_t hashes = 0;
+            while (hashes < hash_count && reader_eat(reader, '#')) {
+                hashes++;
+            }
+            if (hashes == hash_count) {
+                return;
+            }
+        } else {
+            is_multiline = true;
+        }
+    }
+
+    for (;;) {
+        int32_t character = reader_peek(reader);
+        if (character == '\0' || (!is_multiline && is_line_end(character))) {
+            return;
+        }
+        reader_advance(reader);
+
+        if (character == '\\') {
+            uint32_t hashes = 0;
+            while (hashes < hash_count && reader_eat(reader, '#')) {
+                hashes++;
+            }
+            if (hashes < hash_count) {
+                continue;
+            }
+            if (reader_peek(reader) != '(' || depth == MAX_STRING_DEPTH) {
+                if (!is_line_end(reader_peek(reader))) {
+                    reader_advance(reader);
+                }
+                continue;
+            }
+
+            // An interpolation, which may hold strings of its own.
+            uint32_t paren_depth = 0;
+            do {
+                int32_t inner = reader_peek(reader);
+                if (inner == '\0' || (!is_multiline && is_line_end(inner))) {
+                    return;
+                }
+                if (reader_eat(reader, '"')) {
+                    reader_skip_string(reader, 0, depth + 1);
+                    continue;
+                }
+                if (inner == '#') {
+                    uint32_t inner_hashes = 0;
+                    while (reader_eat(reader, '#')) {
+                        inner_hashes++;
+                    }
+                    if (reader_eat(reader, '"')) {
+                        reader_skip_string(reader, inner_hashes, depth + 1);
+                    }
+                    continue;
+                }
+                paren_depth += inner == '(';
+                paren_depth -= inner == ')';
+                reader_advance(reader);
+            } while (paren_depth > 0);
+            continue;
+        }
+
+        if (character != '"') {
+            continue;
+        }
+        if (is_multiline && !(reader_eat(reader, '"') && reader_eat(reader, '"'))) {
+            continue;
+        }
+        uint32_t hashes = 0;
+        while (hashes < hash_count && reader_eat(reader, '#')) {
+            hashes++;
+        }
+        if (hashes == hash_count) {
+            return;
+        }
+    }
+}
+
+/// The tokens that tell what an `#if` is around.
+enum AheadToken {
+    AHEAD_END_OF_FILE,
+    AHEAD_IF,
+    AHEAD_ELSE,
+    AHEAD_ENDIF,
+    AHEAD_DIAGNOSTIC,
+    AHEAD_OPEN,
+    AHEAD_CLOSE,
+    AHEAD_ATTRIBUTE,
+    AHEAD_DOT,
+    AHEAD_WORD,
+    AHEAD_OTHER
+};
+
+struct Lookahead {
+    struct Reader reader;
+    enum AheadToken token;
+    char word[16];
+    // The first character of a token that is not a word.
+    int32_t character;
+    bool is_after_line_break;
+    // Whether a line break was read ahead of the next token.
+    bool skipped_line_break;
+    // Whether an operand may come next, so that a `/` may open a regex literal.
+    bool expects_operand;
+
+    // How many `#if`s are open, the first one included.
+    uint32_t if_depth;
+    // Whether the `#if` around the first one is flat, so that its other directives do not end a branch.
+    bool is_in_flat_if;
+    // How many brackets of each kind the current branch of the first `#if` has open.
+    int32_t open_parens;
+    int32_t open_brackets;
+    int32_t open_braces;
+    // Whether each branch of the first `#if` has closed what it opened, and nothing else.
+    bool is_balanced;
+    // Whether an attribute was read last, other than directives, so that its declaration is still to come.
+    bool is_after_attribute;
+    // Whether a branch of the first `#if` ended that way.
+    bool has_open_attribute;
+    // Whether the first `#if` has ended, and was balanced.
+    bool is_closed;
+    // What was found in the branches of the first `#if`, other than further directives.
+    bool has_attributes;
+    bool has_diagnostics;
+    bool has_other;
+    // Whether accessors are followed by something else in one body, which makes them calls with a trailing closure.
+    bool has_accessor_like_calls;
+    // Whether there are accessors that could not be such calls.
+    bool has_accessors;
+};
+
+static void ahead_check_branch_end(struct Lookahead *ahead) {
+    ahead->has_open_attribute |= ahead->is_after_attribute;
+    if (ahead->open_parens != 0 || ahead->open_brackets != 0 || ahead->open_braces != 0) {
+        ahead->is_balanced = false;
+    }
+}
+
+/// Counts a bracket, within the first `#if` only.
+static void ahead_count_bracket(struct Lookahead *ahead, int32_t bracket) {
+    if (ahead->is_closed) {
+        return;
+    }
+    int32_t *count = bracket == '(' || bracket == ')'   ? &ahead->open_parens
+                     : bracket == '[' || bracket == ']' ? &ahead->open_brackets
+                                                        : &ahead->open_braces;
+    *count += bracket == '(' || bracket == '[' || bracket == '{' ? 1 : -1;
+    if (*count < 0) {
+        ahead->is_balanced = false;
+    }
+}
+
+/// Skips the condition of a directive, which runs to the end of the line, or of the line that closes its parentheses.
+static void ahead_skip_condition(struct Lookahead *ahead) {
+    struct Reader *reader = &ahead->reader;
+    uint32_t paren_depth = 0;
+    for (;;) {
+        int32_t character = reader_peek(reader);
+        if (character == '\0' || (paren_depth == 0 && is_line_end(character))) {
+            return;
+        }
+        reader_advance(reader);
+        if (character == '/' && reader_eat(reader, '*')) {
+            reader_skip_block_comment(reader);
+        } else if (character == '/' && reader_peek(reader) == '/') {
+            reader_skip_line(reader);
+        } else if (character == '(') {
+            paren_depth++;
+        } else if (character == ')' && paren_depth > 0) {
+            paren_depth--;
+        }
+    }
+}
+
+static void ahead_read_word(struct Lookahead *ahead) {
+    size_t length = 0;
+    while (continues_word(reader_peek(&ahead->reader))) {
+        if (length + 1 < sizeof(ahead->word)) {
+            int32_t character = reader_peek(&ahead->reader);
+            ahead->word[length++] = character < 128 ? (char) character : '?';
+        }
+        reader_advance(&ahead->reader);
+    }
+    ahead->word[length] = '\0';
+}
+
+/// Reads past a token other than an attribute, counting its brackets.
+static void ahead_next_raw(struct Lookahead *ahead) {
+    struct Reader *reader = &ahead->reader;
+    bool expects_operand = ahead->expects_operand;
+    bool starts_branch = ahead->token == AHEAD_IF || ahead->token == AHEAD_ELSE;
+    ahead->is_after_line_break = ahead->skipped_line_break;
+    ahead->skipped_line_break = false;
+    ahead->expects_operand = true;
+    for (;;) {
+        int32_t character = reader_peek(reader);
+        if (character == '\0') {
+            ahead->token = AHEAD_END_OF_FILE;
+            return;
+        }
+
+        if (continues_word(character)) {
+            ahead_read_word(ahead);
+            ahead->token = AHEAD_WORD;
+            ahead->expects_operand = strcmp(ahead->word, "return") == 0 || strcmp(ahead->word, "in") == 0 ||
+                                     strcmp(ahead->word, "try") == 0 || strcmp(ahead->word, "await") == 0 ||
+                                     strcmp(ahead->word, "case") == 0 || strcmp(ahead->word, "else") == 0 ||
+                                     strcmp(ahead->word, "if") == 0 || strcmp(ahead->word, "while") == 0;
+            return;
+        }
+
+        reader_advance(reader);
+        if (iswspace(character)) {
+            if (is_line_end(character)) {
+                ahead->is_after_line_break = true;
+                expects_operand = true;
+            }
+            continue;
+        }
+
+        ahead->token = AHEAD_OTHER;
+        ahead->character = character;
+        switch (character) {
+        case '@':
+            ahead->token = AHEAD_ATTRIBUTE;
+            return;
+        case ';':
+            // The statement that this ends is above the `#if`.
+            ahead->has_other |= !ahead->is_closed;
+            if (starts_branch && ahead->if_depth == 1 && !ahead->is_closed) {
+                ahead->is_balanced = false;
+            }
+            continue;
+        case '&':
+        case '|':
+            // This is read as a part of the condition.
+            if (starts_branch && ahead->if_depth == 1 && !ahead->is_closed && reader_peek(reader) == character) {
+                ahead->is_balanced = false;
+            }
+            return;
+        case '/':
+            if (reader_peek(reader) == '/') {
+                reader_skip_line(reader);
+                continue;
+            }
+            if (reader_eat(reader, '*')) {
+                reader_skip_block_comment(reader);
+                continue;
+            }
+            if (expects_operand) {
+                reader_skip_regex(reader);
+            }
+            return;
+        case '"':
+            reader_skip_string(reader, 0, 0);
+            ahead->expects_operand = false;
+            return;
+        case '`':
+            while (!is_line_end(reader_peek(reader)) && !reader_eat(reader, '`')) {
+                reader_advance(reader);
+            }
+            ahead->expects_operand = false;
+            return;
+        case '(':
+        case '[':
+        case '{':
+            ahead->token = AHEAD_OPEN;
+            ahead_count_bracket(ahead, character);
+            return;
+        case ')':
+        case ']':
+        case '}':
+            ahead->token = AHEAD_CLOSE;
+            ahead->expects_operand = false;
+            ahead_count_bracket(ahead, character);
+            return;
+        case '.':
+            ahead->token = AHEAD_DOT;
+            return;
+        case '#':
+            break;
+        case '<':
+            // An editor's `<#placeholder#>`.
+            if (reader_eat(reader, '#')) {
+                ahead->expects_operand = false;
+            }
+            return;
+        default:
+            return;
+        }
+
+        uint32_t hash_count = 1;
+        while (reader_eat(reader, '#')) {
+            hash_count++;
+        }
+        if (reader_eat(reader, '"')) {
+            reader_skip_string(reader, hash_count, 0);
+            ahead->expects_operand = false;
+            return;
+        }
+        if (expects_operand && reader_eat(reader, '/')) {
+            // `#/regex/#`, which only spans lines if nothing else is on the first.
+            bool is_multiline = is_line_end(reader_peek(reader));
+            uint32_t hashes = 0;
+            bool after_slash = false;
+            while (reader_peek(reader) != '\0' && hashes < hash_count) {
+                int32_t next = reader_peek(reader);
+                if (is_line_end(next) && !is_multiline) {
+                    break;
+                }
+                reader_advance(reader);
+                hashes = next == '#' && (after_slash || hashes > 0) ? hashes + 1 : 0;
+                after_slash = next == '/';
+                if (next == '\\' && !is_line_end(reader_peek(reader))) {
+                    reader_advance(reader);
+                }
+            }
+            ahead->expects_operand = false;
+            return;
+        }
+        if (hash_count > 1 || !continues_word(reader_peek(reader))) {
+            return;
+        }
+
+        ahead_read_word(ahead);
+        ahead->expects_operand = false;
+        if (strcmp(ahead->word, "if") == 0) {
+            ahead->token = AHEAD_IF;
+            ahead->if_depth++;
+            ahead_skip_condition(ahead);
+        } else if (strcmp(ahead->word, "elseif") == 0 || strcmp(ahead->word, "else") == 0) {
+            ahead->token = AHEAD_ELSE;
+            if (ahead->if_depth == 1 && !ahead->is_closed) {
+                ahead_check_branch_end(ahead);
+            }
+            ahead_skip_condition(ahead);
+        } else if (strcmp(ahead->word, "endif") == 0) {
+            ahead->token = AHEAD_ENDIF;
+            if (ahead->if_depth == 1 && !ahead->is_closed) {
+                ahead_check_branch_end(ahead);
+            }
+            if (ahead->if_depth > 0) {
+                ahead->if_depth--;
+            }
+            // Attributes at the end of a branch belong to what is below the block if it holds nothing else.
+            if (!ahead->is_closed && ahead->has_open_attribute && (ahead->has_other || ahead->has_diagnostics)) {
+                ahead->is_balanced = false;
+            }
+            ahead->is_closed |= ahead->if_depth == 0 && ahead->is_balanced;
+        } else if (strcmp(ahead->word, "error") == 0 || strcmp(ahead->word, "warning") == 0 ||
+                   strcmp(ahead->word, "sourceLocation") == 0) {
+            ahead->token = AHEAD_DIAGNOSTIC;
+            reader_skip_line(reader);
+        }
+        return;
+    }
+}
+
+/// Reads past the token that follows, along with the arguments of an attribute.
+static void ahead_next(struct Lookahead *ahead) {
+    struct Reader *reader = &ahead->reader;
+    bool is_in_block = !ahead->is_closed;
+    ahead_next_raw(ahead);
+    switch (ahead->token) {
+    case AHEAD_END_OF_FILE:
+    case AHEAD_IF:
+    case AHEAD_ELSE:
+    case AHEAD_ENDIF:
+        return;
+    case AHEAD_DIAGNOSTIC:
+        ahead->is_after_attribute = false;
+        ahead->has_diagnostics |= is_in_block;
+        return;
+    case AHEAD_ATTRIBUTE:
+        ahead->has_attributes |= is_in_block;
+        break;
+    default:
+        ahead->is_after_attribute = false;
+        ahead->has_other |= is_in_block;
+        return;
+    }
+
+    bool is_after_line_break = ahead->is_after_line_break;
+    while (continues_word(reader_peek(reader)) || reader_peek(reader) == '.' || reader_peek(reader) == '`' ||
+           reader_peek(reader) == ':') {
+        reader_advance(reader);
+    }
+    if (reader_peek(reader) == '<') {
+        uint32_t depth = 0;
+        do {
+            depth += reader_peek(reader) == '<';
+            depth -= reader_peek(reader) == '>';
+            reader_advance(reader);
+        } while (depth > 0 && !is_line_end(reader_peek(reader)));
+    }
+    // As in the grammar, the arguments may be on the next line.
+    while (iswspace(reader_peek(reader))) {
+        ahead->skipped_line_break |= is_line_end(reader_peek(reader));
+        reader_advance(reader);
+    }
+    if (reader_peek(reader) == '(') {
+        ahead->skipped_line_break = false;
+        uint32_t depth = 0;
+        do {
+            ahead_next_raw(ahead);
+            depth += ahead->token == AHEAD_OPEN;
+            depth -= ahead->token == AHEAD_CLOSE;
+        } while (depth > 0 && ahead->token != AHEAD_END_OF_FILE);
+    }
+    ahead->is_after_attribute = true;
+    ahead->token = AHEAD_ATTRIBUTE;
+    ahead->is_after_line_break = is_after_line_break;
+}
+
+/// Whether it is still worth looking further.
+static bool ahead_may_continue(const struct Lookahead *ahead) {
+    return ahead->token != AHEAD_END_OF_FILE && ahead->is_balanced && ahead->if_depth <= MAX_IF_DEPTH;
+}
+
+/// Goes from an opening bracket to the one that closes it.
+static void ahead_skip_brackets(struct Lookahead *ahead) {
+    uint32_t depth = 1;
+    while (depth > 0 && ahead_may_continue(ahead)) {
+        ahead_next(ahead);
+        depth += ahead->token == AHEAD_OPEN;
+        depth -= ahead->token == AHEAD_CLOSE;
+    }
+}
+
+// How deep `#if`s may be nested in the braces of a property when looking ahead.
+#define MAX_BODY_DEPTH 32
+
+/// What the braces of a property hold, or a branch in them. The branches of an `#if` may differ.
+enum BodyKind {
+    BODY_EMPTY = 0,
+    BODY_ACCESSORS = 1,
+    BODY_OBSERVERS = 2,
+    BODY_STATEMENTS = 4
+};
+
+static enum BodyKind accessor_word_kind(const char *word) {
+    return is_one_of(word, "get set _modify _read borrow mutate") ? BODY_ACCESSORS
+           : is_one_of(word, "willSet didSet")                    ? BODY_OBSERVERS
+                                                                  : BODY_STATEMENTS;
+}
+
+/// Reads an accessor whose first token has been read, up to the token after it. Returns `BODY_STATEMENTS`, after an
+/// unknown number of tokens, if it is a statement instead.
+static enum BodyKind ahead_accessor(struct Lookahead *ahead, bool has_modifiers) {
+    while (ahead->token == AHEAD_WORD && is_one_of(ahead->word, "mutating nonmutating __consuming")) {
+        has_modifiers = true;
+        ahead_next(ahead);
+    }
+    if (ahead->token == AHEAD_WORD && strcmp(ahead->word, "yielding") == 0) {
+        ahead_next(ahead);
+        if (ahead->token != AHEAD_WORD || !is_one_of(ahead->word, "borrow mutate")) {
+            return BODY_STATEMENTS;
+        }
+        has_modifiers = true;
+    }
+
+    enum BodyKind kind = ahead->token == AHEAD_WORD ? accessor_word_kind(ahead->word) : BODY_STATEMENTS;
+    if (kind == BODY_STATEMENTS) {
+        return kind;
+    }
+
+    bool may_name_value = is_one_of(ahead->word, "set willSet didSet");
+    // Without a block, these are names.
+    bool needs_block = is_one_of(ahead->word, "_read borrow mutate");
+    ahead_next(ahead);
+    if (may_name_value && ahead->token == AHEAD_OPEN && ahead->character == '(') {
+        ahead_skip_brackets(ahead);
+        ahead_next(ahead);
+        if (ahead->token != AHEAD_OPEN) {
+            return BODY_STATEMENTS;
+        }
+    }
+    while (ahead->token == AHEAD_WORD && (strcmp(ahead->word, "async") == 0 || strcmp(ahead->word, "throws") == 0)) {
+        has_modifiers = true;
+        ahead_next(ahead);
+        if (ahead->token == AHEAD_OPEN && ahead->character == '(') {
+            // `throws(E)`
+            ahead_skip_brackets(ahead);
+            ahead_next(ahead);
+        }
+    }
+
+    if (ahead->token == AHEAD_OPEN && ahead->character == '{') {
+        ahead_skip_brackets(ahead);
+        ahead_next(ahead);
+        if (ahead->token == AHEAD_DOT) {
+            return BODY_STATEMENTS;
+        }
+        ahead->has_accessors |= has_modifiers;
+        return kind;
+    }
+
+    // `get` on its own is a requirement.
+    if (!needs_block && (ahead->is_after_line_break || ahead->token == AHEAD_CLOSE ||
+            (ahead->token == AHEAD_WORD && accessor_word_kind(ahead->word) != BODY_STATEMENTS))) {
+        ahead->has_accessors |= has_modifiers;
+        return kind;
+    }
+    return BODY_STATEMENTS;
+}
+
+/// Reads the rest of the braces of a property, or of a branch in them, starting at the token just read, and returns the
+/// `BodyKind`s found. Swift takes `get { 1 }` in an `#if` for a call. Here it is an accessor, unless something follows
+/// it that is not.
+static uint32_t ahead_property_body(struct Lookahead *ahead, uint32_t depth) {
+    uint32_t body = BODY_EMPTY;
+    bool is_after_attribute = false;
+    while (ahead_may_continue(ahead) && ahead->token != AHEAD_CLOSE) {
+        if (ahead->token == AHEAD_ELSE || ahead->token == AHEAD_ENDIF) {
+            if (depth > 0 || !ahead->is_in_flat_if) {
+                break;
+            }
+            ahead_next(ahead);
+            continue;
+        }
+
+        if (ahead->token == AHEAD_ATTRIBUTE) {
+            is_after_attribute = true;
+            ahead_next(ahead);
+            continue;
+        }
+
+        uint32_t item = BODY_EMPTY;
+        if (ahead->token == AHEAD_IF && depth < MAX_BODY_DEPTH) {
+            do {
+                ahead_next(ahead);
+                item |= ahead_property_body(ahead, depth + 1);
+            } while (ahead_may_continue(ahead) && ahead->token == AHEAD_ELSE);
+            if (ahead->token == AHEAD_ENDIF) {
+                ahead_next(ahead);
+            }
+        } else {
+            item = ahead_accessor(ahead, is_after_attribute);
+            is_after_attribute = false;
+        }
+
+        // Of these, only accessors and statements may be together, in the branches of one block that nothing but
+        // accessors follow.
+        uint32_t together = body | item;
+        bool has_observers_and_others = (together & BODY_OBSERVERS) != 0 && together != BODY_OBSERVERS;
+        bool has_statements_after = (body & BODY_ACCESSORS) != 0 && (item & BODY_STATEMENTS) != 0;
+        if (has_observers_and_others || has_statements_after) {
+            ahead->has_accessor_like_calls = true;
+        }
+        body = together;
+        if (body != BODY_STATEMENTS && !ahead->has_accessor_like_calls) {
+            continue;
+        }
+
+        // The rest are statements too.
+        uint32_t if_depth = 0;
+        uint32_t bracket_depth = 0;
+        while (ahead_may_continue(ahead)) {
+            if (if_depth == 0 && bracket_depth == 0 &&
+                    (ahead->token == AHEAD_CLOSE || ahead->token == AHEAD_ELSE || ahead->token == AHEAD_ENDIF)) {
+                break;
+            }
+            if_depth += ahead->token == AHEAD_IF;
+            if_depth -= ahead->token == AHEAD_ENDIF && if_depth > 0;
+            bracket_depth += ahead->token == AHEAD_OPEN;
+            bracket_depth -= ahead->token == AHEAD_CLOSE && bracket_depth > 0;
+            ahead_next(ahead);
+        }
+    }
+    return body;
+}
+
+// How many directives to skip after an `#endif`, looking for the next `case`. A run of blocks is looked past at each.
+#define MAX_DIRECTIVES_SKIPPED 256
+
+/// What is on the first line after an `#if` block that is not a directive or a diagnostic.
+enum AfterBlock {
+    NEXT_STATEMENT,
+    NEXT_CASE,
+    NEXT_END
+};
+
+/// How the `case`s of a `switch` lie in the branches of an `#if` among them.
+struct SwitchLookahead {
+    // Whether a `case` or `default` starts within a branch of the `#if`, rather than within braces there.
+    bool has_label;
+    // Whether a branch starts with a statement of the case above it.
+    bool has_statement_branch;
+    // Whether an attribute that starts a line was read last, as in `@unknown default:`.
+    bool is_after_first_attribute;
+    // Whether something other than directives and diagnostics was found in the current branch.
+    bool is_branch_started;
+    uint32_t bracket_depth;
+
+    // Whether what comes after the `#endif` is known, and is outside of the branch that the `#if` is in.
+    bool is_done;
+    bool is_next_outside_branch;
+    enum AfterBlock next;
+    uint32_t skipped;
+};
+
+/// Takes note of the token just read ahead, in a block among the cases of a `switch`, or after it if `is_after_block`.
+/// `was_in_if` tells whether an `#if` was open ahead of the token.
+static void track_cases(struct SwitchLookahead *cases, const struct Lookahead *ahead, bool is_after_block, bool was_in_if) {
+    bool is_label = ahead->token == AHEAD_WORD &&
+                    (strcmp(ahead->word, "case") == 0 || strcmp(ahead->word, "default") == 0);
+    if (is_after_block) {
+        switch (ahead->token) {
+        case AHEAD_ELSE:
+        case AHEAD_ENDIF:
+            cases->is_next_outside_branch |= !was_in_if;
+            // fall through
+        case AHEAD_IF:
+        case AHEAD_DIAGNOSTIC:
+            cases->is_done = ++cases->skipped == MAX_DIRECTIVES_SKIPPED;
+            break;
+        case AHEAD_ATTRIBUTE:
+            // `@unknown default:`
+            break;
+        default:
+            cases->is_done = true;
+            cases->next = is_label ? NEXT_CASE : ahead->token == AHEAD_CLOSE ? NEXT_END : NEXT_STATEMENT;
+        }
+        return;
+    }
+
+    switch (ahead->token) {
+    case AHEAD_ELSE:
+        if (ahead->if_depth == 1) {
+            cases->is_branch_started = false;
+        }
+        return;
+    case AHEAD_IF:
+    case AHEAD_ENDIF:
+    case AHEAD_DIAGNOSTIC:
+        return;
+    case AHEAD_ATTRIBUTE:
+        cases->is_after_first_attribute = ahead->is_after_line_break || !cases->is_branch_started;
+        return;
+    default:
+        break;
+    }
+
+    bool starts_line = ahead->is_after_line_break || !cases->is_branch_started || cases->is_after_first_attribute;
+    cases->is_after_first_attribute = false;
+    if (is_label && starts_line && cases->bracket_depth == 0) {
+        cases->has_label = true;
+    } else if (!cases->is_branch_started) {
+        cases->has_statement_branch = true;
+    }
+    cases->is_branch_started = true;
+    cases->bracket_depth += ahead->token == AHEAD_OPEN;
+    cases->bracket_depth -= ahead->token == AHEAD_CLOSE && cases->bracket_depth > 0;
+}
+
+/// Whether the body of a `case` is partly in the block and partly outside of it, or in another branch.
+static bool are_cases_split(const struct SwitchLookahead *cases) {
+    return cases->has_label && (cases->has_statement_branch || cases->next == NEXT_STATEMENT);
+}
+
+static void start_lookahead(struct Lookahead *ahead, const struct ScannerState *state, TSLexer *lexer) {
+    // The buffer of the reader needs no initial value.
+    memset((char *) ahead + sizeof(ahead->reader), 0, sizeof(*ahead) - sizeof(ahead->reader));
+    ahead->reader.lexer = lexer;
+    ahead->reader.length = 0;
+    ahead->reader.position = 0;
+    ahead->reader.is_recording = false;
+    ahead->is_balanced = true;
+    ahead->is_in_flat_if = is_innermost_if_flat(state);
+}
+
+/// Decides which token a `#if` is, once that word has been read and its end marked, by what its branches hold.
+static enum TokenType classify_if(const struct ScannerState *state, TSLexer *lexer, const bool *valid_symbols, bool *is_postfix) {
+    struct Lookahead ahead;
+    start_lookahead(&ahead, state, lexer);
+    ahead.if_depth = 1;
+    ahead.token = AHEAD_IF;
+    ahead_skip_condition(&ahead);
+
+    // Every symbol is valid during error recovery.
+    bool is_recovering = valid_symbols[NEVER] && valid_symbols[RAW_STR_CONTINUING_INDICATOR];
+    if (valid_symbols[ACCESSOR_MARKER]) {
+        ahead_property_body(&ahead, 0);
+    }
+
+    bool is_in_switch = valid_symbols[DIRECTIVE_IF_CASE] && !is_recovering;
+    struct SwitchLookahead cases = {0};
+    // As in Swift, an `#if` belongs to the expression before it if its first branch starts with a member (`.padding()`),
+    // which may sit inside further `#if`s.
+    bool may_be_postfix = true;
+    *is_postfix = false;
+    while (ahead_may_continue(&ahead) && (!ahead.is_closed || (is_in_switch && !cases.is_done))) {
+        bool was_closed = ahead.is_closed;
+        bool was_in_if = ahead.if_depth > 0;
+        ahead_next(&ahead);
+        if (may_be_postfix && ahead.token != AHEAD_IF) {
+            may_be_postfix = false;
+            if (ahead.token == AHEAD_DOT) {
+                while (reader_peek(&ahead.reader) == ' ' || reader_peek(&ahead.reader) == '\t') {
+                    reader_advance(&ahead.reader);
+                }
+                // `.0` is a member of a tuple.
+                *is_postfix = is_label_start(reader_peek(&ahead.reader)) || iswdigit(reader_peek(&ahead.reader));
+            }
+        }
+        if (is_in_switch) {
+            track_cases(&cases, &ahead, was_closed, was_in_if);
+        }
+    }
+
+    *is_postfix = *is_postfix && ahead.is_closed;
+    if ((!ahead.is_closed || (is_in_switch && are_cases_split(&cases))) && valid_symbols[FLAT_DIRECTIVE_IF]) {
+        return FLAT_DIRECTIVE_IF;
+    }
+
+    // These may belong to a case too, as `@unknown` does.
+    if (ahead.has_attributes && !ahead.has_other && !ahead.has_diagnostics && valid_symbols[DIRECTIVE_IF_ATTRIBUTES]) {
+        return DIRECTIVE_IF_ATTRIBUTES;
+    }
+    if (valid_symbols[DIRECTIVE_IF_CASE]) {
+        bool may_be_statement = valid_symbols[DIRECTIVE_IF] || valid_symbols[DIRECTIVE_IF_EMPTY];
+        // One without cases or statements is among the cases if one comes next. Ahead of the first case, nothing else can.
+        bool is_next_to_case = !cases.has_statement_branch && !cases.has_label &&
+                               ((cases.next == NEXT_CASE && !cases.is_next_outside_branch) ||
+                                (cases.next != NEXT_STATEMENT && valid_symbols[SWITCH_START_MARKER]));
+        if (cases.has_label || is_next_to_case || !may_be_statement) {
+            return DIRECTIVE_IF_CASE;
+        }
+    }
+    if (!ahead.has_attributes && !ahead.has_other && !ahead.has_diagnostics && valid_symbols[DIRECTIVE_IF_EMPTY]) {
+        return DIRECTIVE_IF_EMPTY;
+    }
+    if (ahead.has_accessor_like_calls && !ahead.has_accessors && valid_symbols[DIRECTIVE_IF_STATEMENTS] && !is_recovering) {
+        return DIRECTIVE_IF_STATEMENTS;
+    }
+    // After an attribute there can only be another one, or the declaration. If that is in the block, it is split.
+    return valid_symbols[DIRECTIVE_IF] || !valid_symbols[FLAT_DIRECTIVE_IF] ? DIRECTIVE_IF : FLAT_DIRECTIVE_IF;
+}
+
+/// Whether a word that starts with `character` may name an accessor.
+static bool may_start_accessor(int32_t character) {
+    return character == 'g' || character == 's' || character == 'w' || character == 'd' || character == '_';
+}
+
+/// Reads a word that names an accessor where it does not start one, because no accessor continues with what follows:
+/// `get()`, `set(1)`, `get.first`.
+static bool eat_accessor_word_as_name(const struct ScannerState *state, TSLexer *lexer, const bool *valid_symbols) {
+    char word[16];
+    read_whole_word(lexer, word, sizeof(word));
+    bool may_name_value = is_one_of(word, "set willSet didSet");
+    if (!may_name_value && !is_one_of(word, "get _modify")) {
+        return false;
+    }
+
+    lexer->mark_end(lexer);
+    if (state->open_if_count > 0 || valid_symbols[AFTER_DIRECTIVE_MARKER]) {
+        // Next to directives, `get { ... }` is a call if statements follow it, as it is in a block.
+        struct Lookahead ahead;
+        start_lookahead(&ahead, state, lexer);
+        memcpy(ahead.word, word, sizeof(word));
+        ahead.token = AHEAD_WORD;
+        ahead.is_closed = true;
+        return ahead_property_body(&ahead, 0) == BODY_STATEMENTS ||
+               (ahead.has_accessor_like_calls && !ahead.has_accessors);
+    }
+
+    int32_t next = read_gap(lexer, false).next;
+    if (may_name_value && next == '(') {
+        // `set(value) {`
+        advance(lexer);
+        read_gap(lexer, false);
+        while (continues_word(lexer->lookahead) || lexer->lookahead == '`') {
+            advance(lexer);
+        }
+        if (read_gap(lexer, false).next != ')') {
+            return true;
+        }
+        advance(lexer);
+        return read_gap(lexer, false).next != '{';
+    }
+
+    switch (next) {
+    case '(':
+    case '[':
+    case '.':
+    case '?':
+    case '!':
+    case '=':
+    case '+':
+    case '-':
+    case '*':
+    case '%':
+    case '<':
+    case '>':
+    case '&':
+    case '|':
+    case '^':
+        return true;
+    default:
+        return false;
+    }
+}
+
+/// Whether the `#if` here applies to the expression before it. The end of the token is not marked.
+static bool is_at_postfix_if(const struct ScannerState *state, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
-    skip_blanks(lexer);
-    // `.0` is a member of a tuple.
-    return is_label_start(lexer->lookahead) || iswdigit(lexer->lookahead);
+    char word[16];
+    read_whole_word(lexer, word, sizeof(word));
+    if (strcmp(word, "if") != 0) {
+        return false;
+    }
+    bool is_postfix;
+    classify_if(state, lexer, valid_symbols, &is_postfix);
+    return is_postfix;
 }
 
 /// Decides whether a statement ends here: after a `;`, or at the start of a line that does not continue it.
@@ -1450,7 +2389,7 @@ static bool scan_statement_end(struct Scan *scan, bool is_explicit, int32_t prio
     TSLexer *lexer = scan->lexer;
     int32_t c = prior_char ? prior_char : lexer->lookahead;
     if (c == '#' && scan->valid[POSTFIX_IF_MARKER]) {
-        return emit(scan, is_at_postfix_if(lexer) ? POSTFIX_IF_MARKER : IMPLICIT_SEMI);
+        return emit(scan, is_at_postfix_if(scan->state, lexer, scan->valid) ? POSTFIX_IF_MARKER : IMPLICIT_SEMI);
     }
     if (may_follow_modifier(scan->valid, c)) {
         return ends_after_modifier(scan);
@@ -1478,7 +2417,7 @@ static bool scan_statement_end(struct Scan *scan, bool is_explicit, int32_t prio
 }
 
 /// Finds which directive follows a `#`, and marks its end.
-static enum TokenType eat_directive(TSLexer *lexer) {
+static enum TokenType read_directive(TSLexer *lexer) {
     char word[WORD_SIZE];
     read_word(lexer, word);
     if (continues_word(lexer->lookahead) || !is_one_of(word, "if elseif else endif")) {
@@ -1489,6 +2428,62 @@ static enum TokenType eat_directive(TSLexer *lexer) {
            : strcmp(word, "elseif") == 0 ? DIRECTIVE_ELSEIF
            : strcmp(word, "else") == 0   ? DIRECTIVE_ELSE
                                          : DIRECTIVE_ENDIF;
+}
+
+/// Notes an `#if` or `#endif` whose token is `directive`, if it is in a flat block or starts one.
+static void track_directive(struct ScannerState *state, enum TokenType directive) {
+    switch (directive) {
+    case FLAT_DIRECTIVE_IF:
+    case DIRECTIVE_IF:
+    case DIRECTIVE_IF_CASE:
+    case DIRECTIVE_IF_ATTRIBUTES:
+    case DIRECTIVE_IF_EMPTY:
+    case DIRECTIVE_IF_STATEMENTS:
+        if (state->open_if_count > 0 || directive == FLAT_DIRECTIVE_IF) {
+            uint32_t index = state->open_if_count++;
+            if (index < MAX_IF_DEPTH && directive == FLAT_DIRECTIVE_IF) {
+                state->flat_ifs[index / 8] |= 1 << (index % 8);
+            }
+        }
+        break;
+    case FLAT_DIRECTIVE_ENDIF:
+    case DIRECTIVE_ENDIF:
+        if (state->open_if_count > 0) {
+            uint32_t index = --state->open_if_count;
+            if (index < MAX_IF_DEPTH) {
+                state->flat_ifs[index / 8] &= ~(1 << (index % 8));
+            }
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/// Reads a directive or a lone `#`. The directives of a block are flat if its branches are not balanced, and so do not
+/// each hold whole statements or members (see `_flat_directive` in the grammar).
+static enum TokenType eat_directive(struct ScannerState *state, TSLexer *lexer, const bool *valid_symbols) {
+    enum TokenType directive = read_directive(lexer);
+    bool is_flat = is_innermost_if_flat(state);
+    bool is_postfix;
+    switch (directive) {
+    case DIRECTIVE_IF:
+        directive = classify_if(state, lexer, valid_symbols, &is_postfix);
+        break;
+    case DIRECTIVE_ELSEIF:
+        directive = is_flat ? FLAT_DIRECTIVE_ELSEIF : directive;
+        break;
+    case DIRECTIVE_ELSE:
+        directive = is_flat ? FLAT_DIRECTIVE_ELSE : directive;
+        break;
+    case DIRECTIVE_ENDIF:
+        directive = is_flat ? FLAT_DIRECTIVE_ENDIF : directive;
+        break;
+    default:
+        return directive;
+    }
+    track_directive(state, directive);
+    return directive;
 }
 
 // The longest delimiter that Swift's compiler supports.
@@ -1538,14 +2533,14 @@ static bool eat_raw_str_part(
     // The last quote consumed while reading the opening delimiter, which may also start the closing one.
     uint8_t opening_quote = '\0';
     if (!valid_symbols[RAW_STR_PART]) {
-        // The directives that end a branch of a postfix `#if` are valid where no string may start.
-        if (!valid_symbols[DIRECTIVE_ENDIF] || lexer->lookahead != '#') {
+        // Directives may be valid where no string may start, as between a type's members.
+        if (lexer->lookahead != '#') {
             return false;
         }
 
         advance(lexer);
-        *symbol_result = eat_directive(lexer);
-        return *symbol_result != HASH_SYMBOL;
+        *symbol_result = eat_directive(state, lexer, valid_symbols);
+        return *symbol_result != HASH_SYMBOL && valid_symbols[*symbol_result];
     } else if (!is_continuing) {
         // If this is a raw_str_part, it's the first one - look for hashes
         // Every symbol is valid during error recovery, which calls this again from each character that it skips.
@@ -1581,7 +2576,7 @@ static bool eat_raw_str_part(
             }
         } else if (hash_count == 1) {
             lexer->mark_end(lexer);
-            *symbol_result = eat_directive(lexer);
+            *symbol_result = eat_directive(state, lexer, valid_symbols);
             return true;
         } else if (lexer->lookahead == '/' && valid_symbols[MULTI_HASH_REGEX_LITERAL]) {
             *symbol_result = MULTI_HASH_REGEX_LITERAL;
@@ -1889,21 +2884,23 @@ static bool scan_quest(struct Scan *scan, int32_t prior_char) {
 }
 
 /// Whether the brace ahead opens the observers of a property.
-static bool opens_observers(TSLexer *lexer) {
+static bool opens_observers(const struct ScannerState *state, TSLexer *lexer) {
     advance(lexer);
     int32_t next = read_gap(lexer, false).next;
-    // Attributes, and lines like `#if DEBUG`
-    while (next == '@' || next == '#') {
-        bool is_directive = next == '#';
+    if (next == '#') {
+        // Each branch of an `#if` may hold something else.
+        struct Lookahead ahead;
+        start_lookahead(&ahead, state, lexer);
+        ahead.is_in_flat_if = false;
+        ahead_next(&ahead);
+        return ahead.token == AHEAD_IF && ahead_property_body(&ahead, 0) == BODY_OBSERVERS;
+    }
+    while (next == '@') {
         int32_t depth = 0;
         advance(lexer);
-        if (is_directive && !is_at_word(lexer, "if elseif else endif")) {
-            return false;
-        }
         while (
             lexer->lookahead != '\0' && lexer->lookahead != '\n' &&
-            (is_directive || depth > 0 || lexer->lookahead == '(' || lexer->lookahead == '.' ||
-             continues_word(lexer->lookahead))
+            (depth > 0 || lexer->lookahead == '(' || lexer->lookahead == '.' || continues_word(lexer->lookahead))
         ) {
             depth += (lexer->lookahead == '(') - (lexer->lookahead == ')');
             advance(lexer);
@@ -1918,12 +2915,18 @@ static bool opens_observers(TSLexer *lexer) {
     return next == '{' || next == '(';
 }
 
+static bool is_directive(int symbol) {
+    return (symbol >= DIRECTIVE_IF && symbol <= DIRECTIVE_IF_CASE) ||
+           (symbol >= DIRECTIVE_IF_ATTRIBUTES && symbol <= DIRECTIVE_IF_STATEMENTS) ||
+           (symbol >= FLAT_DIRECTIVE_IF && symbol <= FLAT_DIRECTIVE_ENDIF);
+}
+
 /// Whether the parser has reduced a whole statement, which nothing can go on with.
 static bool is_after_statement(const bool *valid) {
     for (int symbol = 0; symbol < TOKEN_COUNT; symbol++) {
         if (
             valid[symbol] && symbol != BLOCK_COMMENT && symbol != IMPLICIT_SEMI && symbol != EXPLICIT_SEMI &&
-            symbol != IMPLICIT_SEMI_BEFORE_BRACE && symbol != DEFAULT_KEYWORD
+            symbol != IMPLICIT_SEMI_BEFORE_BRACE && symbol != DEFAULT_KEYWORD && !is_directive(symbol)
         ) {
             return false;
         }
@@ -1954,7 +2957,7 @@ static bool scan_brace(struct Scan *scan) {
                             (valid[CLOSING_BRACE_MARKER] || valid[NOT_CALLABLE_MARKER] ||
                              (valid[AS_KEYWORD] && !valid[LINE_END_BRACE_MARKER]) || is_after_statement(valid));
     // Swift never takes the observers of a property for a closure.
-    if (valid[OBSERVERS_MARKER] && opens_observers(lexer)) {
+    if (valid[OBSERVERS_MARKER] && opens_observers(scan->state, lexer)) {
         return emit(scan, OBSERVERS_MARKER);
     }
     return begins_statement && emit(scan, IMPLICIT_SEMI_BEFORE_BRACE);
@@ -2015,7 +3018,7 @@ static bool scan_generic_arguments_end(struct Scan *scan) {
         ends = next == '&' && (iswspace(lexer->lookahead) || lexer->lookahead == '/');
         break;
     case '{':
-        ends = (scan->line_break && scan->valid[NOT_CALLABLE_MARKER]) || opens_observers(lexer);
+        ends = (scan->line_break && scan->valid[NOT_CALLABLE_MARKER]) || opens_observers(scan->state, lexer);
         break;
     default:
         ends = ends || (scan->line_break && next == '@') || ends_type(scan);
@@ -2169,6 +3172,12 @@ static bool may_end_expression(const bool *valid, int32_t c, int32_t next) {
     return is_bracket && valid[DOT_OPERATOR] && !valid[RAW_STR_PART] && !valid[NEVER];
 }
 
+/// Whether a directive may come next, without an implicit semicolon before it.
+static bool is_directive_valid(const bool *valid_symbols) {
+    return valid_symbols[DIRECTIVE_IF] || valid_symbols[DIRECTIVE_ELSEIF] || valid_symbols[DIRECTIVE_ELSE] ||
+        valid_symbols[DIRECTIVE_ENDIF];
+}
+
 static bool scan_token(struct Scan *scan) {
     TSLexer *lexer = scan->lexer;
     const bool *valid = scan->valid;
@@ -2212,7 +3221,7 @@ static bool scan_token(struct Scan *scan) {
         if (c == '.' && ends_before_member(valid)) {
             return emit(scan, IMPLICIT_SEMI);
         }
-        bool is_directive = c == '#' && (valid[DIRECTIVE_IF] || valid[DIRECTIVE_ENDIF]);
+        bool is_directive = c == '#' && is_directive_valid(valid);
         if (
             may_end_statement ? c != '?' && c != ':' && c != '{' && !is_directive
                               : !valid[IMPLICIT_SEMI] && may_end_expression(valid, c, next)
@@ -2233,7 +3242,7 @@ static bool scan_token(struct Scan *scan) {
         // against. The branch of an enclosing `#if` may end here instead.
         if (valid[POSTFIX_IF_MARKER] && !valid[IMPLICIT_SEMI] && !valid[RAW_STR_PART]) {
             lexer->mark_end(lexer);
-            return is_at_postfix_if(lexer) && emit(scan, POSTFIX_IF_MARKER);
+            return is_at_postfix_if(scan->state, lexer, valid) && emit(scan, POSTFIX_IF_MARKER);
         }
         return eat_raw_str_part(scan->state, lexer, valid, &lexer->result_symbol);
     case '{':
@@ -2258,6 +3267,9 @@ static bool scan_token(struct Scan *scan) {
     default:
         break;
     }
+    if (valid[ACCESSOR_MARKER] && valid[ACCESSOR_WORD_AS_NAME] && may_start_accessor(c)) {
+        return eat_accessor_word_as_name(scan->state, lexer, valid) && emit(scan, ACCESSOR_WORD_AS_NAME);
+    }
     if (c != '?' && (is_operator_start(c) ? scan_operator(scan, prior_char) : scan_word(scan))) {
         return true;
     }
@@ -2274,6 +3286,7 @@ bool tree_sitter_swift_external_scanner_scan(
     // Every symbol is valid during error recovery, so what these say about the place is not true there.
     static const enum TokenType CONTEXT_MARKERS[] = {
         IN_STRING_LITERAL,  MODIFIER_MARKER,       POSTFIX_IF_MARKER,       AWAIT_NAME,
+        ACCESSOR_MARKER,
         POSTFIX_THREE_DOT,  POSTFIX_OPERATOR,      NOT_CALLABLE_MARKER,     GENERIC_ARGUMENTS_END,
         MACRO_NAME_MARKER,  QUEST_AFTER_COMMENT,   GENERIC_ARGUMENTS_START, NOT_GENERIC_MARKER,
         INFIX_OPERATOR_MARKER,

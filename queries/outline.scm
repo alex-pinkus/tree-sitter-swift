@@ -57,6 +57,14 @@
     ) @item
 )
 
+(if_config_clause
+    member: (property_declaration
+        (value_binding_pattern) @name
+        name: (pattern) @name
+        (type_annotation)? @name
+    ) @item
+)
+
 (
     (protocol_function_declaration) @name
 ) @item

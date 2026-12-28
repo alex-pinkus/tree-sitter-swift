@@ -322,21 +322,24 @@ protocol Q {
       (inheritance_modifier))
     (type_identifier)
     (class_body
-      (directive
-        (simple_identifier))
-      (property_declaration
-        (modifiers
-          (visibility_modifier))
-        (value_binding_pattern)
-        (pattern
-          (simple_identifier))
-        (call_expression
-          (simple_identifier)
-          (call_suffix
-            (value_arguments))))
-      (directive)
-      (diagnostic)
-      (directive)
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (modifiers
+              (visibility_modifier))
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))
+        (if_config_clause
+          (directive)
+          (diagnostic))
+        (directive))
       (diagnostic)
       (macro_invocation
         (simple_identifier)

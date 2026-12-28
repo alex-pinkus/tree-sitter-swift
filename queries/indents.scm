@@ -49,7 +49,10 @@
 (init_declaration
   (modifiers
     .
-    (attribute)
+    [
+      (attribute)
+      (if_config_block)
+    ]
     (_)* @indent.branch))
 
 (init_declaration
@@ -67,14 +70,39 @@
 (modifiers
   (attribute) @indent.begin)
 
+(if_config_clause
+  (attribute) @indent.begin)
+
 (function_declaration
   (modifiers
     .
-    (attribute)
+    [
+      (attribute)
+      (if_config_block)
+    ]
     (_)* @indent.branch)
   .
   _ @indent.branch
   (#not-kind-eq? @indent.branch "type_parameters" "parameter"))
+
+; #if DEBUG
+; @something
+; #endif
+; func ...
+(function_declaration
+  (modifiers
+    (if_config_block
+      [
+        (if_config_clause
+          (attribute) @indent.branch)
+        (if_config_clause
+          (directive
+            [
+              "#elseif"
+              "#else"
+            ]) @indent.branch)
+        (directive) @indent.branch
+      ])))
 
 (ERROR
   [
@@ -150,6 +178,10 @@
   ")" @indent.branch @indent.end)
 
 (modifiers
+  (attribute
+    ")" @indent.branch @indent.end))
+
+(if_config_clause
   (attribute
     ")" @indent.branch @indent.end))
 
