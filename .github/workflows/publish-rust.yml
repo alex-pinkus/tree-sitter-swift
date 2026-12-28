@@ -21,9 +21,9 @@ jobs:
       url: 'https://crates.io/crates/tree-sitter-swift'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           toolchain: 'stable'
       - name: Set up tree-sitter CLI
