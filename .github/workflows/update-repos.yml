@@ -7,6 +7,7 @@ on:
 jobs:
   update_repository_versions:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/update-top-repos.sh

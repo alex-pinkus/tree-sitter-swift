@@ -1,14 +1,24 @@
 name: Check compilation on tree-sitter 0.19
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's earlier runs. Pushes to `main` each get their own group, so
+# every commit on `main` is still checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4

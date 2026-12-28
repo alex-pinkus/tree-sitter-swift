@@ -1,5 +1,8 @@
 name: Publish package to pypi
 
+permissions:
+  contents: read
+
 on:
   push:
     tags: ["release-*"]
