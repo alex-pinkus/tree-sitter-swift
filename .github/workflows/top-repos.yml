@@ -1,14 +1,24 @@
 name: Parse top repositories
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's earlier runs. Pushes to `main` each get their own group, so
+# every commit on `main` is still checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       matrix:
         repo:
@@ -75,7 +85,13 @@ jobs:
       - run: ./scripts/top-repos.sh ${{matrix.repo}}
   badge_gen:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
+    # The badge only changes on `main`, so pull requests skip this job instead of running it to a skipped step.
+    if: ${{ github.event_name == 'push' }}
+    # BYOB commits the badge to the `shields` branch.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - id: parse_rate

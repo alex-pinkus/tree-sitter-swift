@@ -1,5 +1,8 @@
 name: Publish `grammar.json` and `parser.c`
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -7,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js
