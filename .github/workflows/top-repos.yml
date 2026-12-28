@@ -75,11 +75,11 @@ jobs:
           - 51
           - 52
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "20.x"
+          node-version: "24.x"
           cache: "npm"
       - run: npm install
       - run: ./scripts/top-repos.sh ${{matrix.repo}}
@@ -93,12 +93,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: parse_rate
         run: echo "parse_rate=$(./scripts/calculate-parse-rate.sh)" >> "$GITHUB_OUTPUT"
       - name: BYOB
         if: ${{ github.event_name == 'push' }}
-        uses: RubbaBoy/BYOB@v1.3.0
+        uses: RubbaBoy/BYOB@24f464284c1fd32028524b59607d417a2e36fee7 # v1.3.0
         with:
           NAME: parse_rate
           LABEL: "Parse rate"
