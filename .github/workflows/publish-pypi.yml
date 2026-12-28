@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   pypi:
-    uses: tree-sitter/workflows/.github/workflows/package-pypi.yml@main
+    uses: tree-sitter/workflows/.github/workflows/package-pypi.yml@ae8b0ffd17af9af54cbdbc38c6950822e6bb350d # main
     secrets:
       PYPI_API_TOKEN: ${{secrets.PYPI_TOKEN}}
     with:
