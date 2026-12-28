@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "12 4 * * 0"
 
+# The script pushes a branch, opens a pull request for it, and dispatches the checks on that branch.
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
 jobs:
   update_repository_versions:
     runs-on: ubuntu-latest
