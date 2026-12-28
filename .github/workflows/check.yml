@@ -1,6 +1,8 @@
 name: Check compilation/bindings/style
 
 on:
+  # The weekly corpus update dispatches this on its branch, because its pull request does not start workflows.
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
