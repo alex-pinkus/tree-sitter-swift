@@ -17,7 +17,7 @@ To use the Rust crate, you'll add this to your `Cargo.toml`:
 
 ```
 tree-sitter = "0.25"
-tree-sitter-swift = "=0.7.6"
+tree-sitter-swift = "=0.7.7"
 ```
 
 Then you can use a `tree-sitter` parser with the language declared here:
@@ -38,7 +38,7 @@ To use this from NPM, you'll add similar dependencies to `package.json`:
 
 ```
 "dependencies: {
-  "tree-sitter-swift": "0.7.6",
+  "tree-sitter-swift": "0.7.7",
   "tree-sitter": "^0.22.1"
 }
 ```
@@ -63,7 +63,7 @@ Releases for Swift Package Manager include the checked-in generated parser, and 
 `-with-generated-files` suffix. To use one, name the suffix in your `Package.swift`:
 
 ```
-.package(url: "https://github.com/alex-pinkus/tree-sitter-swift", from: "0.7.6-with-generated-files")
+.package(url: "https://github.com/alex-pinkus/tree-sitter-swift", from: "0.7.7-with-generated-files")
 ```
 
 A requirement without the suffix, such as `from: "0.7.0"`, never selects generated code.
