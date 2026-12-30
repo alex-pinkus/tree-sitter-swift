@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 40
+#define TOKEN_COUNT 41
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -45,7 +45,8 @@ enum TokenType {
     POSTFIX_IF_MARKER,
     UNSAFE_OPERATOR,
     UNSAFE_BEFORE_BRACE,
-    IMPLICIT_MEMBER_MARKER
+    IMPLICIT_MEMBER_MARKER,
+    MULTI_HASH_REGEX_LITERAL
 };
 
 #define OPERATOR_COUNT 20
@@ -1553,6 +1554,43 @@ static enum TokenType find_possible_compiler_directive(TSLexer *lexer) {
 // The longest delimiter that Swift's compiler supports.
 #define MAX_RAW_STR_HASH_COUNT 255
 
+// Reads the rest of a regex literal such as `##/a/##`, from the `/` after its opening hashes. It ends at the first `/`
+// that `hash_count` hashes follow, and may contain line breaks only if one follows the opening `/`.
+static bool eat_multi_hash_regex(TSLexer *lexer, uint32_t hash_count, bool limit_search) {
+    advance(lexer);
+    bool is_multiline = lexer->lookahead == '\n' || lexer->lookahead == '\r';
+    uint32_t distance = 0;
+    while (lexer->lookahead != '\0') {
+        if (limit_search && ++distance > MAX_RAW_STR_RECOVERY_DISTANCE) {
+            return false;
+        }
+        if (!is_multiline && (lexer->lookahead == '\n' || lexer->lookahead == '\r')) {
+            return false;
+        }
+
+        int32_t current = lexer->lookahead;
+        advance(lexer);
+        if (current == '\\') {
+            // An escaped character cannot close the literal.
+            if (lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+                advance(lexer);
+            }
+        } else if (current == '/') {
+            uint32_t closing_count = 0;
+            while (lexer->lookahead == '#' && closing_count < hash_count) {
+                closing_count += 1;
+                advance(lexer);
+            }
+            if (closing_count == hash_count) {
+                lexer->mark_end(lexer);
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 static bool eat_raw_str_part(
     struct ScannerState *state,
     TSLexer *lexer,
@@ -1610,6 +1648,9 @@ static bool eat_raw_str_part(
             lexer->mark_end(lexer);
             *symbol_result = find_possible_compiler_directive(lexer);
             return true;
+        } else if (lexer->lookahead == '/' && valid_symbols[MULTI_HASH_REGEX_LITERAL]) {
+            *symbol_result = MULTI_HASH_REGEX_LITERAL;
+            return eat_multi_hash_regex(lexer, hash_count, is_recovering);
         } else {
             return false;
         }

@@ -1271,6 +1271,10 @@
         {
           "type": "SYMBOL",
           "name": "_oneline_regex_literal"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_multi_hash_regex_literal"
         }
       ]
     },
@@ -15494,6 +15498,10 @@
     {
       "type": "SYMBOL",
       "name": "_implicit_member_marker"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_multi_hash_regex_literal"
     }
   ],
   "inline": [

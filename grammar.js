@@ -384,6 +384,8 @@ module.exports = grammar({
     $._unsafe_before_brace,
     // Never produced. Valid only after the `.` of an implicit member, where `unsafe` is always a name: `.unsafe (x)`.
     $._implicit_member_marker,
+    // A regex literal delimited by two or more `#`, which the scanner reads whole in order to match their number.
+    $._multi_hash_regex_literal,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_effect_on_name],
   rules: {
@@ -573,7 +575,8 @@ module.exports = grammar({
       choice(
         $._extended_regex_literal,
         $._multiline_regex_literal,
-        $._oneline_regex_literal
+        $._oneline_regex_literal,
+        $._multi_hash_regex_literal
       ),
 
     _extended_regex_literal: ($) =>

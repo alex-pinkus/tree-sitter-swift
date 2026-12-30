@@ -1368,6 +1368,38 @@ let r = #/
       (simple_identifier))
     (regex_literal)))
 
+===
+Regex literals delimited by several hashes
+===
+
+f(##/a/#b/##, ##/c/##)
+let r = ###/a/##b\/###c/###
+let m = ##/
+  a /# b
+  /##
+
+---
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (regex_literal))
+        (value_argument
+          (regex_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
 ================================================================================
 Comment openers inside string literals are text
 ================================================================================
