@@ -32688,6 +32688,10 @@
     "named": false
   },
   {
+    "type": "_read",
+    "named": false
+  },
+  {
     "type": "actor",
     "named": false
   },
@@ -33223,6 +33227,10 @@
   },
   {
     "type": "yield",
+    "named": false
+  },
+  {
+    "type": "yielding",
     "named": false
   },
   {

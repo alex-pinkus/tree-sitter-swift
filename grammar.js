@@ -459,6 +459,8 @@ module.exports = grammar({
         // Accessors
         "borrow",
         "mutate",
+        "yielding",
+        "_read",
         $._parameter_ownership_modifier
       ),
     identifier: ($) => sep1($.simple_identifier, $._dot),
@@ -2754,9 +2756,18 @@ module.exports = grammar({
     modify_specifier: ($) => seq(optional($.mutation_modifier), "_modify"),
     // Preferred over a call of the same name.
     _borrow_specifier: ($) =>
-      prec.dynamic(1, seq(optional($.mutation_modifier), "borrow")),
+      prec.dynamic(
+        1,
+        seq(
+          optional($.mutation_modifier),
+          choice("_read", seq(optional("yielding"), "borrow"))
+        )
+      ),
     _mutate_specifier: ($) =>
-      prec.dynamic(1, seq(optional($.mutation_modifier), "mutate")),
+      prec.dynamic(
+        1,
+        seq(optional($.mutation_modifier), optional("yielding"), "mutate")
+      ),
     _getter_effects: ($) =>
       repeat1(choice($._async_keyword, $.throws_clause, $.throws)),
     operator_declaration: ($) =>

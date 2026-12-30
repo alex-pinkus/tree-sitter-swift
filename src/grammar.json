@@ -289,6 +289,14 @@
           "value": "mutate"
         },
         {
+          "type": "STRING",
+          "value": "yielding"
+        },
+        {
+          "type": "STRING",
+          "value": "_read"
+        },
+        {
           "type": "SYMBOL",
           "name": "_parameter_ownership_modifier"
         }
@@ -12959,8 +12967,34 @@
             ]
           },
           {
-            "type": "STRING",
-            "value": "borrow"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "_read"
+              },
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "STRING",
+                        "value": "yielding"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "borrow"
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -12977,6 +13011,18 @@
               {
                 "type": "SYMBOL",
                 "name": "mutation_modifier"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "yielding"
               },
               {
                 "type": "BLANK"
