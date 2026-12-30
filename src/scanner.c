@@ -119,10 +119,19 @@ static const struct {
     "actor async borrowing consuming convenience distributed dynamic final indirect infix lazy macro mutating " \
     "nonisolated nonmutating open optional override package postfix prefix required unowned weak"
 
+/// How many raw strings may be open at once, each in an interpolation of the one before it.
+#define MAX_RAW_STR_DEPTH 32
+
+struct RawString {
+    uint32_t hash_count;
+    // Whether the string is delimited by `"""`, and so may contain line breaks.
+    bool is_multiline;
+};
+
 struct ScannerState {
-    uint32_t ongoing_raw_str_hash_count;
-    // Whether the ongoing raw string is delimited by `"""`, and so may contain line breaks.
-    bool ongoing_raw_str_is_multiline;
+    // The raw strings that an interpolation has interrupted, the innermost last.
+    struct RawString raw_strs[MAX_RAW_STR_DEPTH];
+    uint32_t raw_str_depth;
     // One more than the column where a block comment ends, if that was the last token. Zero otherwise.
     uint32_t comment_end;
     // One more than the column of the token after that comment, and the first character of that token. An internal
@@ -154,8 +163,7 @@ void tree_sitter_swift_external_scanner_destroy(void *payload) {
 
 void tree_sitter_swift_external_scanner_reset(void *payload) {
     struct ScannerState *state = (struct ScannerState *)payload;
-    state->ongoing_raw_str_hash_count = 0;
-    state->ongoing_raw_str_is_multiline = false;
+    state->raw_str_depth = 0;
     state->comment_end = 0;
     state->after_comment = 0;
     state->after_comment_char = '\0';
@@ -176,17 +184,23 @@ static uint32_t read_u32(const char *buffer) {
     return value;
 }
 
-#define SERIALIZED_STATE_SIZE 18
+// The size of the state with no open raw strings, and of each of those.
+#define SERIALIZED_STATE_SIZE 13
+#define SERIALIZED_RAW_STR_SIZE 5
 
 unsigned tree_sitter_swift_external_scanner_serialize(void *payload, char *buffer) {
     struct ScannerState *state = (struct ScannerState *)payload;
-    write_u32(buffer, state->ongoing_raw_str_hash_count);
-    write_u32(buffer + 4, state->comment_end);
-    write_u32(buffer + 8, state->after_comment);
-    write_u32(buffer + 12, (uint32_t) state->after_comment_char);
-    buffer[16] = state->ongoing_raw_str_is_multiline;
-    buffer[17] = state->comment_has_line_break;
-    return SERIALIZED_STATE_SIZE;
+    write_u32(buffer, state->comment_end);
+    write_u32(buffer + 4, state->after_comment);
+    write_u32(buffer + 8, (uint32_t) state->after_comment_char);
+    buffer[12] = state->comment_has_line_break;
+    unsigned length = SERIALIZED_STATE_SIZE;
+    for (uint32_t i = 0; i < state->raw_str_depth; i++) {
+        write_u32(buffer + length, state->raw_strs[i].hash_count);
+        buffer[length + 4] = state->raw_strs[i].is_multiline;
+        length += SERIALIZED_RAW_STR_SIZE;
+    }
+    return length;
 }
 
 void tree_sitter_swift_external_scanner_deserialize(
@@ -194,17 +208,21 @@ void tree_sitter_swift_external_scanner_deserialize(
     const char *buffer,
     unsigned length
 ) {
+    tree_sitter_swift_external_scanner_reset(payload);
     if (length < SERIALIZED_STATE_SIZE) {
         return;
     }
 
     struct ScannerState *state = (struct ScannerState *)payload;
-    state->ongoing_raw_str_hash_count = read_u32(buffer);
-    state->comment_end = read_u32(buffer + 4);
-    state->after_comment = read_u32(buffer + 8);
-    state->after_comment_char = (int32_t) read_u32(buffer + 12);
-    state->ongoing_raw_str_is_multiline = buffer[16];
-    state->comment_has_line_break = buffer[17];
+    state->comment_end = read_u32(buffer);
+    state->after_comment = read_u32(buffer + 4);
+    state->after_comment_char = (int32_t) read_u32(buffer + 8);
+    state->comment_has_line_break = buffer[12];
+    for (unsigned i = SERIALIZED_STATE_SIZE; i + SERIALIZED_RAW_STR_SIZE <= length; i += SERIALIZED_RAW_STR_SIZE) {
+        struct RawString *raw_str = &state->raw_strs[state->raw_str_depth++];
+        raw_str->hash_count = read_u32(buffer + i);
+        raw_str->is_multiline = buffer[i + 4];
+    }
 }
 
 /// What the scanner is asked for, and what it has passed on the way to the next token.
@@ -1513,8 +1531,10 @@ static bool eat_raw_str_part(
     const bool *valid_symbols,
     TSSymbol *symbol_result
 ) {
-    uint32_t hash_count = state->ongoing_raw_str_hash_count;
-    bool is_multiline = state->ongoing_raw_str_is_multiline;
+    // After an interpolation, the string around it goes on. Inside one, another string may start.
+    bool is_continuing = valid_symbols[RAW_STR_CONTINUING_INDICATOR] && state->raw_str_depth > 0;
+    uint32_t hash_count = 0;
+    bool is_multiline = false;
     // The last quote consumed while reading the opening delimiter, which may also start the closing one.
     uint8_t opening_quote = '\0';
     if (!valid_symbols[RAW_STR_PART]) {
@@ -1526,7 +1546,7 @@ static bool eat_raw_str_part(
         advance(lexer);
         *symbol_result = eat_directive(lexer);
         return *symbol_result != HASH_SYMBOL;
-    } else if (hash_count == 0) {
+    } else if (!is_continuing) {
         // If this is a raw_str_part, it's the first one - look for hashes
         // Every symbol is valid during error recovery, which calls this again from each character that it skips.
         // Counting all of a long run of `#` each time would take time quadratic in its length, so give up on a
@@ -1547,7 +1567,6 @@ static bool eat_raw_str_part(
         if (lexer->lookahead == '"') {
             advance(lexer);
             // A multiline string opens with `"""` at the end of a line.
-            is_multiline = false;
             if (lexer->lookahead == '"') {
                 advance(lexer);
                 opening_quote = '"';
@@ -1571,20 +1590,19 @@ static bool eat_raw_str_part(
             return false;
         }
 
-    } else if (valid_symbols[RAW_STR_CONTINUING_INDICATOR]) {
-        // This is the end of an interpolation - now it's another raw_str_part. This is a synthetic
-        // marker to tell us that the grammar just consumed a `(` symbol to close a raw
-        // interpolation (since we don't want to fire on every `(` in existence). We don't have
-        // anything to do except continue.
     } else {
-        return false;
+        // This is the end of an interpolation - now it's another raw_str_part. The indicator is a synthetic
+        // marker to tell us that the grammar just consumed a `)` symbol to close a raw
+        // interpolation (since we don't want to fire on every `)` in existence).
+        hash_count = state->raw_strs[state->raw_str_depth - 1].hash_count;
+        is_multiline = state->raw_strs[state->raw_str_depth - 1].is_multiline;
     }
 
     // Every symbol is valid during error recovery, which calls this again from each character that it skips. A string
     // that is still open after an interpolation is searched for each time, and searching all of the rest of the file
     // would take time quadratic in its length, so limit how far to look then. A string that starts here is searched
     // for in full, so that a long one next to an error is still read.
-    bool limit_search = state->ongoing_raw_str_hash_count > 0 && valid_symbols[IMPLICIT_SEMI];
+    bool limit_search = is_continuing && valid_symbols[IMPLICIT_SEMI];
     uint32_t distance = 0;
 
     // We're in a state where anything other than `hash_count` hash symbols in a row should be eaten
@@ -1597,6 +1615,7 @@ static bool eat_raw_str_part(
     while (lexer->lookahead != '\0') {
         int32_t last_char = opening_quote;
         opening_quote = '\0';
+        uint32_t quote_count = 0;
         lexer->mark_end(lexer); // We always want to parse thru the start of the string so far
         // Advance through anything that isn't a hash symbol, because we want to count those.
         while (lexer->lookahead != '#' && lexer->lookahead != '\0') {
@@ -1609,6 +1628,7 @@ static bool eat_raw_str_part(
             }
 
             last_char = lexer->lookahead;
+            quote_count = last_char == '"' ? quote_count + 1 : 0;
             advance(lexer);
             if (last_char != '\\' || lexer->lookahead == '\\') {
                 // Mark a new end, but only if we didn't just advance past a `\` symbol, since we
@@ -1637,15 +1657,21 @@ static bool eat_raw_str_part(
             if (last_char == '\\' && lexer->lookahead == '(') {
                 // Interpolation case! Don't consume those chars; they get saved for grammar.js.
                 *symbol_result = RAW_STR_PART;
-                state->ongoing_raw_str_hash_count = hash_count;
-                state->ongoing_raw_str_is_multiline = is_multiline;
+                if (!is_continuing) {
+                    if (state->raw_str_depth == MAX_RAW_STR_DEPTH) {
+                        return false;
+                    }
+                    state->raw_strs[state->raw_str_depth++] =
+                        (struct RawString) {.hash_count = hash_count, .is_multiline = is_multiline};
+                }
                 return true;
-            } else if (last_char == '"') {
+            } else if (last_char == '"' && (!is_multiline || quote_count >= 3)) {
                 // The string is finished! Mark the end here, on the very last hash symbol.
                 lexer->mark_end(lexer);
                 *symbol_result = RAW_STR_END_PART;
-                state->ongoing_raw_str_hash_count = 0;
-                state->ongoing_raw_str_is_multiline = false;
+                if (is_continuing) {
+                    state->raw_str_depth--;
+                }
                 return true;
             }
             // Nothing special happened - let the string continue.
@@ -2236,7 +2262,7 @@ static bool scan_token(struct Scan *scan) {
         return true;
     }
     // During error recovery, an open raw string may go on here.
-    return valid[RAW_STR_CONTINUING_INDICATOR] && scan->state->ongoing_raw_str_hash_count > 0 &&
+    return valid[RAW_STR_CONTINUING_INDICATOR] && scan->state->raw_str_depth > 0 &&
            lexer->lookahead != '#' && eat_raw_str_part(scan->state, lexer, valid, &lexer->result_symbol);
 }
 

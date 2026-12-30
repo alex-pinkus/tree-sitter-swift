@@ -771,6 +771,102 @@ let b = 2
     (integer_literal)))
 
 ================================================================================
+Multiline raw strings that contain the end of a single-line one
+================================================================================
+
+let a = #"""
+  let b = #"x"#
+  say "y"# \#(z) ""#
+  """#
+let c = 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)))
+
+================================================================================
+Raw strings inside the interpolations of other raw strings
+================================================================================
+
+let a = #"a \#(#"b"#) c"#
+let b = ##"a \##(f(#"b \#("c") d"#)) e \##(g) h"##
+let c = #"""
+  a \#(#"b"#) c
+  """#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (raw_string_literal
+            (raw_str_end_part))))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (raw_string_literal
+                    (raw_str_part)
+                    (raw_str_interpolation
+                      (raw_str_interpolation_start)
+                      (interpolated_expression
+                        (line_string_literal
+                          (line_str_text))))
+                    (raw_str_end_part))))))))
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (raw_string_literal
+            (raw_str_end_part))))
+      (raw_str_end_part))))
+
+================================================================================
 Unicode escape sequences
 ================================================================================
 
