@@ -577,7 +577,12 @@ module.exports = grammar({
       ),
 
     _extended_regex_literal: ($) =>
-      seq($._hash_symbol, /\/((\/[^#])|[^\n])+\/#/),
+      // The body cannot contain `/#`, so the literal ends at the first one. An escape is a single unit, and a run of
+      // slashes belongs to the body unless a `#` follows it.
+      seq(
+        $._hash_symbol,
+        /\/([^\/\\\n]|\\[^\n]|\/+[^\/#\\\n]|\/+\\[^\n])+\/+#/
+      ),
 
     _multiline_regex_literal: ($) =>
       // The closing `/#` may be indented, as it is in practice.
