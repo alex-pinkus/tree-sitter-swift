@@ -14321,6 +14321,10 @@
         {
           "type": "STRING",
           "value": "nonmutating"
+        },
+        {
+          "type": "STRING",
+          "value": "__consuming"
         }
       ]
     },
@@ -14413,6 +14417,14 @@
         {
           "type": "STRING",
           "value": "isolated"
+        },
+        {
+          "type": "STRING",
+          "value": "__owned"
+        },
+        {
+          "type": "STRING",
+          "value": "__shared"
         }
       ]
     },

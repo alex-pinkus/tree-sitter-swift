@@ -2990,7 +2990,7 @@ module.exports = grammar({
       ),
     type_parameter_modifiers: ($) => repeat1($.attribute),
     function_modifier: ($) => choice("infix", "postfix", "prefix"),
-    mutation_modifier: ($) => choice("mutating", "nonmutating"),
+    mutation_modifier: ($) => choice("mutating", "nonmutating", "__consuming"),
     property_modifier: ($) =>
       choice("static", "dynamic", "optional", "class", "distributed"),
     inheritance_modifier: ($) => "final",
@@ -3004,7 +3004,15 @@ module.exports = grammar({
     ownership_modifier: ($) =>
       choice("weak", "unowned", "unowned(safe)", "unowned(unsafe)"),
     _parameter_ownership_modifier: ($) =>
-      choice("borrowing", "consuming", "sending", "isolated"),
+      choice(
+        "borrowing",
+        "consuming",
+        "sending",
+        "isolated",
+        // The older spellings of `consuming` and `borrowing`.
+        "__owned",
+        "__shared"
+      ),
     use_site_target: ($) =>
       seq(
         choice(

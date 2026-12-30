@@ -1181,6 +1181,9 @@ Parameter ownership modifiers in `func`
 func foo(_: borrowing Foo) {}
 func foo(_: consuming Foo) {}
 func foo(_: inout Foo) {}
+func foo(_: __owned Foo) {}
+func foo(_ x: __shared some P, __owned: Int) {}
+__consuming func foo() {}
 
 --------------------------------------------------------------------------------
 
@@ -1211,6 +1214,35 @@ func foo(_: inout Foo) {}
         (parameter_modifier))
       (user_type
         (type_identifier)))
+    (function_body))
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (parameter_modifiers
+        (parameter_modifier))
+      (user_type
+        (type_identifier)))
+    (function_body))
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (simple_identifier)
+      (parameter_modifiers
+        (parameter_modifier))
+      (opaque_type
+        (user_type
+          (type_identifier))))
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (function_body))
+  (function_declaration
+    (modifiers
+      (mutation_modifier))
+    (simple_identifier)
     (function_body)))
 
 ================================================================================
