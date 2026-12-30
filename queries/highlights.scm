@@ -114,6 +114,8 @@
   "willSet"
   "get"
   "_modify"
+  "borrow"
+  "mutate"
   "subscript"
   "let"
   "var"
