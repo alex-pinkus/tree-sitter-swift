@@ -88,6 +88,186 @@ Almost nested comments
   (multiline_comment))
 
 ================================================================================
+Block comments inside the value of a member
+================================================================================
+
+struct S {
+  var a = A.b/* c */.d
+  var e = f /* g */ + h
+  var i: T /* j */ { 1 }
+  init() /* k
+  */ { }
+}
+enum E {
+  static let a = b /* c */ + d
+  case e /* f */
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (navigation_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (multiline_comment)
+          (navigation_suffix
+            (simple_identifier))))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (additive_expression
+          (simple_identifier)
+          (multiline_comment)
+          (simple_identifier)))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (multiline_comment)
+        (computed_property
+          (statements
+            (integer_literal))))
+      (init_declaration
+        (multiline_comment)
+        (function_body))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (property_declaration
+        (modifiers
+          (property_modifier))
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (additive_expression
+          (simple_identifier)
+          (multiline_comment)
+          (simple_identifier)))
+      (enum_entry
+        (simple_identifier))
+      (multiline_comment))))
+
+================================================================================
+Comments between generic arguments and a member
+================================================================================
+
+let a = A<B> // c
+  /* d */
+  // e
+  .f
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (comment)
+      (multiline_comment)
+      (comment)
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
+Operators and keywords next to a comment
+================================================================================
+
+a = b/* c */? d : e
+f = g +/* h */ i
+j = k
+  -/* l */m
+n = o/* p */ + q
+/*** r ***/
+//*** s
+/* t */ u
+a = b as C
+as/* d */E
+f = { [
+/* g */ self] in
+consume self }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (ternary_expression
+      (simple_identifier)
+      (multiline_comment)
+      (simple_identifier)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (multiline_comment)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (multiline_comment)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (multiline_comment)
+      (simple_identifier)))
+  (multiline_comment)
+  (comment)
+  (multiline_comment)
+  (simple_identifier)
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (as_expression
+        (simple_identifier)
+        (as_operator)
+        (user_type
+          (type_identifier)))
+      (as_operator)
+      (multiline_comment)
+      (user_type
+        (type_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (lambda_literal
+      (capture_list
+        (multiline_comment)
+        (capture_list_item
+          (self_expression)))
+      (statements
+        (consume_expression
+          (self_expression))))))
+
+================================================================================
 Single line comment at the end of a non-empty file
 ================================================================================
 

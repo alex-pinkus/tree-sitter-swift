@@ -1678,6 +1678,33 @@ private actor CounterActor {
                           (value_arguments))))))))))))))
 
 ================================================================================
+`actor` as a name at the end of a line
+================================================================================
+
+func f() {
+  actor
+  as A
+  actor
+  return a
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (as_expression
+          (simple_identifier)
+          (as_operator)
+          (user_type
+            (type_identifier)))
+        (simple_identifier)
+        (control_transfer_statement
+          (simple_identifier))))))
+
+================================================================================
 #if directive inside enum body
 ================================================================================
 
@@ -2000,6 +2027,175 @@ class ForceUpdateEnacter {
                     (value_argument
                       (line_string_literal
                         (line_str_text)))))))))))))
+
+================================================================================
+Observers after a value that could take a closure
+================================================================================
+
+var a = b<T> { didSet { } }
+var c = d().e<T> { didSet { } }
+var f = if g { 1 } else { 2 } { didSet { } }
+var h = #i(j) { didSet { } }
+var k = #l { didSet { m } }
+var n = [o] { willSet { } }
+var p = unsafe { didSet { } }
+var q = -unsafe { didSet { } }
+var r = s { @t(u) didSet { } }
+var v = await unsafe { 1 }() { didSet { } }
+var w = try x() == y { willSet { } }
+struct S {
+  var z = a /* b */ { didSet { } }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (if_statement
+      (simple_identifier)
+      (statements
+        (integer_literal))
+      (else)
+      (statements
+        (integer_literal)))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (simple_identifier))))))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (array_literal
+      (simple_identifier))
+    (willset_didset_block
+      (willset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (lambda_literal
+        (statements
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (simple_identifier))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier)
+    (willset_didset_block
+      (didset_clause
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (await_expression
+      (unsafe_expression
+        (call_expression
+          (lambda_literal
+            (statements
+              (integer_literal)))
+          (call_suffix
+            (value_arguments)))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (equality_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (simple_identifier)))
+    (willset_didset_block
+      (willset_clause)))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (simple_identifier)
+        (multiline_comment)
+        (willset_didset_block
+          (didset_clause))))))
 
 ================================================================================
 Distributed actors and functions

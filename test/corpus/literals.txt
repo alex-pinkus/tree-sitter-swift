@@ -1036,6 +1036,100 @@ let _ = [/^,x// c
       (comment))))
 
 ================================================================================
+Regex literals after a prefix operator and between their delimiters
+================================================================================
+
+a = !/b/
+c = f(#/d/#, #/e\/#/#)
+a = ^/b/
+c = |>-/d e/.f
+g(%/h/, >/i|j/)
+k = l^/m
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (regex_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (regex_literal))
+          (value_argument
+            (regex_literal))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (regex_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (navigation_expression
+        (regex_literal)
+        (navigation_suffix
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (prefix_expression
+            (custom_operator)
+            (regex_literal)))
+        (value_argument
+          (prefix_expression
+            (custom_operator)
+            (regex_literal))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier))))
+
+================================================================================
+A dictionary whose value starts like a suppressed type
+================================================================================
+
+a = [b: ~c]
+d = [e: ~f].g
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (dictionary_literal
+      (simple_identifier)
+      (prefix_expression
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (dictionary_literal
+        (simple_identifier)
+        (prefix_expression
+          (simple_identifier)))
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
 Multiline regex literals
 ================================================================================
 
