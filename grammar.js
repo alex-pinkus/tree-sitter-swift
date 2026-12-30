@@ -1976,7 +1976,7 @@ module.exports = grammar({
         seq(
           "for",
           optional($.try_operator),
-          optional($._await_operator),
+          optional($.await_operator),
           optional($._unsafe_operator),
           field("item", alias($._binding_pattern_no_expr, $.pattern)),
           optional($.type_annotation),
@@ -1986,6 +1986,8 @@ module.exports = grammar({
           $._block
         )
       ),
+    // Marks a `for await` loop, which has no `await_expression` to say so.
+    await_operator: ($) => seq($._await_operator),
     _for_statement_collection: ($) =>
       // If this expression has "await" or "unsafe", this triggers some special-cased logic to prefer function calls.
       // We prefer the opposite, though, since function calls may contain trailing code blocks, which are undesirable

@@ -3207,6 +3207,11 @@
     }
   },
   {
+    "type": "await_operator",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "bang",
     "named": true,
     "fields": {}
@@ -12214,6 +12219,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "await_operator",
+          "named": true
+        },
         {
           "type": "statements",
           "named": true

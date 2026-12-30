@@ -8281,7 +8281,7 @@
             "members": [
               {
                 "type": "SYMBOL",
-                "name": "_await_operator"
+                "name": "await_operator"
               },
               {
                 "type": "BLANK"
@@ -8355,6 +8355,15 @@
           }
         ]
       }
+    },
+    "await_operator": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_await_operator"
+        }
+      ]
     },
     "_for_statement_collection": {
       "type": "CHOICE",
