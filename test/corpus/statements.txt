@@ -1756,6 +1756,82 @@ do {
         (simple_identifier)))))
 
 ================================================================================
+Expressions as patterns in a `catch`
+================================================================================
+
+do { } catch a.b(c.d) { e }
+do { } catch try f().g as H { i }
+do { } catch .j where k, l > (m) { n }
+do { } catch o { p }.q { r }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (do_statement
+    (catch_block
+      (catch_keyword)
+      (pattern
+        (user_type
+          (type_identifier))
+        (simple_identifier)
+        (pattern
+          (user_type
+            (type_identifier))
+          (simple_identifier)))
+      (statements
+        (simple_identifier))))
+  (do_statement
+    (catch_block
+      (catch_keyword)
+      (pattern
+        (try_expression
+          (try_operator)
+          (as_expression
+            (navigation_expression
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments)))
+              (navigation_suffix
+                (simple_identifier)))
+            (as_operator)
+            (user_type
+              (type_identifier)))))
+      (statements
+        (simple_identifier))))
+  (do_statement
+    (catch_block
+      (catch_keyword)
+      (pattern
+        (simple_identifier))
+      (where_clause
+        (where_keyword)
+        (simple_identifier))
+      (pattern
+        (comparison_expression
+          (simple_identifier)
+          (tuple_expression
+            (simple_identifier))))
+      (statements
+        (simple_identifier))))
+  (do_statement
+    (catch_block
+      (catch_keyword)
+      (pattern
+        (navigation_expression
+          (constructor_expression
+            (user_type
+              (type_identifier))
+            (constructor_suffix
+              (lambda_literal
+                (statements
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier))))
+      (statements
+        (simple_identifier)))))
+
+================================================================================
 Discard self
 ================================================================================
 
@@ -1934,6 +2010,80 @@ someLabel: if a.isEmpty, let b = getB() {
         (value_arguments)))))
 
 ================================================================================
+Literals and operations as patterns in a condition
+================================================================================
+
+if case 1 = a { }
+if case "b": T = c, case true? = d { }
+if case a * b = c { d }
+if case $0.e = f { g }
+for case h * i in j { k }
+if case true.a = b { }
+if "c".d { }
+if case 1.e(f) = g { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (integer_literal)
+    (simple_identifier))
+  (if_statement
+    (line_string_literal
+      (line_str_text))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (simple_identifier)
+    (boolean_literal)
+    (simple_identifier))
+  (if_statement
+    (multiplicative_expression
+      (simple_identifier)
+      (simple_identifier))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (user_type
+      (type_identifier))
+    (simple_identifier)
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (for_statement
+    (pattern
+      (multiplicative_expression
+        (simple_identifier)
+        (simple_identifier)))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (navigation_expression
+      (boolean_literal)
+      (navigation_suffix
+        (simple_identifier)))
+    (simple_identifier))
+  (if_statement
+    (navigation_expression
+      (line_string_literal
+        (line_str_text))
+      (navigation_suffix
+        (simple_identifier))))
+  (if_statement
+    (call_expression
+      (navigation_expression
+        (integer_literal)
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))))
+    (simple_identifier)))
+
+================================================================================
 If let on multiple lines
 ================================================================================
 
@@ -2070,6 +2220,43 @@ func doSomething() async throws {
               (simple_identifier))))
         (control_transfer_statement
           (simple_identifier))))))
+
+================================================================================
+Try and await on a closure call before an operator and a block
+================================================================================
+
+func f() {
+  if try await g().m { 1 } < h() { }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (try_expression
+            (try_operator)
+            (await_expression
+              (comparison_expression
+                (call_expression
+                  (navigation_expression
+                    (call_expression
+                      (simple_identifier)
+                      (call_suffix
+                        (value_arguments)))
+                    (navigation_suffix
+                      (simple_identifier)))
+                  (call_suffix
+                    (lambda_literal
+                      (statements
+                        (integer_literal)))))
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments)))))))))))
 
 ================================================================================
 Function type on the line after an attribute
@@ -2515,6 +2702,518 @@ func g() {
                     (value_arguments
                       (value_argument
                         (simple_identifier)))))))))))))
+
+================================================================================
+A member at the start of a line after a condition's block
+================================================================================
+
+func f() {
+  if a { }
+  .b { }
+}
+func g() {
+  while a { }
+  .b { }
+}
+func h() {
+  if a { }
+  -b
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (lambda_literal))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (while_statement
+          (simple_identifier))
+        (call_expression
+          (prefix_expression
+            (simple_identifier))
+          (call_suffix
+            (lambda_literal))))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (simple_identifier))
+        (prefix_expression
+          (simple_identifier))))))
+
+================================================================================
+A `where` or `else` on the line after a closure
+================================================================================
+
+for a in b(c) { d }
+{ e }
+where f() { }
+a = if b { }() { } 
+else { }
+guard let c = d
+else { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier)))))
+    (where_clause
+      (where_keyword)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (if_statement
+      (call_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal)))
+        (call_suffix
+          (value_arguments)))
+      (else)))
+  (guard_statement
+    (value_binding_pattern)
+    (simple_identifier)
+    (simple_identifier)
+    (else)))
+
+================================================================================
+A closure on the line after a statement that ends in a brace
+================================================================================
+
+do { }
+{ a }()
+func b() { }
+{ c }()
+struct S { }
+{ d }()
+let e = if f { 1 } else { 2 }
+{ g }()
+func h() {
+  while try 1 { }
+  { a }()
+  for b in c { }
+  { d }()
+  while a { 1 }
+  { 2 }
+}
+switch a {
+case b:
+  while true { }
+  { c }()
+default:
+  do { }
+  { d }()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (do_statement)
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (function_declaration
+    (simple_identifier)
+    (function_body))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (class_declaration
+    (type_identifier)
+    (class_body))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (if_statement
+      (simple_identifier)
+      (statements
+        (integer_literal))
+      (else)
+      (statements
+        (integer_literal))))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (while_statement
+          (try_expression
+            (try_operator)
+            (integer_literal)))
+        (call_expression
+          (lambda_literal
+            (statements
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))
+        (for_statement
+          (pattern
+            (simple_identifier))
+          (simple_identifier))
+        (call_expression
+          (lambda_literal
+            (statements
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))
+        (while_statement
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (statements
+            (integer_literal))))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (while_statement
+          (boolean_literal))
+        (call_expression
+          (lambda_literal
+            (statements
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (do_statement)
+        (call_expression
+          (lambda_literal
+            (statements
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+A closure on the line after an expression that takes none
+================================================================================
+
+a = 1
+{ b }()
+c = d as T
+{ e }()
+j { k }
+{ l }()
+f = A<T> { g }
+{ h }()
+()
+{ a }
+{ b }
+(c, d)
+{ e }()
+(f)
+{ g }
+-a.b { c }.d { e }
+{ f }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (integer_literal))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (simple_identifier)
+      (as_operator)
+      (user_type
+        (type_identifier))))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (constructor_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (constructor_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (tuple_expression)
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (tuple_expression
+    (simple_identifier)
+    (simple_identifier))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (tuple_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (prefix_expression
+    (call_expression
+      (navigation_expression
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (lambda_literal
+    (statements
+      (simple_identifier))))
+
+================================================================================
+A closure on the line after an expression that takes it
+================================================================================
+
+a
+{ b }
+c.d
+{ e }
+f(g)
+{ h }
+i!
+{ j }
+k(l) { m }
+{ n }
+a = b { c } as D
+{ e }
+f<G>(h) { i }
+{ j }
+{ k }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (postfix_expression
+      (simple_identifier)
+      (bang))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (call_expression
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))
+        (lambda_literal
+          (statements
+            (simple_identifier)))))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (as_operator)
+      (user_type
+        (type_identifier))))
+  (lambda_literal
+    (statements
+      (simple_identifier)))
+  (call_expression
+    (constructor_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (constructor_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))
+        (lambda_literal
+          (statements
+            (simple_identifier)))))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (lambda_literal
+    (statements
+      (simple_identifier))))
+
+================================================================================
+A member on the line after a comment and a block
+================================================================================
+
+for a in b() { }
+/* c */ .d { }
+if e { } /* f
+*/ [g].h { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments))))
+  (multiline_comment)
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal)))
+  (if_statement
+    (simple_identifier))
+  (multiline_comment)
+  (call_expression
+    (navigation_expression
+      (array_type
+        (user_type
+          (type_identifier)))
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal))))
 
 ================================================================================
 Labeled trailing closures on new lines
@@ -2987,6 +3686,277 @@ func load() async throws {
                     (simple_identifier)))))))))))
 
 ================================================================================
+Try, await and unsafe on any operand before a block
+================================================================================
+
+func f() async throws {
+  if try self { }
+  if await x!, try !y { } else { }
+  if a && try b { }
+  if let c = d ?? await .e { }
+  while p || unsafe q { }
+  for i in 0..<await n { }
+  for y in x where try z { }
+  switch a == try await b.c { default: break }
+  do { } catch let e where await e.isFatal { }
+  if a ? b : try c as? D { }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (throws)
+    (function_body
+      (statements
+        (if_statement
+          (try_expression
+            (try_operator)
+            (self_expression)))
+        (if_statement
+          (await_expression
+            (postfix_expression
+              (simple_identifier)
+              (bang)))
+          (try_expression
+            (try_operator)
+            (prefix_expression
+              (bang)
+              (simple_identifier)))
+          (else))
+        (if_statement
+          (conjunction_expression
+            (simple_identifier)
+            (try_expression
+              (try_operator)
+              (simple_identifier))))
+        (if_statement
+          (value_binding_pattern)
+          (simple_identifier)
+          (nil_coalescing_expression
+            (simple_identifier)
+            (await_expression
+              (prefix_expression
+                (simple_identifier)))))
+        (while_statement
+          (disjunction_expression
+            (simple_identifier)
+            (unsafe_expression
+              (simple_identifier))))
+        (for_statement
+          (pattern
+            (simple_identifier))
+          (range_expression
+            (integer_literal)
+            (await_expression
+              (simple_identifier))))
+        (for_statement
+          (pattern
+            (simple_identifier))
+          (simple_identifier)
+          (where_clause
+            (where_keyword)
+            (try_expression
+              (try_operator)
+              (simple_identifier))))
+        (switch_statement
+          (equality_expression
+            (simple_identifier)
+            (try_expression
+              (try_operator)
+              (await_expression
+                (navigation_expression
+                  (simple_identifier)
+                  (navigation_suffix
+                    (simple_identifier))))))
+          (switch_entry
+            (default_keyword)
+            (statements
+              (control_transfer_statement))))
+        (do_statement
+          (catch_block
+            (catch_keyword)
+            (pattern
+              (value_binding_pattern)
+              (simple_identifier))
+            (where_clause
+              (where_keyword)
+              (await_expression
+                (navigation_expression
+                  (simple_identifier)
+                  (navigation_suffix
+                    (simple_identifier)))))))
+        (if_statement
+          (ternary_expression
+            (simple_identifier)
+            (simple_identifier)
+            (try_expression
+              (try_operator)
+              (as_expression
+                (simple_identifier)
+                (as_operator)
+                (user_type
+                  (type_identifier))))))))))
+
+================================================================================
+Two closures before a block
+================================================================================
+
+if try consume g { 1 } { 2 }
+if await x.g { 1 } { 2 }
+while a && try g { 1 } { 2 }
+if unsafe g { 1 }, b { 2 }
+if g { 1 } { 2 }
+if a(b) { c } { d } + e { f }
+if #g { h } { i } { j }
+if k { l } as M == unsafe { n }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (try_expression
+      (try_operator)
+      (consume_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (await_expression
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (while_statement
+    (conjunction_expression
+      (simple_identifier)
+      (try_expression
+        (try_operator)
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (unsafe_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (simple_identifier)
+    (statements
+      (integer_literal)))
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal)))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (additive_expression
+      (call_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))
+            (lambda_literal
+              (statements
+                (simple_identifier)))))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (call_expression
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier)))))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (equality_expression
+      (as_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (simple_identifier)))))
+        (as_operator)
+        (user_type
+          (type_identifier)))
+      (simple_identifier))
+    (statements
+      (simple_identifier))))
+
+================================================================================
+Try covers the whole condition
+================================================================================
+
+if try a == b && c { }
+while try f(x).y != nil { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (try_expression
+      (try_operator)
+      (conjunction_expression
+        (equality_expression
+          (simple_identifier)
+          (simple_identifier))
+        (simple_identifier))))
+  (while_statement
+    (try_expression
+      (try_operator)
+      (infix_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (custom_operator)
+        (nil_literal)))))
+
+================================================================================
 Try and await on a generic type's initializer in a condition
 ================================================================================
 
@@ -3135,6 +4105,47 @@ let y = try #require(x) { $0 }
           (lambda_literal
             (statements
               (simple_identifier))))))))
+
+================================================================================
+A member on the line after a macro's closure in a condition
+================================================================================
+
+if #a { b }
+.c { d }
+if #e(f) { g }
+.h { i }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (navigation_expression
+      (macro_invocation
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (navigation_suffix
+        (simple_identifier)))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))))
+    (statements
+      (simple_identifier)))
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier))))))
 
 ================================================================================
 Try on a literal in a condition or switch subject
@@ -3336,17 +4347,17 @@ If try
 
 (source_file
   (if_statement
-    (conjunction_expression
+    (try_expression
+      (try_operator)
       (conjunction_expression
-        (try_expression
-          (try_operator)
+        (conjunction_expression
           (equality_expression
             (simple_identifier)
-            (nil_literal)))
-        (simple_identifier))
-      (prefix_expression
-        (bang)
-        (simple_identifier)))
+            (nil_literal))
+          (simple_identifier))
+        (prefix_expression
+          (bang)
+          (simple_identifier))))
     (statements
       (control_transfer_statement
         (simple_identifier)))))
@@ -3539,6 +4550,23 @@ while case 0... = x { a }
   (while_statement
     (open_end_range_expression
       (integer_literal))
+    (simple_identifier)
+    (statements
+      (simple_identifier))))
+
+================================================================================
+Optional enum case in `if case`
+================================================================================
+
+if case A.b? = x { a }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (user_type
+      (type_identifier))
+    (simple_identifier)
     (simple_identifier)
     (statements
       (simple_identifier))))
@@ -5171,6 +6199,45 @@ async let bar = 66
     (integer_literal)))
 
 ================================================================================
+Async let on the line after a type
+================================================================================
+
+let a: A
+async let b = c
+d = e as A.B
+async let f = g
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (simple_identifier)
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier)))
+
+================================================================================
 Actor is a legal identifier
 ================================================================================
 
@@ -5343,6 +6410,24 @@ for try await unsafe x in try await seq() {
             (value_arguments
               (value_argument
                 (simple_identifier)))))))))
+
+================================================================================
+For await unsafe with a case pattern
+================================================================================
+
+for await unsafe case let x? in try seq { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (for_statement
+    (await_operator)
+    (pattern
+      (value_binding_pattern)
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (simple_identifier))))
 
 ================================================================================
 Guard statement with two unsafe bindings
@@ -5592,6 +6677,97 @@ func f() {
               (control_transfer_statement))))))))
 
 ================================================================================
+Unsafe and await as names after a prefix operator or `consume`
+================================================================================
+
+!unsafe { a }?.b<T>.c
+if -unsafe { d }
+if ..<unsafe { e } { }
+if consume unsafe { f }
+.g { }
+a = -await(b)
+if !await { c }
+do { } catch where -unsafe { a }
+.b { c }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (prefix_expression
+    (bang)
+    (navigation_expression
+      (navigation_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (simple_identifier)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (if_statement
+    (prefix_expression
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (open_start_range_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (simple_identifier)))))))
+  (if_statement
+    (consume_expression
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))))))
+  (if_statement
+    (prefix_expression
+      (bang)
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (do_statement
+    (catch_block
+      (catch_keyword)
+      (where_clause
+        (where_keyword)
+        (prefix_expression
+          (simple_identifier)))
+      (statements
+        (simple_identifier))))
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier))))))
+
+================================================================================
 Await binary comparison in an if condition
 ================================================================================
 
@@ -5692,6 +6868,71 @@ func f(_ a: Bool, _ b: Bool, _ c: Bool) async -> Bool {
               (boolean_literal))))
         (control_transfer_statement
           (boolean_literal))))))
+
+================================================================================
+Try, await and unsafe cover everything to their right
+================================================================================
+
+let v = try f()!
+let w = try await f().x == b
+let x = unsafe f(y) ?? b
+try l[n] = y
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (postfix_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (bang))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (await_expression
+        (equality_expression
+          (navigation_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (navigation_suffix
+              (simple_identifier)))
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (nil_coalescing_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier)))))
+        (simple_identifier))))
+  (try_expression
+    (try_operator)
+    (assignment
+      (directly_assignable_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments
+              (value_argument
+                (simple_identifier))))))
+      (simple_identifier))))
 
 ================================================================================
 Consume binary comparison in a while condition
@@ -5858,6 +7099,139 @@ func f() {
                     (integer_literal)))))))))))
 
 ================================================================================
+Consume covers every suffix of its operand
+================================================================================
+
+if try consume g { 1 }.h { 2 }, b { 3 }
+if await copy x.f(x) { 1 }! { 2 }
+if consume g { 1 }.h { 2 } { 3 }
+let v = consume g { 1 }.h { 2 }
+try consume a + b { 1 }
+let z = [a] { 1 }
+h(try await unsafe g { 1 }) { 2 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (try_expression
+      (try_operator)
+      (consume_expression
+        (call_expression
+          (navigation_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal)))))
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))))
+    (simple_identifier)
+    (statements
+      (integer_literal)))
+  (if_statement
+    (await_expression
+      (consume_expression
+        (postfix_expression
+          (call_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (bang))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (consume_expression
+      (call_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (consume_expression
+      (call_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (try_expression
+    (try_operator)
+    (additive_expression
+      (consume_expression
+        (simple_identifier))
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (array_literal
+        (simple_identifier))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (try_expression
+            (try_operator)
+            (await_expression
+              (unsafe_expression
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (lambda_literal
+                      (statements
+                        (integer_literal))))))))))
+      (lambda_literal
+        (statements
+          (integer_literal))))))
+
+================================================================================
 Consume binary operand in a condition followed by two blocks
 ================================================================================
 
@@ -5866,18 +7240,18 @@ if consume a + b { 1 } { 2 }
 --------------------------------------------------------------------------------
 
 (source_file
-  (call_expression
-    (if_statement
-      (additive_expression
-        (consume_expression
-          (simple_identifier))
+  (if_statement
+    (additive_expression
+      (consume_expression
         (simple_identifier))
-      (statements
-        (integer_literal)))
-    (call_suffix
-      (lambda_literal
-        (statements
-          (integer_literal))))))
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal))))
 
 ================================================================================
 Generic initializer under unsafe or consume in a condition
@@ -6029,14 +7403,11 @@ if consume !a {}
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR
-    (consume_expression
-      (call_expression
-        (prefix_expression
-          (bang)
-          (simple_identifier))
-        (call_suffix
-          (lambda_literal))))))
+  (if_statement
+    (postfix_expression
+      (simple_identifier)
+      (bang))
+    (ERROR)))
 
 ================================================================================
 Consume operand cannot start with try
@@ -6047,19 +7418,15 @@ if consume try f() == b {}
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR
+  (if_statement
     (equality_expression
-      (try_expression
-        (try_operator)
+      (consume_expression
         (call_expression
           (simple_identifier)
+          (ERROR)
           (call_suffix
             (value_arguments))))
-      (constructor_expression
-        (user_type
-          (type_identifier))
-        (constructor_suffix
-          (lambda_literal))))))
+      (simple_identifier))))
 
 ================================================================================
 Consumption of a member operand cannot start with try
@@ -6070,22 +7437,18 @@ if consume try f().z == b {}
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR
+  (if_statement
     (equality_expression
-      (navigation_expression
-        (try_expression
-          (try_operator)
+      (consume_expression
+        (navigation_expression
           (call_expression
             (simple_identifier)
+            (ERROR)
             (call_suffix
-              (value_arguments))))
-        (navigation_suffix
-          (simple_identifier)))
-      (constructor_expression
-        (user_type
-          (type_identifier))
-        (constructor_suffix
-          (lambda_literal))))))
+              (value_arguments)))
+          (navigation_suffix
+            (simple_identifier))))
+      (simple_identifier))))
 
 ================================================================================
 Consumption of a postfix operand cannot start with try
@@ -6096,21 +7459,17 @@ if consume try f()! == b {}
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR
+  (if_statement
     (equality_expression
-      (postfix_expression
-        (try_expression
-          (try_operator)
+      (consume_expression
+        (postfix_expression
           (call_expression
             (simple_identifier)
+            (ERROR)
             (call_suffix
-              (value_arguments))))
-        (bang))
-      (constructor_expression
-        (user_type
-          (type_identifier))
-        (constructor_suffix
-          (lambda_literal))))))
+              (value_arguments)))
+          (bang)))
+      (simple_identifier))))
 
 ================================================================================
 Copy of a member operand cannot start with try
@@ -6121,22 +7480,18 @@ if copy try f().z == b {}
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR
+  (if_statement
     (equality_expression
-      (navigation_expression
-        (try_expression
-          (try_operator)
+      (consume_expression
+        (navigation_expression
           (call_expression
             (simple_identifier)
+            (ERROR)
             (call_suffix
-              (value_arguments))))
-        (navigation_suffix
-          (simple_identifier)))
-      (constructor_expression
-        (user_type
-          (type_identifier))
-        (constructor_suffix
-          (lambda_literal))))))
+              (value_arguments)))
+          (navigation_suffix
+            (simple_identifier))))
+      (simple_identifier))))
 
 ================================================================================
 Generic constructor members under condition markers
@@ -6231,6 +7586,273 @@ switch unsafe Box<Int>(x).flag { default: break }
       (default_keyword)
       (statements
         (control_transfer_statement)))))
+
+================================================================================
+A name with generic arguments before a block
+================================================================================
+
+func f() {
+  if a<T> { }
+  if a<T> { } { }
+}
+if a = try b<C> { d }
+for e in repeat try f<G> { h }
+for i in each j?.k<L> { m }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier)))))
+        (if_statement
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (lambda_literal)))))))
+  (if_statement
+    (assignment
+      (directly_assignable_expression
+        (simple_identifier))
+      (try_expression
+        (try_operator)
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))))
+    (statements
+      (simple_identifier)))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (value_pack_expansion
+      (try_expression
+        (try_operator)
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))))
+    (statements
+      (simple_identifier)))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (value_parameter_pack
+      (navigation_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier)))))
+    (statements
+      (simple_identifier))))
+
+================================================================================
+A pack expansion under `await` before a closure
+================================================================================
+
+each await a(b) { 1 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (value_parameter_pack
+    (await_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal))))))))
+
+================================================================================
+A tuple element of a dictionary before a block
+================================================================================
+
+if ([a: b]).0<C>! { d }.e { f }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (comparison_expression
+      (navigation_expression
+        (tuple_expression
+          (dictionary_literal
+            (simple_identifier)
+            (simple_identifier)))
+        (navigation_suffix
+          (integer_literal)))
+      (navigation_expression
+        (call_expression
+          (postfix_expression
+            (simple_identifier)
+            (custom_operator))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier))))
+    (statements
+      (simple_identifier))))
+
+================================================================================
+Generic arguments of an implicit member before a block
+================================================================================
+
+func f() {
+  if unsafe .a.b<T>(1) { 1 } { }
+  if try .a.b<T>(1) { }
+  if try a(b) { 1 } && consume c.d<T>(1) { }
+}
+let e = .a.0.b<T>(1)
+if .a.b<T> { }
+if .c?.d<T> { }
+.e { }
+if .f.g<A<T>>(h) { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_statement
+          (unsafe_expression
+            (prefix_expression
+              (constructor_expression
+                (user_type
+                  (type_identifier)
+                  (type_identifier)
+                  (type_arguments
+                    (user_type
+                      (type_identifier))))
+                (constructor_suffix
+                  (value_arguments
+                    (value_argument
+                      (integer_literal)))
+                  (lambda_literal
+                    (statements
+                      (integer_literal))))))))
+        (if_statement
+          (try_expression
+            (try_operator)
+            (prefix_expression
+              (constructor_expression
+                (user_type
+                  (type_identifier)
+                  (type_identifier)
+                  (type_arguments
+                    (user_type
+                      (type_identifier))))
+                (constructor_suffix
+                  (value_arguments
+                    (value_argument
+                      (integer_literal))))))))
+        (if_statement
+          (try_expression
+            (try_operator)
+            (conjunction_expression
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (simple_identifier)))
+                  (lambda_literal
+                    (statements
+                      (integer_literal)))))
+              (consume_expression
+                (constructor_expression
+                  (user_type
+                    (type_identifier)
+                    (type_identifier)
+                    (type_arguments
+                      (user_type
+                        (type_identifier))))
+                  (constructor_suffix
+                    (value_arguments
+                      (value_argument
+                        (integer_literal))))))))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (call_expression
+        (navigation_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (integer_literal)))
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))))
+  (if_statement
+    (prefix_expression
+      (user_type
+        (type_identifier)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (if_statement
+    (prefix_expression
+      (navigation_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (call_expression
+    (prefix_expression
+      (simple_identifier))
+    (call_suffix
+      (lambda_literal)))
+  (if_statement
+    (prefix_expression
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))))
+        (constructor_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier))))))))
 
 ================================================================================
 Forced generic constructors under condition markers
@@ -6696,8 +8318,9 @@ for p in try [a].map { $0 } { }
       (try_operator)
       (call_expression
         (navigation_expression
-          (array_literal
-            (simple_identifier))
+          (array_type
+            (user_type
+              (type_identifier)))
           (navigation_suffix
             (simple_identifier)))
         (call_suffix
@@ -6737,6 +8360,104 @@ switch value {
       (default_keyword)
       (statements
         (control_transfer_statement)))))
+
+================================================================================
+Expressions that start like a case pattern
+================================================================================
+
+switch a {
+case .b + c: d
+case A.b(c, d: .e): f
+case A<T>.g: h
+case (b)... || c: d
+case (e, f) == g: h
+case (i).j: k
+case (l, m): n
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (additive_expression
+            (prefix_expression
+              (simple_identifier))
+            (simple_identifier))))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (call_expression
+            (navigation_expression
+              (simple_identifier)
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier))
+                (value_argument
+                  (value_argument_label
+                    (simple_identifier))
+                  (prefix_expression
+                    (simple_identifier))))))))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (simple_identifier)))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (disjunction_expression
+            (open_end_range_expression
+              (tuple_expression
+                (simple_identifier)))
+            (simple_identifier))))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (equality_expression
+            (tuple_expression
+              (simple_identifier)
+              (simple_identifier))
+            (simple_identifier))))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (navigation_expression
+            (tuple_expression
+              (simple_identifier))
+            (navigation_suffix
+              (simple_identifier)))))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (pattern
+            (simple_identifier))
+          (pattern
+            (simple_identifier))))
+      (statements
+        (simple_identifier)))))
 
 ================================================================================
 Ranges from an implicit member in a case
@@ -6870,6 +8591,52 @@ switch value {
         (control_transfer_statement)))
     (switch_entry
       (default_keyword)
+      (statements
+        (control_transfer_statement)))))
+
+================================================================================
+Qualified cases inside a case pattern
+================================================================================
+
+switch value {
+case .some(A.B.c):
+  break
+}
+switch value {
+case .a(x: A.b, let c):
+  break
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)
+          (pattern
+            (user_type
+              (type_identifier)
+              (type_identifier))
+            (simple_identifier))))
+      (statements
+        (control_transfer_statement))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)
+          (simple_identifier)
+          (pattern
+            (user_type
+              (type_identifier))
+            (simple_identifier))
+          (pattern
+            (value_binding_pattern)
+            (simple_identifier))))
       (statements
         (control_transfer_statement)))))
 
@@ -7031,6 +8798,93 @@ if f(x) { 1 }
       (integer_literal))))
 
 ================================================================================
+A brace at the end of its line opens the block of a condition
+================================================================================
+
+if a { 1 }
+{
+  b
+}
+if c == d {
+  e
+}
+if f(g) { 1 }
+{ h }.i / unsafe {
+  j
+}
+if a() {
+}
+{ b } { }
+if [T]() { /* c
+*/ }
+{ d } { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal)))))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (equality_expression
+      (simple_identifier)
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (multiplicative_expression
+      (navigation_expression
+        (call_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (simple_identifier)))
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (simple_identifier)))))
+        (navigation_suffix
+          (simple_identifier)))
+      (simple_identifier))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments))))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal)))
+  (if_statement
+    (call_expression
+      (array_literal
+        (simple_identifier))
+      (call_suffix
+        (value_arguments)))
+    (multiline_comment))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal))))
+
+================================================================================
 Consume and copy on a name before a block
 ================================================================================
 
@@ -7121,6 +8975,48 @@ func f() {
             (else)
             (statements
               (integer_literal))))))))
+
+================================================================================
+Consume and each as names before a bracket or a dot
+================================================================================
+
+consume [a]
+b(each .c)
+switch d {
+case .e: each
+default: f
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (simple_identifier)))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (simple_identifier)))))
 
 ================================================================================
 Consume and copy keep a trailing closure outside a condition

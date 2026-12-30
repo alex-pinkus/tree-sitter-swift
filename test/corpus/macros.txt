@@ -202,6 +202,56 @@ let d = #m<A<B.C>, (Int) -> Void>
             (type_identifier)))))))
 
 ================================================================================
+An operator directly after a macro's angle brackets
+================================================================================
+
+#a<B>+++ { c }
+d(#e<F, G>+h, i)
+j = #k<any L>*m
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comparison_expression
+    (macro_invocation
+      (simple_identifier))
+    (call_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (comparison_expression
+            (macro_invocation
+              (simple_identifier))
+            (simple_identifier)))
+        (value_argument
+          (infix_expression
+            (simple_identifier)
+            (custom_operator)
+            (simple_identifier)))
+        (value_argument
+          (simple_identifier)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (multiplicative_expression
+      (macro_invocation
+        (simple_identifier)
+        (type_arguments
+          (existential_type
+            (user_type
+              (type_identifier)))))
+      (simple_identifier))))
+
+================================================================================
 Attribute before a freestanding macro
 ================================================================================
 

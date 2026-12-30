@@ -1008,6 +1008,83 @@ myInstance.registerCallbacks { } onCancelled: { }
       (lambda_literal))))
 
 ================================================================================
+Try on a second trailing closure
+================================================================================
+
+try A<T>() { 1 } { 2 }
+try { 1 } { 2 }
+try f(x) { 1 } { 2 }
+f(try A<T>.b { 1 })
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (try_expression
+    (try_operator)
+    (call_expression
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (constructor_suffix
+          (value_arguments)
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (try_expression
+    (try_operator)
+    (call_expression
+      (lambda_literal
+        (statements
+          (integer_literal)))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (try_expression
+    (try_operator)
+    (call_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (simple_identifier)))
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (try_expression
+            (try_operator)
+            (call_expression
+              (navigation_expression
+                (user_type
+                  (type_identifier)
+                  (type_arguments
+                    (user_type
+                      (type_identifier))))
+                (navigation_suffix
+                  (simple_identifier)))
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal)))))))))))
+
+================================================================================
 Return type fun
 ================================================================================
 
