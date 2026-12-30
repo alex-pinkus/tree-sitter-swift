@@ -1317,6 +1317,165 @@ print(thing.maybeGreeting!.definitely)
             (navigation_suffix
               (simple_identifier))))))))
 
+===
+Module selectors in expressions
+===
+
+Swift::print(1)
+let a = x.Swift::count
+let b = .Swift::max
+reduce(0, Swift::+)
+let k = \M::T.M::a
+let v = #Swift::line
+let t = Swift::Array<Int>.self
+M::x = 1
+outer: for y in M::z { break outer }
+
+---
+
+(source_file
+  (call_expression
+    (scoped_identifier
+      (module_selector)
+      (simple_identifier))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (module_selector)
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (scoped_identifier
+        (module_selector)
+        (simple_identifier))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (integer_literal))
+        (value_argument
+          (scoped_identifier
+            (module_selector))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (key_path_expression
+        (module_selector)
+        (type_identifier))
+      (navigation_suffix
+        (module_selector)
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (module_selector)
+      (simple_identifier)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (user_type
+        (module_selector)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (scoped_identifier
+        (module_selector)
+        (simple_identifier)))
+    (integer_literal))
+  (statement_label)
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (scoped_identifier
+      (module_selector)
+      (simple_identifier))
+    (statements
+      (control_transfer_statement
+        (simple_identifier)))))
+
+===
+Module selectors in types, patterns, attributes and imports
+===
+
+import struct Swift::Int
+import func Swift::+
+@Swift::MainActor func f(a: Swift::Array<M :: T>) {}
+switch s {
+case .M::a: break
+case M::E.b(let c): break
+}
+
+---
+
+(source_file
+  (import_declaration
+    (module_selector)
+    (identifier
+      (simple_identifier)))
+  (import_declaration
+    (module_selector))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (module_selector)
+          (type_identifier))))
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (user_type
+        (module_selector)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (module_selector)
+            (type_identifier)))))
+    (function_body))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (module_selector)
+          (simple_identifier)))
+      (statements
+        (control_transfer_statement)))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (user_type
+            (module_selector)
+            (type_identifier))
+          (simple_identifier)
+          (pattern
+            (value_binding_pattern)
+            (simple_identifier))))
+      (statements
+        (control_transfer_statement)))))
+
 ================================================================================
 Check expression
 ================================================================================

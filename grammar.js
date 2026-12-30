@@ -248,8 +248,8 @@ module.exports = grammar({
     [$.await_expression, $._await_before_block],
     [$.unsafe_expression, $._unsafe_before_block],
     // `A<T>.b`: a type, or a member of one.
-    [$._simple_user_type, $._navigable_type_expression],
-    [$._simple_user_type, $._specialized_type, $._navigable_type_expression],
+    [$._simple_user_type, $._navigable_generic_type],
+    [$._simple_user_type, $._specialized_type, $._navigable_generic_type],
     [$._simple_user_type, $._specialized_type, $._dotted_specialized_type],
     // `.a.b` before a `<`: a member compared, a type with generic arguments, or a method given some.
     [
@@ -791,14 +791,23 @@ module.exports = grammar({
       ),
     _simple_user_type: ($) =>
       choice(
-        alias($._type_name, $.type_identifier),
+        seq(
+          optional($.module_selector),
+          choice(alias($._type_name, $.type_identifier), $._generic_type_name)
+        ),
         // A pattern such as `$0.b` names a type. It takes no generic arguments.
         seq(
           alias(/\$[0-9]+/, $.type_identifier),
           optional($._not_generic_marker)
-        ),
-        $._generic_type_name
+        )
       ),
+    // The `Module::` that says which module's declaration a name refers to. Written without spaces it is one token,
+    // which is longer than, and so preferred to, the statement label `Module:`.
+    module_selector: ($) =>
+      choice(token(seq(LEXICAL_IDENTIFIER, "::")), seq($._type_name, "::")),
+    // A name in an expression, together with its module selector.
+    scoped_identifier: ($) =>
+      seq($.module_selector, field("name", $.simple_identifier)),
     // The dynamic precedence prefers generic arguments over comparisons: `Box<Int> { }` is not `Box < Int > { }`.
     _generic_type_name: ($) =>
       prec.dynamic(
@@ -808,11 +817,16 @@ module.exports = grammar({
     // A type name that ends in generic arguments, where a type without them would read as an
     // ordinary expression: `Set<Int>?.none`, `Box<Int>[0]`.
     _specialized_type: ($) =>
-      seq(optional($._user_type_prefix), $._generic_type_name),
+      seq(
+        optional($._user_type_prefix),
+        optional($.module_selector),
+        $._generic_type_name
+      ),
     // Any other type name.
     _unspecialized_type: ($) =>
       seq(
         optional($._user_type_prefix),
+        optional($.module_selector),
         alias($._type_name, $.type_identifier)
       ),
     // An optional generic type (`Set<Int>?.none`), shaped like the optional chain `Int?.none`.
@@ -1265,7 +1279,10 @@ module.exports = grammar({
           field("type", choice($._type, value_unlike_type($)))
         )
       ),
-    _navigable_type_expression: ($) => alias($._generic_type_name, $.user_type),
+    _navigable_type_expression: ($) =>
+      alias($._navigable_generic_type, $.user_type),
+    _navigable_generic_type: ($) =>
+      seq(optional($.module_selector), $._generic_type_name),
     _navigable_collection_type: ($) => choice($.array_type, $.dictionary_type),
     ...operator_rules(whole_value, ["open_start_range_expression"]),
     _range_operator: ($) =>
@@ -1565,6 +1582,7 @@ module.exports = grammar({
     navigation_suffix: ($) =>
       seq(
         $._dot,
+        optional($.module_selector),
         field(
           "suffix",
           choice(
@@ -1647,11 +1665,20 @@ module.exports = grammar({
             ),
             seq(
               optional(seq(field("name", $.value_argument_label), ":")),
-              field("value", whole_value($))
+              field(
+                "value",
+                choice(
+                  whole_value($),
+                  alias($._scoped_operator, $.scoped_identifier)
+                )
+              )
             )
           )
         )
       ),
+    // An operator with a module selector, which only an argument can be: `reduce(0, Swift::+)`.
+    _scoped_operator: ($) =>
+      seq($.module_selector, field("name", $._referenceable_operator)),
     try_expression: ($) => effect($.try_operator, whole_value($)),
     await_expression: ($) => effect($._await_operator, whole_value($)),
     _await_operator: ($) => alias("await", "await"),
@@ -1676,7 +1703,11 @@ module.exports = grammar({
         )
       ),
     _member_name_suffix: ($) =>
-      seq($._dot, field("suffix", choice($.simple_identifier, self_member($)))),
+      seq(
+        $._dot,
+        optional($.module_selector),
+        field("suffix", choice($.simple_identifier, self_member($)))
+      ),
     _tuple_index_suffix: ($) =>
       seq(
         $._dot,
@@ -1835,6 +1866,7 @@ module.exports = grammar({
           DYNAMIC_PRECS.call,
           seq(
             $._hash_symbol,
+            optional($.module_selector),
             $.simple_identifier,
             optional(choice($.type_arguments, $._macro_name_marker)),
             // A freestanding macro may take no arguments at all: `#isolation`
@@ -2306,7 +2338,11 @@ module.exports = grammar({
     _key_path_component: ($) =>
       prec.left(
         choice(
-          seq($.simple_identifier, repeat($._key_path_postfixes)),
+          seq(
+            optional($.module_selector),
+            $.simple_identifier,
+            repeat($._key_path_postfixes)
+          ),
           repeat1($._key_path_postfixes)
         )
       ),
@@ -2665,7 +2701,11 @@ module.exports = grammar({
         optional($.modifiers),
         "import",
         optional($._import_kind),
-        $.identifier
+        choice(
+          seq(optional($.module_selector), $.identifier),
+          // An operator can only be imported by name through a module selector.
+          seq($.module_selector, $._referenceable_operator)
+        )
       ),
     _import_kind: ($) =>
       choice(
@@ -3395,12 +3435,18 @@ module.exports = grammar({
         choice(
           // XXX the type should just be _type but that creates ambiguity. `A.b` is also an expression, and any weight
           // here would make too many of them types or values.
-          seq($.user_type, $._dot, $.simple_identifier),
+          seq(
+            $.user_type,
+            $._dot,
+            optional($.module_selector),
+            $.simple_identifier
+          ),
           prec.dynamic(
             4,
             seq(
               alias($._specialized_type, $.user_type),
               $._dot,
+              optional($.module_selector),
               $.simple_identifier
             )
           ),
@@ -3408,13 +3454,24 @@ module.exports = grammar({
           // patterns.
           prec.dynamic(
             -1000,
-            seq($.user_type, $._dot, $.simple_identifier, $._tuple_pattern)
+            seq(
+              $.user_type,
+              $._dot,
+              optional($.module_selector),
+              $.simple_identifier,
+              $._tuple_pattern
+            )
           ),
           // Outweighs reading `.a(b)` as a call. An expression that only starts like this, such as `.a + b`, has no
           // other reading.
           prec.dynamic(
             20,
-            seq($._dot, $.simple_identifier, optional($._tuple_pattern))
+            seq(
+              $._dot,
+              optional($.module_selector),
+              $.simple_identifier,
+              optional($._tuple_pattern)
+            )
           )
         )
       ),
@@ -3878,7 +3935,8 @@ function postfix_chain(name, root, { takes_closures = true } = {}) {
 function expression_name($) {
   return choice(
     $.simple_identifier,
-    prec.dynamic(-9, alias($._unsafe_name_before_brace, $.simple_identifier))
+    prec.dynamic(-9, alias($._unsafe_name_before_brace, $.simple_identifier)),
+    $.scoped_identifier
   );
 }
 
@@ -3886,6 +3944,7 @@ function expression_name($) {
 function implicit_member_name($) {
   return choice(
     $.simple_identifier,
+    $.scoped_identifier,
     alias($._implicit_member_chain, $.navigation_expression)
   );
 }
@@ -3984,9 +4043,18 @@ function key_path_root($) {
   return choice(
     seq(
       "\\",
-      optional(choice($._key_path_type_name, $.array_type, $.dictionary_type))
+      optional(
+        choice(
+          seq(optional($.module_selector), $._key_path_type_name),
+          $.array_type,
+          $.dictionary_type
+        )
+      )
     ),
-    prec.dynamic(20, seq("\\", $._generic_type_name))
+    prec.dynamic(
+      20,
+      seq("\\", optional($.module_selector), $._generic_type_name)
+    )
   );
 }
 
