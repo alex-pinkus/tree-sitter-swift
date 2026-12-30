@@ -1,14 +1,26 @@
 name: Parse top repositories
 
+permissions:
+  contents: read
+
 on:
+  # The weekly corpus update dispatches this on its branch, because its pull request does not start workflows.
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's earlier runs. Pushes to `main` each get their own group, so
+# every commit on `main` is still checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       matrix:
         repo:
@@ -65,24 +77,30 @@ jobs:
           - 51
           - 52
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "20.x"
+          node-version: "24.x"
           cache: "npm"
       - run: npm install
       - run: ./scripts/top-repos.sh ${{matrix.repo}}
   badge_gen:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
+    # The badge only changes on `main`, so pull requests skip this job instead of running it to a skipped step.
+    if: ${{ github.event_name == 'push' }}
+    # BYOB commits the badge to the `shields` branch.
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: parse_rate
         run: echo "parse_rate=$(./scripts/calculate-parse-rate.sh)" >> "$GITHUB_OUTPUT"
       - name: BYOB
         if: ${{ github.event_name == 'push' }}
-        uses: RubbaBoy/BYOB@v1.3.0
+        uses: RubbaBoy/BYOB@24f464284c1fd32028524b59607d417a2e36fee7 # v1.3.0
         with:
           NAME: parse_rate
           LABEL: "Parse rate"

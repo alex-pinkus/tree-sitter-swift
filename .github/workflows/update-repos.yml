@@ -4,11 +4,18 @@ on:
   schedule:
     - cron: "12 4 * * 0"
 
+# The script pushes a branch, opens a pull request for it, and dispatches the checks on that branch.
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
 jobs:
   update_repository_versions:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./scripts/update-top-repos.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

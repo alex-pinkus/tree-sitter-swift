@@ -3207,6 +3207,11 @@
     }
   },
   {
+    "type": "await_operator",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "bang",
     "named": true,
     "fields": {}
@@ -12214,6 +12219,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "await_operator",
+          "named": true
+        },
         {
           "type": "statements",
           "named": true
@@ -32679,6 +32688,10 @@
     "named": false
   },
   {
+    "type": "_read",
+    "named": false
+  },
+  {
     "type": "actor",
     "named": false
   },
@@ -33214,6 +33227,10 @@
   },
   {
     "type": "yield",
+    "named": false
+  },
+  {
+    "type": "yielding",
     "named": false
   },
   {

@@ -1,5 +1,8 @@
 name: Publish package to crates.io
 
+permissions:
+  contents: read
+
 on:
   push:
     tags: ["release-*"]
@@ -12,18 +15,19 @@ jobs:
   package:
     name: Publish Rust package
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: 'tree-sitter-swift'
       url: 'https://crates.io/crates/tree-sitter-swift'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: 'stable'
       - name: Set up tree-sitter CLI
-        uses: tree-sitter/setup-action/cli@v2
+        uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
       - name: Install dependencies
         run: |-
           JQ_SCRIPT='.dependencies | del(."node-addon-api", ."node-gyp-build") | length > 0'

@@ -1,26 +1,37 @@
 name: Check compilation/bindings/style
 
+permissions:
+  contents: read
+
 on:
+  # The weekly corpus update dispatches this on its branch, because its pull request does not start workflows.
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's earlier runs. Pushes to `main` each get their own group, so
+# every commit on `main` is still checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js 20.x
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20.x
+          node-version: 24.x
           cache: "npm"
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-          override: true
       - run: npm install
       - run: npm run ci
       - run: npm run test-ci
@@ -29,7 +40,7 @@ jobs:
         env:
           PREFIX: /tmp
       - run: cargo test
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: bindings/go/go.mod
           cache-dependency-path: bindings/go/go.sum
@@ -40,11 +51,12 @@ jobs:
   # The npm publish workflow builds the binding on Windows, where `node-gyp` runs `binding.gyp` through MSBuild.
   windows-build:
     runs-on: windows-2022
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: "npm"
@@ -53,11 +65,12 @@ jobs:
   # The npm publish workflow builds this too, on the same version of Node.
   wasm-build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
       - run: ./scripts/build-wasm.sh
