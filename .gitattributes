@@ -1,1 +1,2 @@
 test/highlight/* linguist-vendored
+test/corpus/crlf.txt -text
