@@ -3454,6 +3454,96 @@ guard let something = doThing(), something.isSpecial() else {
           (value_arguments))))))
 
 ================================================================================
+Values and ranges in `if case`
+================================================================================
+
+if case 200..<300 = response.code, response.code != 202 { a }
+if case -1 = x { a }
+if case "a"..."z" = x { a }
+if case nil = x { a }
+if case nil as Any? = x { a }
+if case true? = x { a }
+guard case .min..<0 = x else { return }
+while case ..<5 = x { a }
+while case 0... = x { a }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (range_expression
+      (integer_literal)
+      (integer_literal))
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (infix_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (custom_operator)
+      (integer_literal))
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (prefix_expression
+      (integer_literal))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (range_expression
+      (line_string_literal
+        (line_str_text))
+      (line_string_literal
+        (line_str_text)))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (nil_literal)
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (pattern
+      (nil_literal))
+    (optional_type
+      (user_type
+        (type_identifier)))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (if_statement
+    (boolean_literal)
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (guard_statement
+    (range_expression
+      (prefix_expression
+        (simple_identifier))
+      (integer_literal))
+    (simple_identifier)
+    (else)
+    (statements
+      (control_transfer_statement)))
+  (while_statement
+    (open_start_range_expression
+      (integer_literal))
+    (simple_identifier)
+    (statements
+      (simple_identifier)))
+  (while_statement
+    (open_end_range_expression
+      (integer_literal))
+    (simple_identifier)
+    (statements
+      (simple_identifier))))
+
+================================================================================
 Type annotation on `guard case let`
 ================================================================================
 

@@ -2879,10 +2879,18 @@ module.exports = grammar({
     // A range whose lower bound starts like a pattern (`.min..<0`, `(a + 1)...b`). The bound
     // is only known to be a range's once the operator appears.
     _pattern_range: ($) =>
-      seq(
-        field("start", $._pattern_range_start),
-        field("op", $._range_operator),
-        field("end", $._expression)
+      prec.right(
+        PRECS.range,
+        seq(
+          field("start", $._pattern_range_start),
+          field("op", $._range_operator),
+          field("end", $._expression)
+        )
+      ),
+    _pattern_open_start_range: ($) =>
+      prec.right(
+        PRECS.range,
+        seq($._range_operator, field("end", $._expression))
       ),
     _pattern_open_end_range: ($) =>
       prec.right(
@@ -2901,11 +2909,43 @@ module.exports = grammar({
         choice($._universally_allowed_pattern, $._expression),
         optional($._quest)
       ),
+    // A value or a range to compare against in `if case 200..<300 = code`. The `=` after it ends the pattern, rather than
+    // starting an assignment to it.
+    _value_pattern: ($) =>
+      prec(
+        1,
+        choice(
+          $._basic_literal,
+          $._value_optional_pattern,
+          alias($._operator_prefix_expression, $.prefix_expression),
+          // `if case nil as Any? = x`
+          seq(alias($._basic_literal, $.pattern), $._as, $._type),
+          $.range_expression,
+          alias($._pattern_open_start_range, $.open_start_range_expression),
+          alias($._value_open_end_range, $.open_end_range_expression),
+          alias($._pattern_range, $.range_expression)
+        )
+      ),
+    // `if case x? = y`. As an expression, `x?` could only be assigned to.
+    _value_optional_pattern: ($) =>
+      prec(
+        PRECS.navigation + 1,
+        seq($._expression, alias($._immediate_quest, "?"))
+      ),
+    // `=` can also be an operand, as in `reduce(0, =)`, so `if case 0... = x` has to prefer ending the range.
+    _value_open_end_range: ($) =>
+      prec(
+        PRECS.range + 1,
+        seq(
+          field("start", choice($._expression, $._pattern_range_start)),
+          $._three_dot_operator
+        )
+      ),
     _direct_or_indirect_binding: ($) =>
       seq(
         choice(
           $._binding_kind_and_pattern,
-          seq("case", $._binding_pattern_no_expr)
+          seq("case", choice($._binding_pattern_no_expr, $._value_pattern))
         ),
         optional($.type_annotation)
       ),
