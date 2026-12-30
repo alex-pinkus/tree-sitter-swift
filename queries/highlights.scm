@@ -116,6 +116,8 @@
   "_modify"
   "borrow"
   "mutate"
+  "_read"
+  "yielding"
   "subscript"
   "let"
   "var"

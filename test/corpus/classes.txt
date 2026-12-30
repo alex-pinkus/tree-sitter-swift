@@ -1483,6 +1483,83 @@ var b: Int { mutate.toggle() }
           (call_suffix
             (value_arguments)))))))
 
+===
+Read and yielding accessors
+===
+
+var x: Int { _read { yield y } _modify { yield &y } }
+var y: Int { yielding borrow { yield z } yielding mutate { yield &z } }
+var a: Int { _read }
+var b: Int { yielding.toggle() }
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (control_transfer_statement
+            (simple_identifier))))
+      (computed_modify
+        (modify_specifier)
+        (statements
+          (control_transfer_statement
+            (prefix_expression
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (control_transfer_statement
+            (simple_identifier))))
+      (computed_modify
+        (modify_specifier)
+        (statements
+          (control_transfer_statement
+            (prefix_expression
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
 ================================================================================
 Attributes on computed property declarations
 ================================================================================
