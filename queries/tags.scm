@@ -15,9 +15,9 @@
             )
             (init_declaration "init" @name)
             (deinit_declaration "deinit" @name)
-        ]
+        ] @definition.method
     )
-) @definition.method
+)
 
 (protocol_declaration
     (protocol_body
@@ -29,19 +29,9 @@
                 (parameter (simple_identifier) @name)
             )
             (init_declaration "init" @name)
-        ]
+        ] @definition.method
     )
-) @definition.method
-
-(class_declaration
-    (class_body
-        [
-            (property_declaration
-                (pattern (simple_identifier) @name)
-            )
-        ]
-    )
-) @definition.property
+)
 
 (property_declaration
     (pattern (simple_identifier) @name)
