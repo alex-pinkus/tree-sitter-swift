@@ -281,6 +281,14 @@
           "value": "weak"
         },
         {
+          "type": "STRING",
+          "value": "borrow"
+        },
+        {
+          "type": "STRING",
+          "value": "mutate"
+        },
+        {
           "type": "SYMBOL",
           "name": "_parameter_ownership_modifier"
         }
@@ -12660,18 +12668,46 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "getter_specifier"
-        },
-        {
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "_block"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "getter_specifier"
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_block"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "type": "BLANK"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_borrow_specifier"
+                  },
+                  "named": true,
+                  "value": "getter_specifier"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_block"
+                }
+              ]
             }
           ]
         }
@@ -12688,18 +12724,46 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "modify_specifier"
-        },
-        {
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "_block"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "modify_specifier"
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_block"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "type": "BLANK"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_mutate_specifier"
+                  },
+                  "named": true,
+                  "value": "modify_specifier"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_block"
+                }
+              ]
             }
           ]
         }
@@ -12862,6 +12926,56 @@
           "value": "_modify"
         }
       ]
+    },
+    "_borrow_specifier": {
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "mutation_modifier"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
+            "type": "STRING",
+            "value": "borrow"
+          }
+        ]
+      }
+    },
+    "_mutate_specifier": {
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "mutation_modifier"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
+            "type": "STRING",
+            "value": "mutate"
+          }
+        ]
+      }
     },
     "_getter_effects": {
       "type": "REPEAT1",
@@ -14993,6 +15107,14 @@
     }
   ],
   "conflicts": [
+    [
+      "_contextual_simple_identifier",
+      "_borrow_specifier"
+    ],
+    [
+      "_contextual_simple_identifier",
+      "_mutate_specifier"
+    ],
     [
       "_local_statement",
       "switch_statement"

@@ -125,6 +125,9 @@ const RESERVED_WORDS = (
 module.exports = grammar({
   name: "swift",
   conflicts: ($) => [
+    // `borrow {` in a computed property opens an accessor, or calls `borrow` with a trailing closure.
+    [$._contextual_simple_identifier, $._borrow_specifier],
+    [$._contextual_simple_identifier, $._mutate_specifier],
     // In `switch x { #if ...`, the braces may still turn out to be a trailing closure on `x`.
     [$._local_statement, $.switch_statement],
     // A comment after a signature either precedes its body or ends a declaration that has none.
@@ -451,6 +454,9 @@ module.exports = grammar({
         "required",
         "unowned",
         "weak",
+        // Accessors
+        "borrow",
+        "mutate",
         $._parameter_ownership_modifier
       ),
     identifier: ($) => sep1($.simple_identifier, $._dot),
@@ -2707,14 +2713,19 @@ module.exports = grammar({
     computed_getter: ($) =>
       seq(
         repeat($._conditional_attribute),
-        $.getter_specifier,
-        optional($._block)
+        choice(
+          seq($.getter_specifier, optional($._block)),
+          // Without a block, `borrow` is the name of a value that an implicit getter returns.
+          seq(alias($._borrow_specifier, $.getter_specifier), $._block)
+        )
       ),
     computed_modify: ($) =>
       seq(
         repeat($._conditional_attribute),
-        $.modify_specifier,
-        optional($._block)
+        choice(
+          seq($.modify_specifier, optional($._block)),
+          seq(alias($._mutate_specifier, $.modify_specifier), $._block)
+        )
       ),
     computed_setter: ($) =>
       seq(
@@ -2731,6 +2742,11 @@ module.exports = grammar({
       seq(optional($.mutation_modifier), "get", optional($._getter_effects)),
     setter_specifier: ($) => seq(optional($.mutation_modifier), "set"),
     modify_specifier: ($) => seq(optional($.mutation_modifier), "_modify"),
+    // Preferred over a call of the same name.
+    _borrow_specifier: ($) =>
+      prec.dynamic(1, seq(optional($.mutation_modifier), "borrow")),
+    _mutate_specifier: ($) =>
+      prec.dynamic(1, seq(optional($.mutation_modifier), "mutate")),
     _getter_effects: ($) =>
       repeat1(choice($._async_keyword, $.throws_clause, $.throws)),
     operator_declaration: ($) =>
