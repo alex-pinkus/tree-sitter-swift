@@ -67,6 +67,8 @@
 
 (simple_identifier) @variable
 
+(module_selector) @module
+
 (function_declaration
   (simple_identifier) @function.method)
 
@@ -262,6 +264,10 @@
 (call_expression
   (prefix_expression
     (simple_identifier) @function.call)) ; .foo()
+
+(call_expression
+  (scoped_identifier
+    (simple_identifier) @function.call)) ; Module::foo()
 
 ((navigation_expression
   (simple_identifier) @type) ; SomeType.method(): highlight SomeType as a type
