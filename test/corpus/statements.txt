@@ -213,6 +213,7 @@ for await _ in await driver.values {
 
 (source_file
   (for_statement
+    (await_operator)
     (pattern
       (wildcard_pattern))
     (await_expression
@@ -5234,6 +5235,7 @@ for try await unsafe x in try await seq() {
 (source_file
   (for_statement
     (try_operator)
+    (await_operator)
     (pattern
       (simple_identifier))
     (try_expression

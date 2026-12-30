@@ -1364,6 +1364,7 @@ for try await value in values {
 (source_file
   (for_statement
     (try_operator)
+    (await_operator)
     (pattern
       (simple_identifier))
     (simple_identifier)
