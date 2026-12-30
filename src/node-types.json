@@ -32680,6 +32680,18 @@
     "named": false
   },
   {
+    "type": "__consuming",
+    "named": false
+  },
+  {
+    "type": "__owned",
+    "named": false
+  },
+  {
+    "type": "__shared",
+    "named": false
+  },
+  {
     "type": "_expression",
     "named": true
   },
@@ -32734,6 +32746,10 @@
   {
     "type": "bin_literal",
     "named": true
+  },
+  {
+    "type": "borrow",
+    "named": false
   },
   {
     "type": "borrowing",
@@ -32996,6 +33012,10 @@
     "type": "multiline_comment",
     "named": true,
     "extra": true
+  },
+  {
+    "type": "mutate",
+    "named": false
   },
   {
     "type": "mutating",
