@@ -64,10 +64,10 @@
     }
   },
   "devDependencies": {
-    "node-gyp": "^12.4.0",
+    "node-gyp": "^13.2.0",
     "prebuildify": "^6.0.1",
-    "prettier": "2.3.2",
+    "prettier": "3.10.3",
     "tree-sitter-cli": "0.27.3",
-    "which": "2.0.2"
+    "which": "7.0.0"
   }
 }
