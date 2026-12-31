@@ -637,6 +637,52 @@ func maybe()
             (integer_literal)))))))
 
 ================================================================================
+Effects on the line after parameters that follow a `where` clause
+================================================================================
+
+func f(a: A)
+async
+where A: T
+{ }
+
+func g() where A: T
+async let b = c
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier)))))
+    (function_body))
+  (function_declaration
+    (simple_identifier)
+    (type_constraints
+      (where_keyword)
+      (type_constraint
+        (inheritance_constraint
+          (identifier
+            (simple_identifier))
+          (user_type
+            (type_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier)))
+
+================================================================================
 Higher-order functions - pt 1
 ================================================================================
 
