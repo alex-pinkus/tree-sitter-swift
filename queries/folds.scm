@@ -23,6 +23,7 @@
   (dictionary_type)             ; [Foo: Bar]
 
   (call_expression)             ; callFunc(...)
+  (if_config_clause)            ; #if ... #else
   (postfix_if_config_expression) ; foo #if ... .bar() #endif
   (tuple_expression)            ; ( foo + bar )
   (array_literal)               ; [ foo, bar ]

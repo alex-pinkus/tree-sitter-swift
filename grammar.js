@@ -59,7 +59,7 @@ const PRECS = {
   keypath: 1,
   repeat_keyword: 1,
   control_transfer: 0,
-  // Above taking a directive as the operand: see `_bare_control_transfer_and_directive`.
+  // Above taking a directive as the operand: see `first_local_statement`.
   bare_control_transfer: 1,
   tuple: -1,
   if: -1,
@@ -147,7 +147,7 @@ module.exports = grammar({
     // `if case nil as T = x`: a cast in a pattern, or an expression
     [$._primary_expression, $._direct_or_indirect_binding],
     [$.as_expression, $.check_expression, $._top_level_statement],
-    [$.as_expression, $.check_expression, $._local_statement],
+    [$.as_expression, $.check_expression, $._unconditional_local_statement],
     // `f(x) {`: the closure is passed along with the arguments, or to what the call returns, or the brace opens a body.
     [
       $._call_suffix_arguments,
@@ -190,6 +190,11 @@ module.exports = grammar({
     [$._operator_before_regex, $._referenceable_operator],
     [$._multiplicative_operator, $._operator_before_regex],
     [$._comparison_operator, $._operator_before_regex],
+    // The braces of a property that hold nothing but empty blocks.
+    [$._undecided_accessors, $._undecided_observers],
+    // A `case` without statements may be followed by an attribute, which belongs to the next case or to a statement.
+    [$.switch_entry],
+    [$._branch_switch_entry],
     [
       $._contextual_simple_identifier,
       $._nonisolated_unsafe_modifier,
@@ -197,9 +202,6 @@ module.exports = grammar({
     ],
     [$._nonisolated_unsafe_modifier, $.member_modifier],
     [$._contextual_simple_identifier, $._nonisolated_unsafe_modifier],
-    [$._local_statement, $._conditional_attribute],
-    [$._local_statement, $._leading_directive, $._conditional_attribute],
-    [$._leading_directive, $._conditional_attribute],
     // @Type(... could either be an annotation constructor invocation or an annotated expression
     [$.attribute],
     [$._attribute_argument],
@@ -230,7 +232,8 @@ module.exports = grammar({
     [$.modifiers],
     // Inside a switch case, an attribute or modifier after a statement could start either the next statement or the
     // next case's modifiers (`@unknown default:`).
-    [$.statements],
+    [$._case_statements],
+    [$._case_branch_statements],
     // `{ [self, b, c] ...` could be a capture list or an array literal depending on what else happens.
     [$._closure_callee, $.capture_list_item],
     [$._primary_expression, $.capture_list_item],
@@ -294,7 +297,7 @@ module.exports = grammar({
       $._local_typealias_declaration,
       $._local_function_declaration,
       $._local_class_declaration,
-      $._conditional_attribute,
+      $._accessor_attributes,
     ],
     // The `class` modifier is legal in many of the same positions that a class declaration itself would be.
     [$._bodyless_function_declaration, $.property_modifier],
@@ -305,13 +308,7 @@ module.exports = grammar({
     // On encountering a closure starting with `{ @Foo ...`, we don't yet know if that attribute applies to the closure
     // type or to a declaration within the closure. What a mess! We just have to hope that if we keep going, only one of
     // those will parse (because there will be an `in` or a `let`).
-    [
-      $._lambda_type_declaration,
-      $._local_property_declaration,
-      $._local_typealias_declaration,
-      $._local_function_declaration,
-      $._local_class_declaration,
-    ],
+    [$._lambda_type_declaration, $._attributes],
 
     // We want `foo() { }` to be treated as one function call, but we _also_ want `if foo() { ... }` to be treated as a
     // full if-statement. This means we have to treat it as a conflict rather than purely a left or right associative
@@ -412,6 +409,8 @@ module.exports = grammar({
     $._directive_elseif,
     $._directive_else,
     $._directive_endif,
+    // An `#if` whose branches hold the cases of a `switch`, rather than statements of the case above it.
+    $._directive_if_case,
 
     // Fake operator that will never get triggered, but follows the sequence of characters for `try!`. Tracked by the
     // custom scanner so that it can avoid triggering `$.bang` for that case.
@@ -424,6 +423,11 @@ module.exports = grammar({
     // Never produced. Valid wherever a word just read may be a declaration modifier, which tells the custom scanner
     // that a declaration keyword on the next line continues that declaration instead of starting a new statement.
     $._modifier_marker,
+
+    // A word such as `get` where it could start an accessor, but does not: `get()` as the first statement of a getter.
+    $._accessor_word_as_name,
+    // Never produced. Valid where the braces of a property may still hold either accessors or statements.
+    $._accessor_marker,
 
     // Produced, with no width, ahead of a `#if` whose first branch starts with a member (`.padding()`), which applies
     // to the expression that ends there. Otherwise a line break ends the statement.
@@ -494,6 +498,23 @@ module.exports = grammar({
     $._reserved_name,
     // A regex literal delimited by two or more `#`, which the scanner reads whole in order to match their number.
     $._multi_hash_regex_literal,
+
+    // An `#if` whose branches hold only attributes, which belong to the declaration below it.
+    $._directive_if_attributes,
+    // One whose branches hold nothing.
+    $._directive_if_empty,
+    // One that opens the braces of a property and holds `get { ... }` or the like, but as a call with a trailing
+    // closure: other statements follow it.
+    $._directive_if_statements,
+    // Never produced. Valid ahead of the first case of a `switch`, where an `#if` need not hold cases.
+    $._switch_start_marker,
+    // Never produced. Valid after an `#if` block or a directive that opens the braces of a property.
+    $._after_directive_marker,
+    // The directives of an `#if` whose branches do not each close the brackets that they open.
+    $._flat_directive_if,
+    $._flat_directive_elseif,
+    $._flat_directive_else,
+    $._flat_directive_endif,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_operator],
   rules: {
@@ -506,16 +527,7 @@ module.exports = grammar({
         optional(
           seq(
             $._top_level_statement,
-            repeat(
-              choice(
-                seq($._semi, $._top_level_statement),
-                // `while a { }` NEWLINE `{ }` is one loop whose condition ends in a closure, as Swift reads it.
-                prec.dynamic(
-                  -12,
-                  seq($._implicit_semi_before_brace, $._top_level_statement)
-                )
-              )
-            ),
+            next_statements($, $._top_level_statement),
             optional($._semi)
           )
         )
@@ -532,7 +544,8 @@ module.exports = grammar({
       choice(
         $._type_name,
         seq(/\$[0-9]+/, optional($._not_generic_marker)),
-        new RegExp(RESERVED_WORDS.join("|"))
+        new RegExp(RESERVED_WORDS.join("|")),
+        $._accessor_word_as_name
       ),
     _type_name: ($) =>
       choice(
@@ -1202,7 +1215,7 @@ module.exports = grammar({
         seq(
           field("target", $._expression),
           $._postfix_if_marker,
-          alias($._postfix_if_directive, $.directive),
+          alias($._if_directive, $.directive),
           $._postfix_if_branches
         )
       ),
@@ -1211,11 +1224,11 @@ module.exports = grammar({
         optional($._postfix_if_member),
         repeat(
           seq(
-            alias($._postfix_else_directive, $.directive),
+            alias($._else_directive, $.directive),
             optional($._postfix_if_member)
           )
         ),
-        alias($._postfix_endif_directive, $.directive)
+        alias($._endif_directive, $.directive)
       ),
     // Swift allows only members and their suffixes here. Going through `_expression` instead would give every kind of
     // expression its own set of parser states for use inside a branch.
@@ -1241,20 +1254,61 @@ module.exports = grammar({
           seq(
             field("target", $._postfix_if_member),
             $._postfix_if_marker,
-            alias($._postfix_if_directive, $.directive)
+            alias($._if_directive, $.directive)
           ),
-          alias($._postfix_if_directive, $.directive)
+          alias($._if_directive, $.directive)
         ),
         $._postfix_if_branches
       ),
-    _postfix_if_directive: ($) =>
-      seq(alias($._directive_if, "#if"), $._compilation_condition),
-    _postfix_else_directive: ($) =>
+    _if_directive: ($) =>
+      seq(
+        alias($._directive_if, "#if"),
+        field("condition", $._compilation_condition)
+      ),
+    _attribute_if_directive: ($) =>
+      seq(
+        alias($._directive_if_attributes, "#if"),
+        field("condition", $._compilation_condition)
+      ),
+    _empty_if_directive: ($) =>
+      seq(
+        alias($._directive_if_empty, "#if"),
+        field("condition", $._compilation_condition)
+      ),
+    _statement_if_directive: ($) =>
+      seq(
+        alias($._directive_if_statements, "#if"),
+        field("condition", $._compilation_condition)
+      ),
+    _switch_if_directive: ($) =>
+      seq(
+        alias($._directive_if_case, "#if"),
+        field("condition", $._compilation_condition)
+      ),
+    _else_directive: ($) =>
       choice(
-        seq(alias($._directive_elseif, "#elseif"), $._compilation_condition),
+        seq(
+          alias($._directive_elseif, "#elseif"),
+          field("condition", $._compilation_condition)
+        ),
         alias($._directive_else, "#else")
       ),
-    _postfix_endif_directive: ($) => alias($._directive_endif, "#endif"),
+    _endif_directive: ($) => alias($._directive_endif, "#endif"),
+    // A directive that is not part of an `if_config_block`. Where a branch opens a brace that it does not close, or
+    // closes one from before it, as compilers accept in a branch that they skip (`#if swift(<5)`), it holds no whole
+    // statements or members to group. Such directives are statements or members themselves.
+    _flat_directive: ($) =>
+      choice(
+        seq(
+          choice(
+            alias($._flat_directive_if, "#if"),
+            alias($._flat_directive_elseif, "#elseif")
+          ),
+          field("condition", $._compilation_condition)
+        ),
+        alias($._flat_directive_else, "#else"),
+        alias($._flat_directive_endif, "#endif")
+      ),
     _metatype_tuple_type: ($) =>
       seq(
         "(",
@@ -2252,17 +2306,57 @@ module.exports = grammar({
           field("expr", choice($._expression, $._condition_operator)),
           before_block($),
           "{",
-          // A `case` body absorbs the directives that follow it, leaving only those ahead of the first `case`. Until the
-          // braces are known not to be a closure, a newline after one of these may be scanned as a `_semi`.
-          repeat(seq(choice($.directive, $.diagnostic), optional($._semi))),
-          repeat($.switch_entry),
+          // A `case` body absorbs the diagnostics that follow it, leaving only those ahead of the first `case`. Until
+          // the braces are known not to be a closure, a newline after one of these may be scanned as a `_semi`.
+          repeat(
+            choice(
+              $._switch_diagnostic,
+              $._switch_start_marker,
+              seq(
+                alias($._empty_if_config, $.if_config_block),
+                optional($._semi)
+              )
+            )
+          ),
+          repeat(choice($.switch_entry, $._switch_if_config_item)),
           "}",
           optional($._closing_brace_marker)
         )
       ),
-    switch_entry: ($) =>
+    _switch_diagnostic: ($) => seq($.diagnostic, optional($._semi)),
+    _switch_if_config_item: ($) =>
       seq(
-        optional(alias($._switch_entry_attributes, $.modifiers)),
+        choice(
+          alias($._switch_if_config, $.if_config_block),
+          seq(alias($._flat_directive, $.directive), optional($._semi))
+        ),
+        repeat($._switch_diagnostic)
+      ),
+    ...distinct_if_config_rules("switch", "_switch_if_directive", ($) =>
+      choice(
+        repeat1($._switch_diagnostic),
+        seq(
+          repeat($._switch_diagnostic),
+          repeat1(
+            choice(
+              alias($._branch_switch_entry, $.switch_entry),
+              $._switch_if_config_item
+            )
+          )
+        )
+      )
+    ),
+    _branch_switch_entry: ($) =>
+      seq(
+        $._switch_label,
+        optional(alias($._case_branch_statements, $.statements))
+      ),
+    // A case may be left without statements where the next ones are in an `#if`.
+    switch_entry: ($) =>
+      seq($._switch_label, optional(alias($._case_statements, $.statements))),
+    _switch_label: ($) =>
+      seq(
+        optional(alias($._switch_entry_modifiers, $.modifiers)),
         choice(
           seq(
             "case",
@@ -2276,12 +2370,20 @@ module.exports = grammar({
           ),
           $.default_keyword
         ),
-        ":",
-        $.statements,
-        optional(seq("fallthrough", repeat(choice($.directive, $.diagnostic))))
+        ":"
       ),
-    _switch_entry_attributes: ($) =>
-      repeat1(seq($.attribute, repeat($.directive))),
+    _switch_entry_modifiers: ($) =>
+      seq(
+        choice($.attribute, alias($._attribute_if_config, $.if_config_block)),
+        repeat($._switch_entry_modifier)
+      ),
+    _switch_entry_modifier: ($) =>
+      choice(
+        $.attribute,
+        alias($._attribute_if_config, $.if_config_block),
+        alias($._empty_if_config, $.if_config_block),
+        alias($._flat_directive, $.directive)
+      ),
     switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
     do_statement: ($) =>
       prec.right(
@@ -2416,30 +2518,98 @@ module.exports = grammar({
     ////////////////////////////////
     statements: ($) =>
       seq(
-        $._local_statement,
-        repeat(
-          choice(
-            seq($._semi, $._local_statement),
-            // `while a { }` NEWLINE `{ }` is one loop whose condition ends in a closure, as Swift reads it.
-            prec.dynamic(
-              -12,
-              seq($._implicit_semi_before_brace, $._local_statement)
-            )
-          )
-        ),
+        choice($._local_statement, alias($._call_if_config, $.if_config_block)),
+        next_statements($, $._local_statement),
         optional($._semi)
       ),
-    _local_statement: ($) =>
+    _case_statements: ($) =>
+      seq(
+        $._case_statement,
+        next_statements($, $._case_statement),
+        optional($._semi)
+      ),
+    // The statements of a branch. They have no `statements` node, as they share the scope around the `#if`. Each ends in
+    // a `_semi`, so that the directive after the last one is not among the tokens that may follow an expression, which
+    // would give every expression more parser states.
+    _branch_statements: ($) => branch_statements($, $._local_statement),
+    _case_branch_statements: ($) => branch_statements($, $._case_statement),
+    ...if_config_rules("local", ($) => $._branch_statements),
+    ...if_config_rules("case", ($) => $._case_branch_statements),
+    ...if_config_rules("top_level", ($) =>
+      repeat1(seq($._top_level_statement, statement_end($)))
+    ),
+    ...if_config_rules("class_member", ($) =>
+      repeat1(seq(field("member", $._class_member), $._class_member_separator))
+    ),
+    ...if_config_rules("enum_member", ($) =>
+      repeat1(seq(field("member", $._enum_member), $._enum_member_separator))
+    ),
+    ...if_config_rules("protocol_member", ($) =>
+      repeat1(seq(field("member", $._protocol_member), $._semi))
+    ),
+    ...if_config_rules("accessor_requirement", accessor_requirements),
+    ...if_config_rules(
+      "precedence_group_attribute",
+      precedence_group_attributes
+    ),
+    ...if_config_rules("operator_body", operator_body_items),
+    ...if_config_rules("accessor", accessors),
+    ...if_config_rules("observer", observers),
+    // The braces of a property may hold statements, accessors or observers, and until the first of these is read, an
+    // `#if` may too. So a branch is read as the braces themselves are, and `undecided` blocks are told apart by what was
+    // found in them.
+    ...undecided_if_config_rules(),
+    ...empty_branch_rules(),
+    // An `#if` around attributes belongs to the declaration below it, and so does an empty one after an attribute.
+    _attributes: ($) =>
+      prec.right(
+        seq(
+          choice($.attribute, alias($._attribute_if_config, $.if_config_block)),
+          repeat(
+            choice(
+              $.attribute,
+              alias($._attribute_if_config, $.if_config_block),
+              alias($._empty_if_config, $.if_config_block),
+              alias($._flat_directive, $.directive)
+            )
+          )
+        )
+      ),
+    ...distinct_if_config_rules("attribute", "_attribute_if_directive", ($) =>
+      repeat1(
+        choice(
+          $.attribute,
+          alias($._attribute_if_config, $.if_config_block),
+          alias($._empty_if_config, $.if_config_block)
+        )
+      )
+    ),
+    ...distinct_if_config_rules("empty", "_empty_if_directive", ($) =>
+      repeat1(alias($._empty_if_config, $.if_config_block))
+    ),
+    ...distinct_if_config_rules(
+      "call",
+      "_statement_if_directive",
+      ($) => $._branch_statements
+    ),
+    _local_statement: ($) => local_statement($, "local"),
+    // The statements of a `case`, and those of an `#if` among them, may include `fallthrough`. A closure on the line after
+    // that is a statement too, but one that no `_semi` precedes.
+    _case_statement: ($) =>
+      choice(
+        local_statement($, "case"),
+        seq("fallthrough", optional($.lambda_literal))
+      ),
+    // A statement without an `#if` block around others.
+    _unconditional_local_statement: ($) =>
       choice(
         $._expression,
         $._async_before_cast,
-        $.directive,
         $.diagnostic,
         $._local_declaration,
         $._labeled_statement,
-        $._braced_statement_and_directive,
         $.control_transfer_statement,
-        $._bare_control_transfer_and_directive,
+        alias($._bare_control_transfer, $.control_transfer_statement),
         $._bare_control_transfer_and_diagnostic
       ),
     // Used at the top level and among a type's members, not in function bodies: modifier words are ordinary names
@@ -2449,12 +2619,12 @@ module.exports = grammar({
       choice(
         $._expression,
         $._async_before_cast,
-        $.directive,
+        if_config_block($, "top_level"),
         $.diagnostic,
         $._attributed_macro,
         $._global_declaration,
         $._labeled_statement,
-        $._braced_statement_and_directive,
+        seq($._braced_statement_and_marker, if_config_block($, "top_level")),
         $._throw_statement
       ),
     _block: ($) => prec(PRECS.block, seq("{", optional($.statements), "}")),
@@ -2472,12 +2642,11 @@ module.exports = grammar({
         )
       ),
     // An `if` or `switch` is an expression too, but not one that a `#if` on the next line can apply to.
-    _braced_statement_and_directive: ($) =>
+    _braced_statement_and_marker: ($) =>
       seq(
         optional($.statement_label),
         choice($.if_statement, $.switch_statement),
-        $._postfix_if_marker,
-        $.directive
+        $._postfix_if_marker
       ),
     statement_label: ($) => token(seq(LEXICAL_IDENTIFIER, ":")),
     for_statement: ($) =>
@@ -2552,13 +2721,6 @@ module.exports = grammar({
             field("result", optional($.simple_identifier))
           )
         )
-      ),
-    // A directive on the next line ends a `return` or `yield`, while any other `#` there (`#isolation`) may begin its
-    // operand. No `_semi` separates the directive, as the scanner would have to emit one before knowing which it is.
-    _bare_control_transfer_and_directive: ($) =>
-      seq(
-        alias($._bare_control_transfer, $.control_transfer_statement),
-        $.directive
       ),
     // A diagnostic starts like a macro that could be the returned value, so the keyword cannot be reduced to a statement
     // until the word after the `#` has been read.
@@ -2669,6 +2831,15 @@ module.exports = grammar({
         $.operator_declaration,
         $.precedence_group_declaration
       ),
+    // Ahead of an `#if` around attributes, a bare `return` ends as it does ahead of any other.
+    _bare_control_transfer_and_declaration: ($) =>
+      seq(
+        alias(
+          $._optionally_valueful_control_keyword,
+          $.control_transfer_statement
+        ),
+        $._local_declaration
+      ),
     _local_declaration: ($) =>
       choice(
         alias($._local_property_declaration, $.property_declaration),
@@ -2729,7 +2900,7 @@ module.exports = grammar({
         )
       ),
     protocol_property_requirements: ($) =>
-      seq("{", repeat(choice($.getter_specifier, $.setter_specifier)), "}"),
+      seq("{", optional(accessor_requirements($)), "}"),
     property_declaration: ($) =>
       seq(optional($.modifiers), $._modifierless_property_declaration),
     _modifierless_property_declaration: ($) =>
@@ -2772,26 +2943,10 @@ module.exports = grammar({
       ),
     _expression_without_willset_didset: ($) =>
       seq($._equal_sign, field("value", whole_value($))),
-    _leading_directive: ($) => seq($.directive, optional($._semi)),
-    willset_didset_block: ($) =>
-      choice(
-        seq(
-          "{",
-          repeat($._leading_directive),
-          $.willset_clause,
-          repeat($.directive),
-          optional(seq($.didset_clause, repeat($.directive))),
-          "}"
-        ),
-        seq(
-          "{",
-          repeat($._leading_directive),
-          $.didset_clause,
-          repeat($.directive),
-          optional(seq($.willset_clause, repeat($.directive))),
-          "}"
-        )
-      ),
+    willset_didset_block: ($) => seq("{", $._undecided_observers, "}"),
+    _observer: ($) => choice($.willset_clause, $.didset_clause),
+    _accessor: ($) =>
+      choice($.computed_getter, $.computed_setter, $.computed_modify),
     willset_clause: ($) =>
       seq(
         optional($.modifiers),
@@ -2982,24 +3137,46 @@ module.exports = grammar({
         optional($._class_member_separator)
       ),
     _class_member: ($) =>
-      choice($._type_level_declaration, $._freestanding_member),
+      choice(
+        $._type_level_declaration,
+        if_config_block($, "class_member"),
+        $._freestanding_member
+      ),
+    _enum_member: ($) =>
+      choice(
+        $.enum_entry,
+        $._type_level_declaration,
+        if_config_block($, "enum_member"),
+        $._freestanding_member
+      ),
+    _protocol_member: ($) =>
+      choice(
+        $._protocol_member_declaration,
+        if_config_block($, "protocol_member"),
+        $._freestanding_member
+      ),
     // Lines that may sit among a type's members without declaring one.
     _freestanding_member: ($) =>
-      choice(
-        $.directive,
-        $.diagnostic,
-        $.macro_invocation,
-        $._attributed_macro
-      ),
+      choice($.diagnostic, $.macro_invocation, $._attributed_macro),
     _function_value_parameters: ($) =>
       repeat1(
         seq("(", optional(sep1Opt($._function_value_parameter, ",")), ")")
       ),
     _function_value_parameter: ($) =>
       seq(
-        repeat($._conditional_attribute),
+        optional($._parameter_attributes),
         $.parameter,
         optional(seq($._equal_sign, field("default_value", $._expression)))
+      ),
+    // Nothing else among parameters can begin with an `#if`, so one around whole parameters is not grouped.
+    _parameter_attributes: ($) =>
+      repeat1(
+        choice(
+          $.attribute,
+          alias($._attribute_if_config, $.if_config_block),
+          alias($._empty_if_config, $.if_config_block),
+          alias($._flat_directive, $.directive)
+        )
       ),
     parameter: ($) =>
       seq(
@@ -3061,7 +3238,7 @@ module.exports = grammar({
       seq("{", optional($._enum_member_declarations), "}"),
     _enum_member_declarations: ($) =>
       seq(
-        sep1(choice($.enum_entry, $._class_member), $._enum_member_separator),
+        sep1($._enum_member, $._enum_member_separator),
         optional($._enum_member_separator)
       ),
     _enum_member_separator: ($) =>
@@ -3127,13 +3304,7 @@ module.exports = grammar({
     protocol_body: ($) =>
       seq("{", optional($._protocol_member_declarations), "}"),
     _protocol_member_declarations: ($) =>
-      seq(
-        sep1(
-          choice($._protocol_member_declaration, $._freestanding_member),
-          $._semi
-        ),
-        optional($._semi)
-      ),
+      seq(sep1($._protocol_member, $._semi), optional($._semi)),
     _protocol_member_declaration: ($) =>
       choice(
         alias(
@@ -3191,19 +3362,14 @@ module.exports = grammar({
       seq(
         "{",
         choice(
-          optional($.statements),
-          seq(
-            repeat1(
-              choice($.computed_getter, $.computed_setter, $.computed_modify)
-            ),
-            repeat($._leading_directive)
-          )
+          optional(alias($._undecided_statements, $.statements)),
+          $._undecided_accessors
         ),
         "}"
       ),
     computed_getter: ($) =>
       seq(
-        repeat($._conditional_attribute),
+        optional($._accessor_attributes),
         choice(
           seq($.getter_specifier, optional($._block)),
           // Without a block, `borrow` is the name of a value that an implicit getter returns.
@@ -3212,7 +3378,7 @@ module.exports = grammar({
       ),
     computed_modify: ($) =>
       seq(
-        repeat($._conditional_attribute),
+        optional($._accessor_attributes),
         choice(
           seq($.modify_specifier, optional($._block)),
           seq(alias($._mutate_specifier, $.modify_specifier), $._block)
@@ -3220,15 +3386,12 @@ module.exports = grammar({
       ),
     computed_setter: ($) =>
       seq(
-        repeat($._conditional_attribute),
+        optional($._accessor_attributes),
         $.setter_specifier,
         optional(seq("(", $.simple_identifier, ")")),
         optional($._block)
       ),
-    // Where nothing else can begin with a directive, one may lead the attributes too. Until the next token shows what
-    // the braces hold, a newline after one may be scanned as a `_semi`.
-    _conditional_attribute: ($) =>
-      choice($.attribute, seq($.directive, optional($._semi))),
+    _accessor_attributes: ($) => $._attributes,
     getter_specifier: ($) =>
       seq(optional($.mutation_modifier), "get", optional($._getter_effects)),
     setter_specifier: ($) => seq(optional($.mutation_modifier), "set"),
@@ -3259,7 +3422,7 @@ module.exports = grammar({
       ),
     // The Swift compiler no longer accepts these, but some very old code still uses it.
     deprecated_operator_declaration_body: ($) =>
-      seq("{", repeat(choice($.simple_identifier, $._basic_literal)), "}"),
+      seq("{", optional(operator_body_items($)), "}"),
     precedence_group_declaration: ($) =>
       seq(
         "precedencegroup",
@@ -3268,7 +3431,7 @@ module.exports = grammar({
         optional($.precedence_group_attributes),
         "}"
       ),
-    precedence_group_attributes: ($) => repeat1($.precedence_group_attribute),
+    precedence_group_attributes: ($) => precedence_group_attributes($),
     precedence_group_attribute: ($) =>
       seq(
         $.simple_identifier,
@@ -3501,9 +3664,7 @@ module.exports = grammar({
     _locally_permitted_modifiers: ($) =>
       repeat1(
         choice(
-          // Directives may surround an attribute. The `#if` ahead of the first one is read as a statement or member of
-          // its own, so only those that follow an attribute belong to the modifiers.
-          seq($.attribute, repeat($.directive)),
+          $._attributes,
           seq($._locally_permitted_modifier, optional($._modifier_marker))
         )
       ),
@@ -3595,16 +3756,6 @@ module.exports = grammar({
         ),
         ":"
       ),
-    directive: ($) =>
-      prec.right(
-        PRECS.comment,
-        choice(
-          seq(alias($._directive_if, "#if"), $._compilation_condition),
-          seq(alias($._directive_elseif, "#elseif"), $._compilation_condition),
-          seq(alias($._directive_else, "#else")),
-          seq(alias($._directive_endif, "#endif"))
-        )
-      ),
     _compilation_condition: ($) =>
       prec.right(
         choice(
@@ -3684,6 +3835,244 @@ module.exports = grammar({
       choice(alias("unused1", "try?"), alias("unused2", "try!")),
   },
 });
+
+function accessors($) {
+  return repeat1(choice($._accessor, if_config_block($, "accessor")));
+}
+
+function observers($) {
+  return repeat1(choice($._observer, if_config_block($, "observer")));
+}
+
+function accessor_requirements($) {
+  return repeat1(
+    choice(
+      $.getter_specifier,
+      $.setter_specifier,
+      if_config_block($, "accessor_requirement")
+    )
+  );
+}
+
+function precedence_group_attributes($) {
+  return repeat1(
+    choice(
+      $.precedence_group_attribute,
+      if_config_block($, "precedence_group_attribute")
+    )
+  );
+}
+
+function operator_body_items($) {
+  return repeat1(
+    choice(
+      $.simple_identifier,
+      $._basic_literal,
+      if_config_block($, "operator_body")
+    )
+  );
+}
+
+// A statement in a body whose `#if` blocks are those of `name`.
+function local_statement($, name) {
+  return choice(if_config_block($, name), first_local_statement($, name));
+}
+
+function first_local_statement($, name) {
+  return choice(
+    $._unconditional_local_statement,
+    // An `if` or `switch` ends without a `_semi` ahead of an `#if` on the next line.
+    seq($._braced_statement_and_marker, if_config_block($, name)),
+    // So does a `return` or `yield`, while any other `#` there (`#isolation`) may begin its operand. The scanner would
+    // have to emit a `_semi` before knowing which it is.
+    prec(
+      PRECS.bare_control_transfer,
+      seq(
+        alias($._bare_control_transfer, $.control_transfer_statement),
+        if_config_block($, name)
+      )
+    ),
+    $._bare_control_transfer_and_declaration
+  );
+}
+
+// The statements after the first in a body.
+function next_statements($, statement) {
+  return repeat(seq(statement_end($), statement));
+}
+
+function statement_end($) {
+  return choice(
+    $._semi,
+    // `while a { }` NEWLINE `{ }` is one loop whose condition ends in a closure, as Swift reads it.
+    prec.dynamic(-12, $._implicit_semi_before_brace)
+  );
+}
+
+function branch_statements($, statement) {
+  return choice(
+    seq(
+      repeat1(seq(statement, statement_end($))),
+      optional(alias($._bare_control_transfer, $.control_transfer_statement))
+    ),
+    alias($._bare_control_transfer, $.control_transfer_statement)
+  );
+}
+
+// An `#if` block in the body that `name` stands for (see `if_config_rules`), or a directive of one that is not grouped.
+function if_config_block($, name) {
+  return choice(
+    alias($[`_${name}_if_config`], $.if_config_block),
+    alias($._empty_if_config, $.if_config_block),
+    alias($._flat_directive, $.directive)
+  );
+}
+
+function if_config_branch($, clause) {
+  return field("branch", alias($[clause], $.if_config_clause));
+}
+
+// An `#if` block that has an `#if` token of its own, by which the scanner tells what its branches hold.
+function distinct_if_config_rules(name, if_directive, content) {
+  return {
+    [`_${name}_if_config`]: ($) =>
+      seq(
+        if_config_branch($, `_${name}_if_clause`),
+        repeat(if_config_branch($, `_${name}_else_clause`)),
+        alias($._endif_directive, $.directive)
+      ),
+    [`_${name}_if_clause`]: ($) =>
+      seq(alias($[if_directive], $.directive), optional(content($))),
+    [`_${name}_else_clause`]: ($) =>
+      seq(alias($._else_directive, $.directive), optional(content($))),
+  };
+}
+
+// Until something is read in one of its branches, any other `#if` could be around whatever may come next. So its first
+// branches, if they are empty, are the same rules in every scope.
+function empty_branch_rules() {
+  return {
+    _leading_branches: ($) =>
+      choice(
+        if_config_branch($, "_leading_if_clause"),
+        seq($._leading_branches, if_config_branch($, "_blank_else_clause"))
+      ),
+    _leading_if_clause: ($) => alias($._if_directive, $.directive),
+    _blank_else_clause: ($) => alias($._else_directive, $.directive),
+  };
+}
+
+// An `#if` block whose branches hold `content`, the statements or members of one kind of body. Each branch is read as
+// the body itself would be. `after` is what the branches before the first with `content` may hold instead.
+function if_config_rules(name, content, { after = [] } = {}) {
+  const branches = `_${name}_branches`;
+  return {
+    [`_${name}_if_config`]: ($) =>
+      seq($[branches], alias($._endif_directive, $.directive)),
+    [branches]: ($) =>
+      choice(
+        if_config_branch($, `_${name}_if_clause`),
+        seq(
+          choice(
+            $._leading_branches,
+            $[branches],
+            ...after.map((other) => $[`_${other}_branches`])
+          ),
+          if_config_branch($, `_${name}_else_clause`)
+        ),
+        seq(
+          $[branches],
+          choice(
+            if_config_branch($, "_blank_else_clause"),
+            ...after.map((other) =>
+              if_config_branch($, `_${other}_else_clause`)
+            )
+          )
+        )
+      ),
+    [`_${name}_if_clause`]: ($) =>
+      seq(alias($._if_directive, $.directive), content($)),
+    [`_${name}_else_clause`]: ($) =>
+      seq(alias($._else_directive, $.directive), content($)),
+  };
+}
+
+// The braces of a property may hold statements, accessors or observers. Until the first of these is read, an `#if` in
+// them may too, so each of its branches is read as the braces themselves are.
+function undecided_if_config_rules() {
+  const block = ($, name) => alias($[`_${name}_if_config`], $.if_config_block);
+  const first_statement = ($) =>
+    choice(
+      first_local_statement($, "local"),
+      block($, "undecided_statement"),
+      block($, "call")
+    );
+  const nested = "undecided_empty";
+  return {
+    // Blocks with nothing in them, which decide nothing.
+    _undecided_empty_if_configs: ($) =>
+      seq(
+        repeat1(
+          seq(
+            choice(block($, "empty"), alias($._flat_directive, $.directive)),
+            optional($._semi)
+          )
+        ),
+        optional($._after_directive_marker)
+      ),
+    ...if_config_rules(nested, ($) => $._undecided_empty_if_configs),
+    _undecided_statements: ($) =>
+      choice(
+        $._undecided_empty_if_configs,
+        seq(
+          optional($._undecided_empty_if_configs),
+          first_statement($),
+          next_statements($, $._local_statement),
+          optional($._semi)
+        )
+      ),
+    _undecided_branch_statements: ($) =>
+      seq(
+        optional($._undecided_empty_if_configs),
+        choice(
+          seq(first_statement($), $._semi, optional($._branch_statements)),
+          alias($._bare_control_transfer, $.control_transfer_statement)
+        )
+      ),
+    _undecided_accessors: ($) =>
+      choice(
+        seq(
+          optional($._undecided_empty_if_configs),
+          choice($._accessor, block($, "undecided_accessor")),
+          optional(accessors($))
+        ),
+        seq(optional($._undecided_empty_if_configs), $._accessor_marker)
+      ),
+    _undecided_observers: ($) =>
+      seq(
+        optional($._undecided_empty_if_configs),
+        choice(
+          seq(
+            choice($._observer, block($, "undecided_observer")),
+            optional(observers($))
+          ),
+          $._accessor_marker
+        )
+      ),
+    ...if_config_rules(
+      "undecided_statement",
+      ($) => $._undecided_branch_statements,
+      { after: [nested] }
+    ),
+    ...if_config_rules("undecided_accessor", ($) => $._undecided_accessors, {
+      after: [nested, "undecided_statement"],
+    }),
+    ...if_config_rules("undecided_observer", ($) => $._undecided_observers, {
+      after: [nested],
+    }),
+  };
+}
+
 // The operators whose last operand is `last($)`.
 function operator_rules(last, names) {
   const binary = ($, precedence, operator) =>

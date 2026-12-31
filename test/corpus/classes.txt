@@ -1725,11 +1725,13 @@ public enum Shape {
     (enum_class_body
       (enum_entry
         (simple_identifier))
-      (directive
-        (simple_identifier))
-      (enum_entry
-        (simple_identifier))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier)))
+        (directive)))))
 
 ================================================================================
 #if directive inside class body
@@ -1754,14 +1756,16 @@ class Feature {
         (pattern
           (simple_identifier))
         (integer_literal))
-      (directive
-        (simple_identifier))
-      (property_declaration
-        (value_binding_pattern)
-        (pattern
-          (simple_identifier))
-        (integer_literal))
-      (directive)
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (integer_literal)))
+        (directive))
       (property_declaration
         (value_binding_pattern)
         (pattern
@@ -1784,15 +1788,17 @@ struct ConditionalCompilationRepro {
   (class_declaration
     (type_identifier)
     (class_body
-      (directive
-        (simple_identifier))
-      (property_declaration
-        (value_binding_pattern)
-        (pattern
-          (simple_identifier))
-        (line_string_literal
-          (line_str_text)))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (line_string_literal
+              (line_str_text))))
+        (directive)))))
 
 ================================================================================
 #if directive as first member of enum body
@@ -1810,11 +1816,13 @@ enum Shape {
   (class_declaration
     (type_identifier)
     (enum_class_body
-      (directive
-        (simple_identifier))
-      (enum_entry
-        (simple_identifier))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier)))
+        (directive)))))
 
 ================================================================================
 #if directive as first member of protocol body
@@ -1832,11 +1840,13 @@ protocol Feature {
   (protocol_declaration
     (type_identifier)
     (protocol_body
-      (directive
-        (simple_identifier))
-      (protocol_function_declaration
-        (simple_identifier))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (protocol_function_declaration
+            (simple_identifier)))
+        (directive)))))
 
 ================================================================================
 #if directive as first member of extension body
@@ -1855,12 +1865,14 @@ extension Feature {
     (user_type
       (type_identifier))
     (class_body
-      (directive
-        (simple_identifier))
-      (function_declaration
-        (simple_identifier)
-        (function_body))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (function_declaration
+            (simple_identifier)
+            (function_body)))
+        (directive)))))
 
 ================================================================================
 nonisolated(unsafe) property
@@ -2641,10 +2653,12 @@ enum G {
       (function_declaration
         (simple_identifier)
         (function_body))
-      (directive
-        (simple_identifier))
-      (enum_entry
-        (simple_identifier))
-      (enum_entry
-        (simple_identifier))
-      (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier)))
+        (directive)))))

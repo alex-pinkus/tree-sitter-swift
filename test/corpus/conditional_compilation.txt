@@ -1,0 +1,2177 @@
+================================================================================
+Conditional accessors followed by statements
+================================================================================
+
+var a: Int {
+  #if A
+  get { 1 }
+  #endif
+  return 2
+}
+
+var b: Int {
+  #if A
+  didSet { a() }
+  #endif
+  return 2
+}
+
+var c: Int {
+  #if A
+  return 1
+  #else
+  get { 1 }
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (directive))
+        (control_transfer_statement
+          (integer_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (call_expression
+                      (simple_identifier)
+                      (call_suffix
+                        (value_arguments))))))))
+          (directive))
+        (control_transfer_statement
+          (integer_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (control_transfer_statement
+            (integer_literal)))
+        (if_config_clause
+          (directive)
+          (computed_getter
+            (getter_specifier)
+            (statements
+              (integer_literal))))
+        (directive)))))
+
+================================================================================
+Accessors and statements in branches of one block
+================================================================================
+
+var x: Int {
+  #if A
+  get { 1 }
+  #else
+  return 2
+  #endif
+}
+
+var y: Int {
+  #if A
+  #else
+  let a = 1
+  return a
+  #endif
+}
+
+var z: Int {
+  #if A
+  #endif
+  get { 1 }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (computed_getter
+            (getter_specifier)
+            (statements
+              (integer_literal))))
+        (if_config_clause
+          (directive)
+          (control_transfer_statement
+            (integer_literal)))
+        (directive))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier)))
+          (if_config_clause
+            (directive)
+            (property_declaration
+              (value_binding_pattern)
+              (pattern
+                (simple_identifier))
+              (integer_literal))
+            (control_transfer_statement
+              (simple_identifier)))
+          (directive)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier)))
+        (directive))
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (integer_literal))))))
+
+================================================================================
+Conditional observers and other items
+================================================================================
+
+var a: Int {
+  #if A
+  get { 1 }
+  #else
+  didSet { }
+  #endif
+}
+
+var b: Int = 1 {
+  #if A
+  didSet { a() }
+  #elseif B
+  get
+  #endif
+}
+
+var c: Int {
+  #if A
+  set
+  #if B
+  set(v) { a() }
+  #else
+  get.x
+  #endif
+  #endif
+}
+
+var d: Int {
+  #if A
+  #endif
+  get { 1 }
+  a()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (integer_literal))))))
+          (if_config_clause
+            (directive)
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal))))
+          (directive)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (call_expression
+      (integer_literal)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (if_config_block
+              (if_config_clause
+                (directive
+                  (simple_identifier))
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (lambda_literal
+                      (statements
+                        (call_expression
+                          (simple_identifier)
+                          (call_suffix
+                            (value_arguments))))))))
+              (if_config_clause
+                (directive
+                  (simple_identifier))
+                (simple_identifier))
+              (directive)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (simple_identifier)
+            (if_config_block
+              (if_config_clause
+                (directive
+                  (simple_identifier))
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments
+                      (value_argument
+                        (simple_identifier)))
+                    (lambda_literal
+                      (statements
+                        (call_expression
+                          (simple_identifier)
+                          (call_suffix
+                            (value_arguments))))))))
+              (if_config_clause
+                (directive)
+                (navigation_expression
+                  (simple_identifier)
+                  (navigation_suffix
+                    (simple_identifier))))
+              (directive)))
+          (directive)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier)))
+          (directive))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Conditional accessors with effects and requirements
+================================================================================
+
+struct S {
+  var a: Int {
+    #if A
+    get async throws(E) { 1 }
+    #else
+    @inlinable get throws { 1 }
+    #endif
+  }
+}
+
+protocol P {
+  var a: Int {
+    #if A
+    get set
+    #else
+    get async
+    #endif
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (computed_getter
+                (getter_specifier
+                  (throws_clause
+                    (user_type
+                      (type_identifier))))
+                (statements
+                  (integer_literal))))
+            (if_config_clause
+              (directive)
+              (computed_getter
+                (attribute
+                  (user_type
+                    (type_identifier)))
+                (getter_specifier
+                  (throws))
+                (statements
+                  (integer_literal))))
+            (directive))))))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (protocol_property_declaration
+        (pattern
+          (value_binding_pattern)
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (protocol_property_requirements
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (getter_specifier)
+              (setter_specifier))
+            (if_config_clause
+              (directive)
+              (getter_specifier))
+            (directive)))))))
+
+================================================================================
+Conditional compilation blocks in protocol property requirements
+================================================================================
+
+protocol P {
+  var x: Int {
+    get
+    #if A
+    set
+    #endif
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (protocol_property_declaration
+        (pattern
+          (value_binding_pattern)
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (protocol_property_requirements
+          (getter_specifier)
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (setter_specifier))
+            (directive)))))))
+
+================================================================================
+Empty conditional compilation blocks
+================================================================================
+
+switch x {
+#if A
+#endif
+}
+
+switch x {
+#if A
+#error("x")
+#endif
+}
+
+switch x {
+#if A
+#if B
+#endif
+#endif
+case 1: a()
+}
+
+struct S {
+  #if A
+  #else
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier)))
+      (directive)))
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (diagnostic))
+      (directive)))
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier)))
+          (directive)))
+      (directive))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments))))))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier)))
+        (if_config_clause
+          (directive))
+        (directive)))))
+
+================================================================================
+Conditional compilation blocks in statements
+================================================================================
+
+func f() {
+#if A
+  return
+#elseif os(macOS) && !B
+  if x { }
+#else
+  #if C
+  switch y { default: break }
+  #endif
+  a() // Comment
+#endif
+#if D
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (control_transfer_statement))
+          (if_config_clause
+            (directive
+              (simple_identifier)
+              (simple_identifier))
+            (if_statement
+              (simple_identifier)))
+          (if_config_clause
+            (directive)
+            (if_config_block
+              (if_config_clause
+                (directive
+                  (simple_identifier))
+                (switch_statement
+                  (simple_identifier)
+                  (switch_entry
+                    (default_keyword)
+                    (statements
+                      (control_transfer_statement)))))
+              (directive))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (comment))
+          (directive))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier)))
+          (directive))))))
+
+================================================================================
+Conditional attributes after a bare return or yield
+================================================================================
+
+func f() {
+  return
+  #if A
+  @a
+  #endif
+  let x = 1
+}
+
+func g() {
+  yield
+  #if A
+  @a
+  #endif
+  let x = 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (control_transfer_statement)
+        (property_declaration
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (attribute
+                (user_type
+                  (type_identifier))))
+            (directive))
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (integer_literal)))))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (control_transfer_statement)
+        (property_declaration
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (attribute
+                (user_type
+                  (type_identifier))))
+            (directive))
+          (value_binding_pattern)
+          (pattern
+            (simple_identifier))
+          (integer_literal))))))
+
+================================================================================
+Empty conditional compilation blocks next to attributes
+================================================================================
+
+#if A
+#if B
+#endif
+@a
+#endif
+func f() {
+  @a
+  #if A
+  #if B
+  #endif
+  #endif
+  func g() {}
+
+  #if A
+  #if B
+  #endif
+  @a
+  #else
+  @b
+  #endif
+  func h() {}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (modifiers
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier)))
+            (directive))
+          (attribute
+            (user_type
+              (type_identifier))))
+        (directive)))
+    (simple_identifier)
+    (function_body
+      (statements
+        (function_declaration
+          (attribute
+            (user_type
+              (type_identifier)))
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (if_config_block
+                (if_config_clause
+                  (directive
+                    (simple_identifier)))
+                (directive)))
+            (directive))
+          (simple_identifier)
+          (function_body))
+        (function_declaration
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (if_config_block
+                (if_config_clause
+                  (directive
+                    (simple_identifier)))
+                (directive))
+              (attribute
+                (user_type
+                  (type_identifier))))
+            (if_config_clause
+              (directive)
+              (attribute
+                (user_type
+                  (type_identifier))))
+            (directive))
+          (simple_identifier)
+          (function_body))))))
+
+================================================================================
+Conditional compilation blocks around attributes
+================================================================================
+
+#if A
+@a
+#if B
+@b
+#endif
+#else
+@c
+#endif
+public func f() {}
+
+#if A
+#else
+@d
+#endif
+func g() {}
+
+@e
+#if A
+#else
+@f
+#endif
+func h() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (modifiers
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (attribute
+            (user_type
+              (type_identifier)))
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (attribute
+                (user_type
+                  (type_identifier))))
+            (directive)))
+        (if_config_clause
+          (directive)
+          (attribute
+            (user_type
+              (type_identifier))))
+        (directive))
+      (visibility_modifier))
+    (simple_identifier)
+    (function_body))
+  (function_declaration
+    (modifiers
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier)))
+        (if_config_clause
+          (directive)
+          (attribute
+            (user_type
+              (type_identifier))))
+        (directive)))
+    (simple_identifier)
+    (function_body))
+  (function_declaration
+    (modifiers
+      (attribute
+        (user_type
+          (type_identifier)))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier)))
+        (if_config_clause
+          (directive)
+          (attribute
+            (user_type
+              (type_identifier))))
+        (directive)))
+    (simple_identifier)
+    (function_body)))
+
+================================================================================
+Names that are also modifiers in conditional compilation blocks
+================================================================================
+
+let final = 1
+#if A
+final
+#endif
+
+func f() -> String {
+  #if A
+  override
+  #else
+  y
+  #endif
+}
+
+var v: String {
+  #if A
+  lazy
+  #else
+  y
+  #endif
+}
+
+switch x {
+case 0:
+  a()
+  #if A
+  weak
+  weak
+  b()
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal))
+  (if_config_block
+    (if_config_clause
+      (directive
+        (simple_identifier))
+      (simple_identifier))
+    (directive))
+  (function_declaration
+    (simple_identifier)
+    (user_type
+      (type_identifier))
+    (function_body
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (simple_identifier))
+          (if_config_clause
+            (directive)
+            (simple_identifier))
+          (directive)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (simple_identifier))
+          (if_config_clause
+            (directive)
+            (simple_identifier))
+          (directive)))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (simple_identifier)
+            (simple_identifier)
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (directive))))))
+
+================================================================================
+Modifier words on lines of their own in conditional compilation blocks
+================================================================================
+
+f {
+  #if A
+  indirect
+  actor
+  _ = #file
+  #endif
+}
+
+switch x {
+case .a: return required
+case let .b: return 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (simple_identifier)
+              (simple_identifier)
+              (assignment
+                (directly_assignable_expression
+                  (simple_identifier))
+                (special_literal)))
+            (directive))))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (simple_identifier)))
+      (statements
+        (control_transfer_statement
+          (simple_identifier))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (value_binding_pattern)
+          (simple_identifier)))
+      (statements
+        (control_transfer_statement
+          (integer_literal))))))
+
+================================================================================
+Modifiers in conditional compilation blocks
+================================================================================
+
+struct S {
+  #if A
+  final
+  class C {}
+  #endif
+  #if A
+  lazy
+    var x = 1
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (class_declaration
+            (modifiers
+              (inheritance_modifier))
+            (type_identifier)
+            (class_body)))
+        (directive))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (modifiers
+              (property_behavior_modifier))
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (integer_literal)))
+        (directive)))))
+
+================================================================================
+Conditional compilation blocks among type members
+================================================================================
+
+class C {
+#if A
+  var a = 1
+  #if B
+  func b() {}
+  #endif
+#else
+  init() {}
+#endif
+}
+
+enum E {
+#if A
+  case a, b
+  case c; case d
+#else
+#endif
+  case e
+}
+
+protocol P {
+#if A
+  func a()
+#endif
+  var b: Int { get }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (integer_literal))
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (function_declaration
+                (simple_identifier)
+                (function_body)))
+            (directive)))
+        (if_config_clause
+          (directive)
+          (init_declaration
+            (function_body)))
+        (directive))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier)
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier))
+          (enum_entry
+            (simple_identifier)))
+        (if_config_clause
+          (directive))
+        (directive))
+      (enum_entry
+        (simple_identifier))))
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (protocol_function_declaration
+            (simple_identifier)))
+        (directive))
+      (protocol_property_declaration
+        (pattern
+          (value_binding_pattern)
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (protocol_property_requirements
+          (getter_specifier))))))
+
+================================================================================
+Conditional compilation blocks in operator and precedence group bodies
+================================================================================
+
+precedencegroup P {
+  #if A
+  associativity: left
+  #else
+  associativity: right
+  #endif
+  higherThan: Q
+}
+
+infix operator ** {
+  #if A
+  associativity left
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (precedence_group_declaration
+    (simple_identifier)
+    (precedence_group_attributes
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (precedence_group_attribute
+            (simple_identifier)
+            (simple_identifier)))
+        (if_config_clause
+          (directive)
+          (precedence_group_attribute
+            (simple_identifier)
+            (simple_identifier)))
+        (directive))
+      (precedence_group_attribute
+        (simple_identifier)
+        (simple_identifier))))
+  (operator_declaration
+    (custom_operator)
+    (deprecated_operator_declaration_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (simple_identifier)
+          (simple_identifier))
+        (directive)))))
+
+================================================================================
+Conditional attributes on switch cases
+================================================================================
+
+switch x {
+case 1: a()
+#if A
+@unknown
+#endif
+default: b()
+}
+
+switch x {
+case 1: a()
+#if A
+@unknown default: b()
+#else
+default: c()
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (modifiers
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (attribute
+              (user_type
+                (type_identifier))))
+          (directive)))
+      (default_keyword)
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments))))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (switch_entry
+          (modifiers
+            (attribute
+              (user_type
+                (type_identifier))))
+          (default_keyword)
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (if_config_clause
+        (directive)
+        (switch_entry
+          (default_keyword)
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (directive))))
+
+================================================================================
+Switch case followed by conditional cases
+================================================================================
+
+switch x {
+case 0:
+#if A
+case 1: a()
+#else
+case 2: b()
+#endif
+}
+
+switch x {
+case 0:
+#if A
+a()
+#endif
+case 1:
+  b()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal))))
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (switch_entry
+          (switch_pattern
+            (pattern
+              (integer_literal)))
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (if_config_clause
+        (directive)
+        (switch_entry
+          (switch_pattern
+            (pattern
+              (integer_literal)))
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (directive)))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (directive))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Conditional compilation blocks around switch cases
+================================================================================
+
+switch x {
+#if A
+#error("e")
+#else
+case 1:
+  a()
+  #if B
+  b()
+  #endif
+#endif
+case 2:
+  return
+#if C
+#if D
+case 3:
+  c()
+  fallthrough
+#endif
+@unknown default:
+  break
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (diagnostic))
+      (if_config_clause
+        (directive)
+        (switch_entry
+          (switch_pattern
+            (pattern
+              (integer_literal)))
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (if_config_block
+              (if_config_clause
+                (directive
+                  (simple_identifier))
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments))))
+              (directive)))))
+      (directive))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (control_transfer_statement)))
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (switch_entry
+              (switch_pattern
+                (pattern
+                  (integer_literal)))
+              (statements
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments))))))
+          (directive))
+        (switch_entry
+          (modifiers
+            (attribute
+              (user_type
+                (type_identifier))))
+          (default_keyword)
+          (statements
+            (control_transfer_statement))))
+      (directive))))
+
+================================================================================
+Conditional attributes on switch cases
+================================================================================
+
+switch x {
+#if A
+@a
+@a
+case .a: return 1
+#else
+@unknown
+default: b()
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (switch_entry
+          (modifiers
+            (attribute
+              (user_type
+                (type_identifier)))
+            (attribute
+              (user_type
+                (type_identifier))))
+          (switch_pattern
+            (pattern
+              (simple_identifier)))
+          (statements
+            (control_transfer_statement
+              (integer_literal)))))
+      (if_config_clause
+        (directive)
+        (switch_entry
+          (modifiers
+            (attribute
+              (user_type
+                (type_identifier))))
+          (default_keyword)
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (directive))))
+
+================================================================================
+Attribute before a conditional switch case
+================================================================================
+
+#if swift(<5)
+switch x {
+@a
+#if A
+case 1: a()
+#endif
+}
+#endif
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_config_block
+    (if_config_clause
+      (directive
+        (integer_literal))
+      (switch_statement
+        (simple_identifier)
+        (switch_entry
+          (modifiers
+            (attribute
+              (user_type
+                (type_identifier)))
+            (directive
+              (simple_identifier)))
+          (switch_pattern
+            (pattern
+              (integer_literal)))
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (directive)))))
+    (directive)))
+
+================================================================================
+Conditional case after fallthrough and a closure
+================================================================================
+
+switch x {
+#if A
+case 1:
+  fallthrough
+  { a }
+#endif
+default: b()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (switch_entry
+          (switch_pattern
+            (pattern
+              (integer_literal)))
+          (statements
+            (lambda_literal
+              (statements
+                (simple_identifier))))))
+      (directive))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Conditional compilation blocks around fallthrough
+================================================================================
+
+switch x {
+case 1:
+  a()
+  #if A
+  b()
+  fallthrough
+  #endif
+case 2:
+  a()
+  #if A
+  fallthrough
+  #endif
+default:
+  c()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (directive))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier)))
+          (directive))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Cases that a conditional compilation block splits
+================================================================================
+
+switch x {
+case 1:
+  a()
+#if A
+  b()
+case 2:
+  c()
+#endif
+  d()
+default:
+  e()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive
+          (simple_identifier))
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive)
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
+Braces that a conditional compilation block splits
+================================================================================
+
+#if A
+extension S {
+  func f() {
+#elseif B
+    a()
+    if b { c() }
+  }
+}
+#endif
+
+func g() {
+#if swift(<5)
+  if a {
+#endif
+    b()
+#if swift(<5)
+  }
+#endif
+}
+
+struct T {
+#if A
+  func f() {
+#endif
+  }
+  #if B
+  var x = 1
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (class_declaration
+    (user_type
+      (type_identifier))
+    (class_body
+      (function_declaration
+        (simple_identifier)
+        (function_body
+          (statements
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (if_statement
+              (simple_identifier)
+              (statements
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments))))))))))
+  (directive)
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (directive
+          (integer_literal))
+        (if_statement
+          (simple_identifier)
+          (statements
+            (directive)
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))
+            (directive
+              (integer_literal))))
+        (directive))))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (directive
+        (simple_identifier))
+      (function_declaration
+        (simple_identifier)
+        (function_body
+          (statements
+            (directive))))
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (property_declaration
+            (value_binding_pattern)
+            (pattern
+              (simple_identifier))
+            (integer_literal)))
+        (directive)))))
+
+================================================================================
+Flat directives and accessor names
+================================================================================
+
+f {
+#if swift(<4)
+}
+var x: Int {
+#endif
+  get { 1 }
+  a.b { c() }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (directive
+            (integer_literal))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (directive)
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal)))))
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (call_expression
+                  (simple_identifier)
+                  (call_suffix
+                    (value_arguments)))))))))))
+
+================================================================================
+Grouped conditional compilation block in a split one
+================================================================================
+
+#if A
+func f() {
+#if B
+  a()
+#else
+  b()
+#endif
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (simple_identifier))
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (if_config_block
+          (if_config_clause
+            (directive
+              (simple_identifier))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (if_config_clause
+            (directive)
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))
+          (directive))
+        (directive)))))
+
+================================================================================
+Conditional accessor in a split block
+================================================================================
+
+#if swift(<5)
+struct S {
+#endif
+  var x: Int {
+    #if A
+    get { 1 }
+    #else
+    get { 2 }
+    #endif
+    set { }
+  }
+#if swift(<5)
+}
+#endif
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (integer_literal))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (directive)
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (type_annotation
+          (user_type
+            (type_identifier)))
+        (computed_property
+          (if_config_block
+            (if_config_clause
+              (directive
+                (simple_identifier))
+              (computed_getter
+                (getter_specifier)
+                (statements
+                  (integer_literal))))
+            (if_config_clause
+              (directive)
+              (computed_getter
+                (getter_specifier)
+                (statements
+                  (integer_literal))))
+            (directive))
+          (computed_setter
+            (setter_specifier))))
+      (directive
+        (integer_literal))))
+  (directive))
+
+================================================================================
+Conditional compilation blocks that continue a line
+================================================================================
+
+let a = b
+#if A
+  && c
+#endif
+
+func f() {
+  a()
+  #if A
+  ;
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (directive
+    (simple_identifier)
+    (simple_identifier))
+  (directive)
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (directive
+          (simple_identifier))
+        (directive)))))
+
+================================================================================
+Semicolon alone in a branch
+================================================================================
+
+protocol P {
+  #if A
+  #if B
+  ;
+  #endif
+  #endif
+  func f()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (protocol_declaration
+    (type_identifier)
+    (protocol_body
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (directive
+            (simple_identifier))
+          (directive))
+        (directive))
+      (protocol_function_declaration
+        (simple_identifier)))))
+
+================================================================================
+Brackets in literals and comments of conditional compilation blocks
+================================================================================
+
+#if A
+let a = "}"
+let b = #"{"} \#(f("{"))"#
+let c = """
+  {
+  #endif
+  """
+let d = "\(f("}"))"
+let e = /[{]/
+// }
+/* { /* { */ */
+let `f` = 1
+#else
+let a = 1
+#endif
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_config_block
+    (if_config_clause
+      (directive
+        (simple_identifier))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (line_string_literal
+          (line_str_text)))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (raw_string_literal
+          (raw_str_part)
+          (raw_str_interpolation
+            (raw_str_interpolation_start)
+            (interpolated_expression
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (line_string_literal
+                        (line_str_text))))))))
+          (raw_str_end_part)))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (multi_line_string_literal
+          (multi_line_str_text)))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (line_string_literal
+          (interpolated_expression
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments
+                  (value_argument
+                    (line_string_literal
+                      (line_str_text)))))))))
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (regex_literal))
+      (comment)
+      (multiline_comment)
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal)))
+    (if_config_clause
+      (directive)
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (integer_literal)))
+    (directive)))
+
+================================================================================
+Conditional attributes on parameters
+================================================================================
+
+func f(
+  #if A
+  @a
+  #endif
+  x: Int
+) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (if_config_block
+      (if_config_clause
+        (directive
+          (simple_identifier))
+        (attribute
+          (user_type
+            (type_identifier))))
+      (directive))
+    (parameter
+      (simple_identifier)
+      (user_type
+        (type_identifier)))
+    (function_body)))
+
+================================================================================
+Attribute arguments on the next line in a conditional compilation block
+================================================================================
+
+#if A
+@a
+(a, b)
+#endif
+func f() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (modifiers
+      (if_config_block
+        (if_config_clause
+          (directive
+            (simple_identifier))
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier)
+            (simple_identifier)))
+        (directive)))
+    (simple_identifier)
+    (function_body)))
