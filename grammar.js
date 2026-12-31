@@ -399,8 +399,6 @@ module.exports = grammar({
     $._throws_keyword,
     $._rethrows_keyword,
     $.default_keyword,
-    $.where_keyword,
-    $["else"],
     $.catch_keyword,
     $._as_custom,
     $._as_quest_custom,
@@ -494,6 +492,10 @@ module.exports = grammar({
     $._reserved_name,
     // A regex literal delimited by two or more `#`, which the scanner reads whole in order to match their number.
     $._multi_hash_regex_literal,
+    // Never produced. Valid where a declaration's header may go on: after the parameters of a function, where `async`
+    // may be on the next line, and after the `!` of an implicitly unwrapped type, where a body may be. To the scanner,
+    // a place with no external token but a statement's end would otherwise look like the end of a statement.
+    $._header_marker,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_operator],
   rules: {
@@ -741,7 +743,12 @@ module.exports = grammar({
       // Where the type may also be a value, as in `{ (a: A<T>!) in }`, the scanner reads the `!`.
       seq(
         $._type,
-        optional(choice(token.immediate("!"), alias($._bang_custom, "!")))
+        optional(
+          seq(
+            choice(token.immediate("!"), alias($._bang_custom, "!")),
+            optional($._header_marker)
+          )
+        )
       ),
     _type: ($) =>
       prec.right(
@@ -2321,6 +2328,10 @@ module.exports = grammar({
       ),
     // Any expression that is no other pattern: `catch f(x).a`. `_case_pattern` ranks low too.
     _catch_value: ($) => prec.dynamic(-30000, $._condition_value),
+    // These are keywords of the grammar's own, not external tokens, so that states which differ only in whether one of
+    // them may come next can be merged. The custom scanner only has to keep from ending a statement before them.
+    where_keyword: ($) => "where",
+    else: ($) => "else",
     where_clause: ($) => prec.left(seq($.where_keyword, $._condition_value)),
     key_path_expression: ($) =>
       choice(
@@ -2842,6 +2853,7 @@ module.exports = grammar({
           $._non_constructor_function_decl,
           optional($.type_parameters),
           $._function_value_parameters,
+          optional($._header_marker),
           optional($._async_keyword),
           optional(choice($.throws_clause, $.throws)),
           optional(
@@ -3159,6 +3171,7 @@ module.exports = grammar({
           optional(choice($._quest, $.bang)),
           optional($.type_parameters),
           $._function_value_parameters,
+          optional($._header_marker),
           optional($._async_keyword),
           optional(choice($.throws_clause, $.throws)),
           optional($.type_constraints),

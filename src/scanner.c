@@ -3,7 +3,7 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 64
+#define TOKEN_COUNT 63
 
 enum TokenType {
     BLOCK_COMMENT,
@@ -26,8 +26,6 @@ enum TokenType {
     THROWS_KEYWORD,
     RETHROWS_KEYWORD,
     DEFAULT_KEYWORD,
-    WHERE_KEYWORD,
-    ELSE_KEYWORD,
     CATCH_KEYWORD,
     AS_KEYWORD,
     AS_QUEST,
@@ -69,7 +67,8 @@ enum TokenType {
     MACRO_NAME_MARKER,
     INFIX_OPERATOR_MARKER,
     RESERVED_NAME,
-    MULTI_HASH_REGEX_LITERAL
+    MULTI_HASH_REGEX_LITERAL,
+    HEADER_MARKER
 };
 
 /// Tokens with a fixed spelling, apart from `as?` and `as!`.
@@ -92,8 +91,6 @@ static const struct {
     {"throws", THROWS_KEYWORD},
     {"rethrows", RETHROWS_KEYWORD},
     {"default", DEFAULT_KEYWORD},
-    {"where", WHERE_KEYWORD},
-    {"else", ELSE_KEYWORD},
     {"catch", CATCH_KEYWORD},
     {"as", AS_KEYWORD},
     {"async", ASYNC_KEYWORD},
@@ -938,7 +935,7 @@ static bool is_postfix_before_comment(TSLexer *lexer, struct Gap gap, const bool
         return iswalpha(lexer->lookahead) && !is_at_word(lexer, "else");
     }
     if (strcmp(word, "else") == 0) {
-        return valid[ELSE_KEYWORD];
+        return true;
     }
     // These two are also expressions.
     return !is_one_of(word, "if switch") && is_declaration_word(lexer, word, /* or_statement */ true);
@@ -1284,10 +1281,10 @@ static bool scan_word(struct Scan *scan) {
            emit(scan, operator);
 }
 
-/// Where `async` is valid, whether a type comes before it rather than the parameters of a function: a `where` clause
-/// may follow those, and also the type of a property, which a `=` may follow as well.
+/// Where `async` is valid, whether a type comes before it rather than the parameters of a function. Those of a property's
+/// function type are also a type, which a `=` may follow.
 static bool is_after_type(const bool *valid) {
-    return !valid[WHERE_KEYWORD] || valid[EQUAL_SIGN];
+    return !valid[HEADER_MARKER] || valid[EQUAL_SIGN];
 }
 
 /// Whether a word that starts with this character may belong to the declaration of a modifier before it.
@@ -2276,7 +2273,7 @@ bool tree_sitter_swift_external_scanner_scan(
         IN_STRING_LITERAL,  MODIFIER_MARKER,       POSTFIX_IF_MARKER,       AWAIT_NAME,
         POSTFIX_THREE_DOT,  POSTFIX_OPERATOR,      NOT_CALLABLE_MARKER,     GENERIC_ARGUMENTS_END,
         MACRO_NAME_MARKER,  QUEST_AFTER_COMMENT,   GENERIC_ARGUMENTS_START, NOT_GENERIC_MARKER,
-        INFIX_OPERATOR_MARKER,
+        INFIX_OPERATOR_MARKER, HEADER_MARKER,
     };
     bool recovery_symbols[TOKEN_COUNT];
     if (valid_symbols[NEVER] && valid_symbols[RAW_STR_CONTINUING_INDICATOR]) {
