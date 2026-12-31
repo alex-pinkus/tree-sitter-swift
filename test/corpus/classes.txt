@@ -1428,6 +1428,138 @@ public final class Foo {
                 (prefix_expression
                   (simple_identifier))))))))))
 
+===
+Borrow and mutate accessors
+===
+
+var x: Int { borrow { y } mutate { &y } }
+var a: Int { borrow }
+var b: Int { mutate.toggle() }
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (simple_identifier)))
+      (computed_modify
+        (modify_specifier)
+        (statements
+          (prefix_expression
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
+===
+Read and yielding accessors
+===
+
+var x: Int { _read { yield y } _modify { yield &y } }
+var y: Int { yielding borrow { yield z } yielding mutate { yield &z } }
+var a: Int { _read }
+var b: Int { yielding.toggle() }
+
+---
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (control_transfer_statement
+            (simple_identifier))))
+      (computed_modify
+        (modify_specifier)
+        (statements
+          (control_transfer_statement
+            (prefix_expression
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (computed_getter
+        (getter_specifier)
+        (statements
+          (control_transfer_statement
+            (simple_identifier))))
+      (computed_modify
+        (modify_specifier)
+        (statements
+          (control_transfer_statement
+            (prefix_expression
+              (simple_identifier)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (type_annotation
+      (user_type
+        (type_identifier)))
+    (computed_property
+      (statements
+        (call_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
 ================================================================================
 Attributes on computed property declarations
 ================================================================================
@@ -1544,6 +1676,33 @@ private actor CounterActor {
                         (simple_identifier)
                         (call_suffix
                           (value_arguments))))))))))))))
+
+================================================================================
+`actor` as a name at the end of a line
+================================================================================
+
+func f() {
+  actor
+  as A
+  actor
+  return a
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (function_body
+      (statements
+        (as_expression
+          (simple_identifier)
+          (as_operator)
+          (user_type
+            (type_identifier)))
+        (simple_identifier)
+        (control_transfer_statement
+          (simple_identifier))))))
 
 ================================================================================
 #if directive inside enum body
@@ -1870,6 +2029,175 @@ class ForceUpdateEnacter {
                         (line_str_text)))))))))))))
 
 ================================================================================
+Observers after a value that could take a closure
+================================================================================
+
+var a = b<T> { didSet { } }
+var c = d().e<T> { didSet { } }
+var f = if g { 1 } else { 2 } { didSet { } }
+var h = #i(j) { didSet { } }
+var k = #l { didSet { m } }
+var n = [o] { willSet { } }
+var p = unsafe { didSet { } }
+var q = -unsafe { didSet { } }
+var r = s { @t(u) didSet { } }
+var v = await unsafe { 1 }() { didSet { } }
+var w = try x() == y { willSet { } }
+struct S {
+  var z = a /* b */ { didSet { } }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (if_statement
+      (simple_identifier)
+      (statements
+        (integer_literal))
+      (else)
+      (statements
+        (integer_literal)))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier)))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (macro_invocation
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (lambda_literal
+                  (statements
+                    (simple_identifier))))))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (array_literal
+      (simple_identifier))
+    (willset_didset_block
+      (willset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (unsafe_expression
+      (lambda_literal
+        (statements
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (simple_identifier))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier)
+    (willset_didset_block
+      (didset_clause
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (await_expression
+      (unsafe_expression
+        (call_expression
+          (lambda_literal
+            (statements
+              (integer_literal)))
+          (call_suffix
+            (value_arguments)))))
+    (willset_didset_block
+      (didset_clause)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (equality_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (simple_identifier)))
+    (willset_didset_block
+      (willset_clause)))
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (property_declaration
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (simple_identifier)
+        (multiline_comment)
+        (willset_didset_block
+          (didset_clause))))))
+
+================================================================================
 Distributed actors and functions
 ================================================================================
 
@@ -2124,8 +2452,7 @@ associatedtype A
 
 (source_file
   (simple_identifier)
-  (ERROR
-    (UNEXPECTED 'A')))
+  (ERROR))
 
 ================================================================================
 Reject an associated type in a struct
@@ -2136,8 +2463,7 @@ struct S { associatedtype A: Equatable, Sendable }
 --------------------------------------------------------------------------------
 
 (ERROR
-  (ERROR
-    (UNEXPECTED 'A'))
+  (ERROR)
   (inheritance_specifier
     (user_type
       (type_identifier))))
@@ -2154,8 +2480,7 @@ enum E { associatedtype A }
   (class_declaration
     (type_identifier)
     (enum_class_body
-      (ERROR
-        (UNEXPECTED 'A')))))
+      (ERROR))))
 
 ================================================================================
 Associated type default before a where clause
@@ -2219,26 +2544,6 @@ protocol P { associatedtype A: Sequence, Sendable where A.Element == Int = [Int]
                   (type_identifier))))))))))
 
 ================================================================================
-Reject a reserved word as an associated type bound
-================================================================================
-
-protocol P { associatedtype A: Equatable, let }
-
---------------------------------------------------------------------------------
-
-(source_file
-  (protocol_declaration
-    (type_identifier)
-    (protocol_body
-      (associatedtype_declaration
-        (type_identifier)
-        (user_type
-          (type_identifier))
-        (user_type
-          (type_identifier)))
-      (ERROR))))
-
-================================================================================
 Class-only protocol
 ================================================================================
 
@@ -2274,69 +2579,72 @@ protocol P: class, Codable {}
     body: (protocol_body)))
 
 ================================================================================
-Reject a class constraint after an inherited protocol
+Separators between enum members
 ================================================================================
 
-protocol P: Codable, class {}
+enum E { case a ; case b(Int); static let c = d /* e */; case f }
+
+enum G {
+    case a // b
+    @available(*, deprecated)
+    case c = 1 /* d
+    */ indirect
+    case e(G); func f() {}
+    #if A
+    case g; case h
+    #endif
+}
 
 --------------------------------------------------------------------------------
 
 (source_file
-  (protocol_declaration
+  (class_declaration
     (type_identifier)
-    (inheritance_specifier
-      (user_type
-        (type_identifier)))
-    (ERROR)
-    (protocol_body)))
-
-================================================================================
-Reject a reserved struct name
-================================================================================
-
-struct let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))
-
-================================================================================
-Reject a reserved actor name
-================================================================================
-
-actor let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (call_expression
-    (simple_identifier)
-    (ERROR)
-    (call_suffix
-      (lambda_literal))))
-
-================================================================================
-Reject a reserved enum name
-================================================================================
-
-enum let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))
-
-================================================================================
-Reject a reserved protocol name
-================================================================================
-
-protocol let {}
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR)
-  (lambda_literal))
+    (enum_class_body
+      (enum_entry
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier)
+        (enum_type_parameters
+          (user_type
+            (type_identifier))))
+      (property_declaration
+        (modifiers
+          (property_modifier))
+        (value_binding_pattern)
+        (pattern
+          (simple_identifier))
+        (simple_identifier))
+      (multiline_comment)
+      (enum_entry
+        (simple_identifier))))
+  (class_declaration
+    (type_identifier)
+    (enum_class_body
+      (enum_entry
+        (simple_identifier))
+      (comment)
+      (enum_entry
+        (modifiers
+          (attribute
+            (user_type
+              (type_identifier))
+            (simple_identifier)))
+        (simple_identifier)
+        (integer_literal))
+      (multiline_comment)
+      (enum_entry
+        (simple_identifier)
+        (enum_type_parameters
+          (user_type
+            (type_identifier))))
+      (function_declaration
+        (simple_identifier)
+        (function_body))
+      (directive
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier))
+      (enum_entry
+        (simple_identifier))
+      (directive))))

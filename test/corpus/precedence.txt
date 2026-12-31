@@ -113,6 +113,55 @@ if a == b { }
       (simple_identifier))))
 
 ================================================================================
+A trailing closure after a binary operator belongs to the last operand
+================================================================================
+
+let w = a && b.c { 1 }
+for y in try await a + b { 1 } { 2 }
+if a == b { 1 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (conjunction_expression
+      (simple_identifier)
+      (call_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier)))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (await_expression
+        (additive_expression
+          (simple_identifier)
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (integer_literal))))))))
+    (statements
+      (integer_literal)))
+  (if_statement
+    (equality_expression
+      (simple_identifier)
+      (simple_identifier))
+    (statements
+      (integer_literal))))
+
+================================================================================
 Prefix operators apply to the whole postfix chain, implicit members are called
 ================================================================================
 
@@ -204,6 +253,157 @@ x as? T ?? d
     (simple_identifier)))
 
 ================================================================================
+A postfix `!` before another operator
+================================================================================
+
+let a = b!!.c
+let d = b!?.c
+a = b!-c
+d = e!<<f
+g = h!===i
+j = [k!?, l]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (postfix_expression
+          (simple_identifier)
+          (bang))
+        (bang))
+      (navigation_suffix
+        (simple_identifier))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (bitwise_operation
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (equality_expression
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (array_literal
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (simple_identifier))))
+
+================================================================================
+Repeated `?` before an operator, a bracket or a closure
+================================================================================
+
+a = b??? + c
+d = e??(f)
+g = h??[true: i]
+j = k??{ l }
+m = n ?? { o }
+a = b??-c
+d = e??~.f
+g = each??.h
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (value_argument_label
+              (simple_identifier))
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (nil_coalescing_expression
+      (simple_identifier)
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
 Bitwise operators follow Swift's precedence groups
 ================================================================================
 
@@ -289,6 +489,37 @@ let x = A.B<C>[0]
             (integer_literal)))))))
 
 ================================================================================
+A subscript of a generic type and two closures
+================================================================================
+
+a = B<C>[1] { d } { e }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (constructor_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))
+          (lambda_literal
+            (statements
+              (simple_identifier)))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier)))))))
+
+================================================================================
 Generic method of a call's result
 ================================================================================
 
@@ -335,6 +566,170 @@ let z = f().b<C>() { $0 }
         (lambda_literal
           (statements
             (simple_identifier)))))))
+
+================================================================================
+A method with generic arguments and no call
+================================================================================
+
+f(a().b<C>)
+let e = g().h<C>
+let i = a().b<C>?.j
+if a().b<C> { }
+d = .self.e<T>()
+.f.g<T>
+let h = i
+j = [.k.l<T>, m]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (navigation_expression
+            (navigation_expression
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments)))
+              (navigation_suffix
+                (simple_identifier)))
+            (type_arguments
+              (user_type
+                (type_identifier))))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (navigation_expression
+      (navigation_expression
+        (navigation_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments)))
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier))))
+  (if_statement
+    (navigation_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (navigation_expression
+        (navigation_expression
+          (prefix_expression
+            (call_expression
+              (navigation_expression
+                (self_expression)
+                (navigation_suffix
+                  (simple_identifier)))
+              (type_arguments
+                (user_type
+                  (type_identifier)))
+              (call_suffix
+                (value_arguments))))
+          (navigation_suffix
+            (simple_identifier)))
+        (navigation_suffix
+          (simple_identifier)))
+      (type_arguments
+        (user_type
+          (type_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (array_literal
+      (prefix_expression
+        (user_type
+          (type_identifier)
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier)))))
+      (simple_identifier))))
+
+================================================================================
+Postfix operators after generic arguments
+================================================================================
+
+a<B>!.c
+d<E>?? { f }
+g().h<I>& [j]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (navigation_expression
+    (postfix_expression
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (bang))
+    (navigation_suffix
+      (simple_identifier)))
+  (call_expression
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier))))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (infix_expression
+    (comparison_expression
+      (navigation_expression
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (navigation_suffix
+          (simple_identifier)))
+      (simple_identifier))
+    (custom_operator)
+    (array_literal
+      (simple_identifier))))
 
 ================================================================================
 Comparisons after a call's result are not generic arguments
@@ -408,6 +803,289 @@ let e = f().n < m ? c : d
         (simple_identifier))
       (simple_identifier)
       (simple_identifier))))
+
+================================================================================
+Angle brackets that open no generic arguments
+================================================================================
+
+a = b < self > (c)
+d.e<F>^{ g }
+a = [b.c<T> && ..<d]
+let a = .b<T>(1)
+f(.b<T, U>(1))
+if try .b<T>(1) { }
+if await x!.b<T>(1) { }
+let d = .b.c<T>(1)
+let e = .b<any P>(1)
+a.0<B>(1)
+f { $0<C>(2) }
+d.self<E>? { g }
+f(.h.0.i<J>.k)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (comparison_expression
+      (comparison_expression
+        (simple_identifier)
+        (self_expression))
+      (tuple_expression
+        (simple_identifier))))
+  (infix_expression
+    (comparison_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (simple_identifier))
+    (custom_operator)
+    (lambda_literal
+      (statements
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (array_literal
+      (comparison_expression
+        (comparison_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier)))
+          (simple_identifier))
+        (prefix_expression
+          (custom_operator)
+          (open_start_range_expression
+            (simple_identifier))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (comparison_expression
+      (comparison_expression
+        (prefix_expression
+          (simple_identifier))
+        (simple_identifier))
+      (tuple_expression
+        (integer_literal))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (comparison_expression
+            (prefix_expression
+              (simple_identifier))
+            (simple_identifier)))
+        (value_argument
+          (comparison_expression
+            (simple_identifier)
+            (tuple_expression
+              (integer_literal)))))))
+  (if_statement
+    (try_expression
+      (try_operator)
+      (comparison_expression
+        (comparison_expression
+          (prefix_expression
+            (simple_identifier))
+          (simple_identifier))
+        (tuple_expression
+          (integer_literal)))))
+  (if_statement
+    (await_expression
+      (call_expression
+        (navigation_expression
+          (postfix_expression
+            (simple_identifier)
+            (bang))
+          (navigation_suffix
+            (simple_identifier)))
+        (type_arguments
+          (user_type
+            (type_identifier)))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (constructor_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (constructor_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (existential_type
+              (user_type
+                (type_identifier)))))
+        (constructor_suffix
+          (value_arguments
+            (value_argument
+              (integer_literal)))))))
+  (comparison_expression
+    (comparison_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (integer_literal)))
+      (simple_identifier))
+    (tuple_expression
+      (integer_literal)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (statements
+          (comparison_expression
+            (comparison_expression
+              (simple_identifier)
+              (simple_identifier))
+            (tuple_expression
+              (integer_literal)))))))
+  (comparison_expression
+    (navigation_expression
+      (simple_identifier)
+      (navigation_suffix
+        (simple_identifier)))
+    (call_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (simple_identifier))))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (prefix_expression
+            (navigation_expression
+              (navigation_expression
+                (navigation_expression
+                  (navigation_expression
+                    (simple_identifier)
+                    (navigation_suffix
+                      (integer_literal)))
+                  (navigation_suffix
+                    (simple_identifier)))
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (navigation_suffix
+                (simple_identifier)))))))))
+
+================================================================================
+Generic arguments next to comments and closures
+================================================================================
+
+if await A<T>.a() { }
+{ } * A.b<T>() { } { }, c { }
+A<T>.d.e<T> { }
+{ f }()
+g(h<()> & i() { [j]
+/* k */ () })
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (await_expression
+      (multiplicative_expression
+        (call_expression
+          (call_expression
+            (navigation_expression
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier))))
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (value_arguments)
+              (lambda_literal)))
+          (call_suffix
+            (lambda_literal)))
+        (call_expression
+          (constructor_expression
+            (user_type
+              (type_identifier)
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (constructor_suffix
+              (value_arguments)
+              (lambda_literal)))
+          (call_suffix
+            (lambda_literal)))))
+    (simple_identifier))
+  (call_expression
+    (navigation_expression
+      (navigation_expression
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (navigation_suffix
+          (simple_identifier)))
+      (navigation_suffix
+        (simple_identifier)))
+    (type_arguments
+      (user_type
+        (type_identifier)))
+    (call_suffix
+      (lambda_literal)))
+  (call_expression
+    (lambda_literal
+      (statements
+        (simple_identifier)))
+    (call_suffix
+      (value_arguments)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (bitwise_operation
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (tuple_type)))
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)
+                (lambda_literal
+                  (statements
+                    (array_literal
+                      (simple_identifier))
+                    (multiline_comment)
+                    (tuple_expression)))))))))))
 
 ================================================================================
 Generic types in expression position
@@ -541,6 +1219,88 @@ let g = a < b ? .less : .more
         (simple_identifier))
       (prefix_expression
         (simple_identifier)))))
+
+================================================================================
+A type with generic arguments and nothing after it
+================================================================================
+
+f(A<T>, b)
+let c = A<T>
+for d in e { }
+g = A<T> & b
+h(i.j<T> &
+  !k)
+e = f as A<T> & B
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier)))))
+        (value_argument
+          (simple_identifier)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (user_type
+      (type_identifier)
+      (type_arguments
+        (user_type
+          (type_identifier)))))
+  (for_statement
+    (pattern
+      (simple_identifier))
+    (simple_identifier))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (bitwise_operation
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))
+      (simple_identifier)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (bitwise_operation
+            (navigation_expression
+              (navigation_expression
+                (simple_identifier)
+                (navigation_suffix
+                  (simple_identifier)))
+              (type_arguments
+                (user_type
+                  (type_identifier))))
+            (prefix_expression
+              (bang)
+              (simple_identifier)))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (simple_identifier)
+      (as_operator)
+      (protocol_composition_type
+        (user_type
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier))))
+        (user_type
+          (type_identifier))))))
 
 ================================================================================
 try with implicit members and prefixed calls
@@ -703,6 +1463,130 @@ let x = -.a(1)
           (value_arguments
             (value_argument
               (integer_literal))))))))
+
+================================================================================
+A trailing closure on an implicit member or after a prefix operator
+================================================================================
+
+let c = x ?? .d.e { 1 }
+if try .b { 1 } { 2 }
+let f = !g { 1 }
+let h = try !g(x).i { 1 }
+.a { 1 } { 2 }
+let b = .a?.b { 1 }
+let d = e ? f : .repeat(g(x))
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (nil_coalescing_expression
+      (simple_identifier)
+      (call_expression
+        (prefix_expression
+          (navigation_expression
+            (simple_identifier)
+            (navigation_suffix
+              (simple_identifier))))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (if_statement
+    (try_expression
+      (try_operator)
+      (call_expression
+        (prefix_expression
+          (simple_identifier))
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal))))))
+    (statements
+      (integer_literal)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (try_expression
+      (try_operator)
+      (prefix_expression
+        (bang)
+        (call_expression
+          (call_expression
+            (navigation_expression
+              (call_expression
+                (navigation_expression
+                  (call_expression
+                    (simple_identifier)
+                    (call_suffix
+                      (value_arguments
+                        (value_argument
+                          (simple_identifier)))))
+                  (navigation_suffix
+                    (simple_identifier)))
+                (call_suffix
+                  (lambda_literal
+                    (statements
+                      (integer_literal)))))
+              (navigation_suffix
+                (simple_identifier)))
+            (call_suffix
+              (lambda_literal
+                (statements
+                  (integer_literal)))))
+          (call_suffix
+            (lambda_literal
+              (statements
+                (integer_literal))))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (call_expression
+      (prefix_expression
+        (navigation_expression
+          (simple_identifier)
+          (navigation_suffix
+            (simple_identifier))))
+      (call_suffix
+        (lambda_literal
+          (statements
+            (integer_literal))))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (ternary_expression
+      (simple_identifier)
+      (simple_identifier)
+      (call_expression
+        (prefix_expression
+          (simple_identifier))
+        (call_suffix
+          (value_arguments
+            (value_argument
+              (call_expression
+                (simple_identifier)
+                (call_suffix
+                  (value_arguments
+                    (value_argument
+                      (simple_identifier))))))))))))
 
 ================================================================================
 Prefix operators apply to member access, subscripts and postfix operators
@@ -959,6 +1843,290 @@ a != b || c
       (custom_operator)
       (simple_identifier))
     (simple_identifier)))
+
+================================================================================
+Postfix operators that the program declares
+================================================================================
+
+a = b+++
+c = d+++.e
+f(g***, h^^^)
+if i+++ { }
+if j... { }
+k = l&.m...
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (postfix_expression
+      (simple_identifier)
+      (custom_operator)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (navigation_suffix
+        (simple_identifier))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (postfix_expression
+            (simple_identifier)
+            (custom_operator)))
+        (value_argument
+          (postfix_expression
+            (simple_identifier)
+            (custom_operator))))))
+  (if_statement
+    (postfix_expression
+      (simple_identifier)
+      (custom_operator)))
+  (if_statement
+    (open_end_range_expression
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (open_end_range_expression
+      (navigation_expression
+        (postfix_expression
+          (simple_identifier)
+          (custom_operator))
+        (navigation_suffix
+          (simple_identifier))))))
+
+================================================================================
+Postfix operators before whitespace and an operand
+================================================================================
+
+a = b+++ (c)
+d = e^^ [f]
+g = h>=.i
+j = k<+
+(l)
+a!~ (b)
+c = d~ (e)
+a+++ .b { c }
+d?? .e
+f(g+++ ...
++h)
+i = (j??.k, l)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (postfix_expression
+      (simple_identifier)
+      (custom_operator)))
+  (tuple_expression
+    (simple_identifier))
+  (call_expression
+    (postfix_expression
+      (postfix_expression
+        (simple_identifier)
+        (bang))
+      (custom_operator))
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (simple_identifier)))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (simple_identifier))))))
+  (call_expression
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (navigation_suffix
+        (simple_identifier)))
+    (call_suffix
+      (lambda_literal
+        (statements
+          (simple_identifier)))))
+  (navigation_expression
+    (simple_identifier)
+    (navigation_suffix
+      (simple_identifier)))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (range_expression
+            (postfix_expression
+              (simple_identifier)
+              (custom_operator))
+            (prefix_expression
+              (simple_identifier)))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (tuple_expression
+      (navigation_expression
+        (simple_identifier)
+        (navigation_suffix
+          (simple_identifier)))
+      (simple_identifier))))
+
+================================================================================
+Prefix operators that the program declares
+================================================================================
+
+a = %b
+c = >d
+e = f + %g
+if h { }
+%i
+a = ^<b
+c = ....<d
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (additive_expression
+      (simple_identifier)
+      (prefix_expression
+        (custom_operator)
+        (simple_identifier))))
+  (if_statement
+    (simple_identifier))
+  (prefix_expression
+    (custom_operator)
+    (simple_identifier))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (simple_identifier))))
+
+================================================================================
+Operators that are infix only if the program declares them
+================================================================================
+
+a = b ! c
+d = e ~ f
+g = h~i
+j = k ++ l
+m = n -- o
+p = q*r
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (multiplicative_expression
+      (simple_identifier)
+      (simple_identifier))))
 
 ================================================================================
 try covers the whole expression after it

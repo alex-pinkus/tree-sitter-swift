@@ -58,6 +58,12 @@ if ! git diff --quiet; then
     git fetch origin
     gh pr create --fill
     echo "Pull request created!"
+
+    # A pull request opened with `GITHUB_TOKEN` does not start workflows, so dispatch the checks on its branch. Their
+    # results show on the pull request because they run on its head commit.
+    for workflow in check.yml test-older-tree-sitter.yml top-repos.yml; do
+        gh workflow run $workflow --ref $branch_name
+    done
 else
     echo "No repositories have been updated, so there's nothing more to do!"
 fi

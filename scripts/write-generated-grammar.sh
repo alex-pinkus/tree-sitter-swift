@@ -31,7 +31,8 @@ npm run test-ci
 
 # Now that we know the parser works generate grammar files explicitly for each relatively recent ABI. Although there are
 # no known use cases that still depend on ABI 13, it does no harm to keep it around in case such a use case exists.
-npx tree-sitter generate --abi 13
+# tree-sitter-cli 0.25 and later cannot generate ABI 13, so that one comes from the last CLI that could.
+npx --yes tree-sitter-cli@0.23.0 generate --no-bindings --abi 13
 mv src/parser.c src/parser_abi13.c
 npx tree-sitter generate --abi 14
 # Leave the ABI 14 parser in place as the default, since it gives significant speed improvements over ABI 13.

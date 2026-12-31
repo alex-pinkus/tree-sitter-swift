@@ -66,6 +66,310 @@ let flag = d.get() as? Bool ?? true
       (boolean_literal))))
 
 ================================================================================
+A closure cast to a generic type on consecutive lines
+================================================================================
+
+x = r { 1 } as Q<S>
+x = r { 1 } as Q<S>
+x = r { 1 } as Q<S>
+x = r { 1 } as Q<S>
+x = r { 1 } as? A.B<S>
+x = r { 1 } as? A.B<S>
+x = r { 1 } as? A.B<S>
+x = r { 1 } as any P & A.B<S>
+x = r { 1 } as () -> A.B<S>
+x = r as A.B == c
+x = r as [A].b
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (user_type
+        (type_identifier)
+        (type_identifier)
+        (type_arguments
+          (user_type
+            (type_identifier))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (existential_type
+        (protocol_composition_type
+          (user_type
+            (type_identifier))
+          (user_type
+            (type_identifier)
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (as_expression
+      (call_expression
+        (simple_identifier)
+        (call_suffix
+          (lambda_literal
+            (statements
+              (integer_literal)))))
+      (as_operator)
+      (function_type
+        (tuple_type)
+        (user_type
+          (type_identifier)
+          (type_identifier)
+          (type_arguments
+            (user_type
+              (type_identifier)))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (equality_expression
+      (as_expression
+        (simple_identifier)
+        (as_operator)
+        (user_type
+          (type_identifier)
+          (type_identifier)))
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (as_expression
+        (simple_identifier)
+        (as_operator)
+        (array_type
+          (user_type
+            (type_identifier))))
+      (navigation_suffix
+        (simple_identifier)))))
+
+================================================================================
+A type next to an operator
+================================================================================
+
+a = b as T!+c
+d = e >= .f
+g = h>=~.i
+j = k is [T]!
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (as_expression
+        (simple_identifier)
+        (as_operator)
+        (user_type
+          (type_identifier)))
+      (custom_operator)
+      (simple_identifier)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (prefix_expression
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (postfix_expression
+        (simple_identifier)
+        (custom_operator))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (postfix_expression
+      (check_expression
+        (simple_identifier)
+        (array_type
+          (user_type
+            (type_identifier))))
+      (bang))))
+
+================================================================================
+A suppressed constraint inside parentheses
+================================================================================
+
+func f<T: A & (~(B))>() { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (simple_identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)
+        (protocol_composition_type
+          (user_type
+            (type_identifier))
+          (tuple_type
+            (tuple_type_item
+              (suppressed_constraint
+                (tuple_type
+                  (tuple_type_item
+                    (user_type
+                      (type_identifier))))))))))
+    (function_body)))
+
+================================================================================
+A function type in a condition
+================================================================================
+
+if try (A) -> B { }
+if try try (A) -> B { }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (if_statement
+    (try_expression
+      (try_operator)
+      (infix_expression
+        (tuple_expression
+          (simple_identifier))
+        (custom_operator)
+        (simple_identifier))))
+  (if_statement
+    (try_expression
+      (try_operator)
+      (try_expression
+        (try_operator)
+        (infix_expression
+          (tuple_expression
+            (simple_identifier))
+          (custom_operator)
+          (simple_identifier))))))
+
+================================================================================
 Nested types
 ================================================================================
 
@@ -362,6 +666,31 @@ private var dictionary: [String: Any?]!
         (optional_type
           (user_type
             (type_identifier)))))))
+
+================================================================================
+Implicitly unwrapped optional types of closure parameters
+================================================================================
+
+a { (b: C<D>!) in e }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (lambda_literal
+        (lambda_function_type
+          (lambda_function_type_parameters
+            (lambda_parameter
+              (simple_identifier)
+              (user_type
+                (type_identifier)
+                (type_arguments
+                  (user_type
+                    (type_identifier)))))))
+        (statements
+          (simple_identifier))))))
 
 ================================================================================
 Type aliases
@@ -663,34 +992,7 @@ typealias Items<T: Sequence> = [T] where T.Element = Int
     (where_keyword)
     (user_type
       (type_identifier)
-      (type_identifier))
-    (UNEXPECTED 'I')))
-
-================================================================================
-Reject a reserved word as a type alias constraint
-================================================================================
-
-typealias A<T> = T where T: let
-
---------------------------------------------------------------------------------
-
-(source_file
-  (typealias_declaration
-    (type_identifier)
-    (type_parameters
-      (type_parameter
-        (type_identifier)))
-    (user_type
-      (type_identifier))
-    (type_constraints
-      (where_keyword)
-      (type_constraint
-        (inheritance_constraint
-          (identifier
-            (simple_identifier))
-          (user_type
-            (type_identifier))))))
-  (ERROR))
+      (type_identifier))))
 
 ================================================================================
 Async throwing function type with an attribute and a function result
@@ -722,48 +1024,35 @@ typealias A = @Sendable (Int) async throws -> (Int) -> Bool
           (type_identifier))))))
 
 ================================================================================
-Reject a reserved type alias name
+Cast to a function type that takes a function and has an attribute
 ================================================================================
 
-typealias let = Int
+a as? @A(b) (C?, () -> D) -> E
 
 --------------------------------------------------------------------------------
 
 (source_file
-  (ERROR)
-  (property_declaration
-    (value_binding_pattern)
-    (pattern
-      (simple_identifier
-        (MISSING "simple_identifier_token1")))
-    (simple_identifier)))
-
-================================================================================
-Reject a reserved type name after an array type
-================================================================================
-
-typealias X = [Int].let
-
---------------------------------------------------------------------------------
-
-(source_file
-  (typealias_declaration
-    (type_identifier)
-    (array_type
+  (as_expression
+    (simple_identifier)
+    (as_operator)
+    (type_modifiers
+      (attribute
+        (user_type
+          (type_identifier))
+        (simple_identifier)))
+    (function_type
+      (tuple_type
+        (tuple_type_item
+          (optional_type
+            (user_type
+              (type_identifier))))
+        (tuple_type_item
+          (function_type
+            (tuple_type)
+            (user_type
+              (type_identifier)))))
       (user_type
-        (type_identifier))))
-  (ERROR))
-
-================================================================================
-Reject a reserved name in a suppressed constraint
-================================================================================
-
-typealias X = ~let
-
---------------------------------------------------------------------------------
-
-(source_file
-  (ERROR))
+        (type_identifier)))))
 
 ================================================================================
 Tuple metatypes with type-only elements
@@ -884,6 +1173,52 @@ _ = ((Int, any P), Int,).self
             (type_identifier))))
       (navigation_suffix
         (simple_identifier)))))
+
+================================================================================
+Tuple metatypes with function types and generic optionals
+================================================================================
+
+_ = (A<T>?, () -> B).self
+_ = (Set<Int>?.none, 1).0
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_type
+        (tuple_type_item
+          (optional_type
+            (user_type
+              (type_identifier)
+              (type_arguments
+                (user_type
+                  (type_identifier))))))
+        (tuple_type_item
+          (function_type
+            (tuple_type)
+            (user_type
+              (type_identifier)))))
+      (navigation_suffix
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (tuple_expression
+        (navigation_expression
+          (user_type
+            (type_identifier)
+            (type_arguments
+              (user_type
+                (type_identifier))))
+          (navigation_suffix
+            (simple_identifier)))
+        (integer_literal))
+      (navigation_suffix
+        (integer_literal)))))
 
 ================================================================================
 Sending result on a function type

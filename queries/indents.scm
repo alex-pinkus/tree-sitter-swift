@@ -30,6 +30,7 @@
   (dictionary_type)             ; [Foo: Bar]
 
   (call_expression)             ; callFunc(...)
+  (postfix_if_config_expression) ; foo #if ... .bar() #endif
   (tuple_expression)            ; ( foo + bar )
   (array_literal)               ; [ foo, bar ]
   (dictionary_literal)          ; [ foo: bar, x: y ]
@@ -96,12 +97,30 @@
     target: (_) @_target)
   (#lua-match? @_target "^[^\n]*[{([][ \t]*\n")) @indent.dedent
 
+; VStack {
+; }
+; #if os(iOS)
+; .padding()
+; #endif
+(postfix_if_config_expression
+  target: (_) @_target
+  (#lua-match? @_target "^[^\n]*[{([][ \t]*\n")) @indent.dedent
+
 ; VStack { item in
 ; }
 ; .padding()
 (call_expression
   (navigation_expression
     target: (_) @_target)
+  (#lua-match? @_target "^[^\n]*{[^\n{}]* in[ \t]*\n")) @indent.dedent
+
+; VStack { item in
+; }
+; #if os(iOS)
+; .padding()
+; #endif
+(postfix_if_config_expression
+  target: (_) @_target
   (#lua-match? @_target "^[^\n]*{[^\n{}]* in[ \t]*\n")) @indent.dedent
 
 ; if-elseif

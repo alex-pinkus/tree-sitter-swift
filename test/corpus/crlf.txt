@@ -1,0 +1,28 @@
+================================================================================
+Line continuation and multiline regex with CRLF line endings
+================================================================================
+
+let a = """
+    one \
+    two
+    """
+let b = #/
+  abc
+  /#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (multi_line_string_literal
+      (multi_line_str_text)
+      (str_escaped_char)
+      (multi_line_str_text)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))

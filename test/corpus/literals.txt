@@ -713,13 +713,12 @@ let t = #"x"#
   (ERROR
     (raw_str_part)
     (raw_str_interpolation_start)
-    (ERROR)
+    (ERROR
+      (raw_string_literal
+        (raw_str_end_part)))
     (assignment
       (directly_assignable_expression
-        (raw_string_literal
-          (raw_str_end_part)))
-      (ERROR
-        (UNEXPECTED ' '))
+        (simple_identifier))
       (raw_string_literal
         (raw_str_end_part)))))
 
@@ -770,6 +769,102 @@ let b = 2
     (pattern
       (simple_identifier))
     (integer_literal)))
+
+================================================================================
+Multiline raw strings that contain the end of a single-line one
+================================================================================
+
+let a = #"""
+  let b = #"x"#
+  say "y"# \#(z) ""#
+  """#
+let c = 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (integer_literal)))
+
+================================================================================
+Raw strings inside the interpolations of other raw strings
+================================================================================
+
+let a = #"a \#(#"b"#) c"#
+let b = ##"a \##(f(#"b \#("c") d"#)) e \##(g) h"##
+let c = #"""
+  a \#(#"b"#) c
+  """#
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (raw_string_literal
+            (raw_str_end_part))))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (call_expression
+            (simple_identifier)
+            (call_suffix
+              (value_arguments
+                (value_argument
+                  (raw_string_literal
+                    (raw_str_part)
+                    (raw_str_interpolation
+                      (raw_str_interpolation_start)
+                      (interpolated_expression
+                        (line_string_literal
+                          (line_str_text))))
+                    (raw_str_end_part))))))))
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (simple_identifier)))
+      (raw_str_end_part)))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (raw_string_literal
+      (raw_str_part)
+      (raw_str_interpolation
+        (raw_str_interpolation_start)
+        (interpolated_expression
+          (raw_string_literal
+            (raw_str_end_part))))
+      (raw_str_end_part))))
 
 ================================================================================
 Unicode escape sequences
@@ -856,6 +951,48 @@ let regex2 = /a([^:@\/+]+)b/
     (pattern
       (simple_identifier))
     (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
+===
+Extended regex literals end at the first closing delimiter
+===
+
+f(#/x/#, #/y/#)
+let a = #/x/#; let b = #/y/#
+let r = #/a/# // /#
+let s = #/a\/#b//c/#
+
+---
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (regex_literal))
+        (value_argument
+          (regex_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
+  (comment)
   (property_declaration
     (value_binding_pattern)
     (pattern
@@ -993,6 +1130,100 @@ let _ = [/^,x// c
       (custom_operator)
       (simple_identifier)
       (comment))))
+
+================================================================================
+Regex literals after a prefix operator and between their delimiters
+================================================================================
+
+a = !/b/
+c = f(#/d/#, #/e\/#/#)
+a = ^/b/
+c = |>-/d e/.f
+g(%/h/, >/i|j/)
+k = l^/m
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (bang)
+      (regex_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (call_expression
+      (simple_identifier)
+      (call_suffix
+        (value_arguments
+          (value_argument
+            (regex_literal))
+          (value_argument
+            (regex_literal))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (regex_literal)))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (prefix_expression
+      (custom_operator)
+      (navigation_expression
+        (regex_literal)
+        (navigation_suffix
+          (simple_identifier)))))
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (prefix_expression
+            (custom_operator)
+            (regex_literal)))
+        (value_argument
+          (prefix_expression
+            (custom_operator)
+            (regex_literal))))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (infix_expression
+      (simple_identifier)
+      (custom_operator)
+      (simple_identifier))))
+
+================================================================================
+A dictionary whose value starts like a suppressed type
+================================================================================
+
+a = [b: ~c]
+d = [e: ~f].g
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (dictionary_literal
+      (simple_identifier)
+      (prefix_expression
+        (simple_identifier))))
+  (assignment
+    (directly_assignable_expression
+      (simple_identifier))
+    (navigation_expression
+      (dictionary_literal
+        (simple_identifier)
+        (prefix_expression
+          (simple_identifier)))
+      (navigation_suffix
+        (simple_identifier)))))
 
 ================================================================================
 Multiline regex literals
@@ -1363,6 +1594,38 @@ let r = #/
 --------------------------------------------------------------------------------
 
 (source_file
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal)))
+
+===
+Regex literals delimited by several hashes
+===
+
+f(##/a/#b/##, ##/c/##)
+let r = ###/a/##b\/###c/###
+let m = ##/
+  a /# b
+  /##
+
+---
+
+(source_file
+  (call_expression
+    (simple_identifier)
+    (call_suffix
+      (value_arguments
+        (value_argument
+          (regex_literal))
+        (value_argument
+          (regex_literal)))))
+  (property_declaration
+    (value_binding_pattern)
+    (pattern
+      (simple_identifier))
+    (regex_literal))
   (property_declaration
     (value_binding_pattern)
     (pattern

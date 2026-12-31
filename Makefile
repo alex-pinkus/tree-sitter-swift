@@ -1,4 +1,4 @@
-VERSION := 0.7.6
+VERSION := 0.7.8
 
 # Repository
 SRC_DIR := src
