@@ -23,8 +23,7 @@ else
 	ADDITIONALLIBS := -lc++
 endif
 
-# collect sources, except copies of the parser for a specific ABI: each defines the same symbols as parser.c
-SRC := $(filter-out $(SRC_DIR)/parser_abi%.c,$(wildcard $(SRC_DIR)/*.c))
+SRC := $(wildcard $(SRC_DIR)/*.c)
 SRC += $(CPPSRC)
 OBJ := $(addsuffix .o,$(basename $(SRC)))
 
