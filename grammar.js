@@ -279,7 +279,6 @@ module.exports = grammar({
     [$._arguments_and_closures_suffix, $.constructor_suffix],
     // The `{` in `if #a(x) {` opens a closure passed to the macro, or the body.
     [$._macro_call_suffix],
-    [$._macro_closures],
     [$.tuple_type_item, $._metatype_tuple_type_item],
     [$.tuple_type, $.tuple_expression],
     [
@@ -330,7 +329,6 @@ module.exports = grammar({
     // `actor` is allowed to be an identifier, even though it is also a locally permitted declaration. If we encounter
     // it, the only way to know what it's meant to be is to keep going.
     [$._modifierless_class_declaration, $.property_modifier],
-    [$._fn_call_lambda_arguments],
 
     // `borrowing` and `consuming` are legal as identifiers, but are also legal modifiers
     [$.parameter_modifiers],
@@ -1284,7 +1282,7 @@ module.exports = grammar({
     _navigable_generic_type: ($) =>
       seq(optional($.module_selector), $._generic_type_name),
     _navigable_collection_type: ($) => choice($.array_type, $.dictionary_type),
-    ...operator_rules(whole_value, ["open_start_range_expression"]),
+    ...operator_rules(($) => $._expression, ["open_start_range_expression"]),
     _range_operator: ($) =>
       choice($._open_ended_range_operator, $._three_dot_operator),
     open_end_range_expression: ($) =>
@@ -1555,13 +1553,16 @@ module.exports = grammar({
         $.disjunction_expression,
         $.bitwise_operation
       ),
-    ...operator_rules(whole_value, [
-      "multiplicative_expression",
-      "additive_expression",
-      "range_expression",
-      "infix_expression",
-      "nil_coalescing_expression",
-    ]),
+    ...operator_rules(
+      ($) => $._expression,
+      [
+        "multiplicative_expression",
+        "additive_expression",
+        "range_expression",
+        "infix_expression",
+        "nil_coalescing_expression",
+      ]
+    ),
     check_expression: ($) =>
       cast(
         $,
@@ -1570,13 +1571,16 @@ module.exports = grammar({
         $._expression,
         field("op", $._is_operator)
       ),
-    ...operator_rules(whole_value, [
-      "comparison_expression",
-      "equality_expression",
-      "conjunction_expression",
-      "disjunction_expression",
-      "bitwise_operation",
-    ]),
+    ...operator_rules(
+      ($) => $._expression,
+      [
+        "comparison_expression",
+        "equality_expression",
+        "conjunction_expression",
+        "disjunction_expression",
+        "bitwise_operation",
+      ]
+    ),
     custom_operator: ($) => $._custom_operator,
     // Suffixes
     navigation_suffix: ($) =>
@@ -1617,7 +1621,8 @@ module.exports = grammar({
         trailing_closures($),
         // Swift never reads such a brace as a closure where a block may follow. Here it still can be one if nothing
         // else fits.
-        prec.dynamic(-20, seq($._line_end_brace_marker, trailing_closures($)))
+        prec.dynamic(-20, seq($._line_end_brace_marker, trailing_closures($))),
+        prec.dynamic(-40, seq($._observers_marker, trailing_closures($)))
       ),
     type_arguments: ($) =>
       // Where `<` ... `>` reads both as generic arguments and as two comparisons
@@ -1628,11 +1633,12 @@ module.exports = grammar({
           1,
           seq(
             choice("<", alias($._generic_arguments_start, "<")),
-            sep1Opt(choice($._type, $.integer_literal), ","),
+            sep1Opt($._generic_argument, ","),
             ">"
           )
         )
       ),
+    _generic_argument: ($) => choice($._type, $.integer_literal),
     value_arguments: ($) =>
       seq(
         choice(
@@ -1668,7 +1674,7 @@ module.exports = grammar({
               field(
                 "value",
                 choice(
-                  whole_value($),
+                  $._expression,
                   alias($._scoped_operator, $.scoped_identifier)
                 )
               )
@@ -1731,7 +1737,7 @@ module.exports = grammar({
     // Outside a condition `unsafe { }` applies the operator to the closure.
     _unsafe_operator_before_brace: ($) =>
       alias($._unsafe_before_brace, "unsafe"),
-    ...operator_rules(whole_value, ["ternary_expression"]),
+    ...operator_rules(($) => $._expression, ["ternary_expression"]),
     call_expression: ($) =>
       choice(
         // A call with parenthesised (or subscript) arguments binds tighter than any binary
@@ -1912,12 +1918,12 @@ module.exports = grammar({
         PRECS.tuple,
         choice(
           seq("(", ")", optional($._not_callable_marker)),
-          seq("(", field("value", whole_value($)), optional(","), ")"),
+          seq("(", field("value", $._expression), optional(","), ")"),
           seq(
             "(",
             field("name", $.simple_identifier),
             ":",
-            field("value", whole_value($)),
+            field("value", $._expression),
             optional(","),
             ")",
             optional($._not_callable_marker)
@@ -1933,7 +1939,7 @@ module.exports = grammar({
         )
       ),
     array_literal: ($) =>
-      seq("[", optional(sep1Opt(field("element", whole_value($)), ",")), "]"),
+      seq("[", optional(sep1Opt(field("element", $._expression), ",")), "]"),
     dictionary_literal: ($) =>
       seq(
         "[",
@@ -1942,7 +1948,7 @@ module.exports = grammar({
         "]"
       ),
     _dictionary_literal_item: ($) =>
-      seq(field("key", whole_value($)), ":", field("value", whole_value($))),
+      seq(field("key", $._expression), ":", field("value", $._expression)),
     special_literal: ($) =>
       seq(
         $._hash_symbol,
@@ -1961,7 +1967,7 @@ module.exports = grammar({
         $._hash_symbol,
         choice("colorLiteral", "fileLiteral", "imageLiteral"),
         "(",
-        sep1Opt(seq($.simple_identifier, ":", whole_value($)), ","),
+        sep1Opt(seq($.simple_identifier, ":", $._expression), ","),
         ")"
       ),
     lambda_literal: ($) =>
@@ -2033,16 +2039,18 @@ module.exports = grammar({
       ),
     self_expression: ($) => "self",
     super_expression: ($) => "super",
-    _else_options: ($) => choice($._block, $.if_statement),
+    _closed_block: ($) =>
+      prec.right(seq($._block, optional($._closing_brace_marker))),
     if_statement: ($) =>
       prec.right(
         PRECS["if"],
         seq(
           "if",
           condition_list($, before_block($)),
-          $._block,
-          optional(seq($["else"], $._else_options)),
-          optional($._closing_brace_marker)
+          choice(
+            $._closed_block,
+            seq($._block, $["else"], choice($._closed_block, $.if_statement))
+          )
         )
       ),
     _if_condition_sequence_item: ($) =>
@@ -2060,13 +2068,15 @@ module.exports = grammar({
           $._condition_operator,
           optional($.where_clause)
         ),
-        expression_pattern_binding($, $._condition_value)
+        expression_pattern_binding(
+          $,
+          choice(whole_value($), $._condition_operator)
+        )
       ),
     // What only a condition, a `switch` subject, a `for` collection or a `where` clause may end with: an operator whose
     // operand stops at the `{` of the block. Elsewhere that `{` always opens a trailing closure on the operand.
     //
-    // `repeat ... while` ends with the statement and has no `{` to misread, so it keeps the plain
-    // `_plain_condition_sequence_item`. In a `guard` condition, too, `unsafe {` is a function's name.
+    // `repeat ... while` ends with the statement and has no `{` to misread, so it takes any expression. In a `guard` condition, too, `unsafe {` is a function's name.
     //
     // The factoring of these rules (a hidden `_condition_value` for a plain condition, the `let`
     // binding as two productions, `_condition_operator` inlined, `repeat` left out)
@@ -2076,7 +2086,7 @@ module.exports = grammar({
     // factored, even between factorings that build the same trees: a `choice` with
     // `_condition_operator` in each of the three positions makes compiling some
     // `dictionary_literal` queries ~400x slower. Re-time query compilation after changing them.
-    _condition_value: ($) => choice(whole_value($), $._condition_operator),
+    _condition_value: ($) => choice($._expression, $._condition_operator),
     _condition_operator: ($) =>
       choice(
         $._effect_before_block,
@@ -2116,7 +2126,7 @@ module.exports = grammar({
           $._quest,
           field("if_true", $._unsafe_name_operand),
           ":",
-          field("if_false", choice(whole_value($), $._effect_before_block))
+          field("if_false", choice($._expression, $._effect_before_block))
         )
       ),
     ...postfix_chain("_unsafe_name_operand", ($) => [
@@ -2200,18 +2210,6 @@ module.exports = grammar({
         -4,
         seq(optional($._user_type_prefix), $._generic_type_name)
       ),
-    _plain_condition_sequence_item: ($) =>
-      choice($._plain_if_let_binding, whole_value($), $.availability_condition),
-    _plain_if_let_binding: ($) =>
-      choice(
-        seq(
-          $._direct_or_indirect_binding,
-          optional(seq($._equal_sign, whole_value($))),
-          optional($.where_clause)
-        ),
-        expression_pattern_binding($, whole_value($)),
-        $._unbound_expression_pattern
-      ),
     _unbound_expression_pattern: ($) => unbound_expression_pattern($, "case"),
     // At the end of the conditions, where a `{` opens the block. With a keyword of its own, so that the parser also
     // follows the reading where the brace opens a closure in a pattern that a `=` comes after.
@@ -2251,7 +2249,7 @@ module.exports = grammar({
         PRECS["switch"],
         seq(
           "switch",
-          field("expr", choice(whole_value($), $._condition_operator)),
+          field("expr", choice($._expression, $._condition_operator)),
           before_block($),
           "{",
           // A `case` body absorbs the directives that follow it, leaving only those ahead of the first `case`. Until the
@@ -2264,14 +2262,14 @@ module.exports = grammar({
       ),
     switch_entry: ($) =>
       seq(
-        optional($.modifiers),
+        optional(alias($._switch_entry_attributes, $.modifiers)),
         choice(
           seq(
             "case",
             sep1(
               seq(
                 $.switch_pattern,
-                optional(seq($.where_keyword, whole_value($)))
+                optional(seq($.where_keyword, $._expression))
               ),
               ","
             )
@@ -2282,6 +2280,8 @@ module.exports = grammar({
         $.statements,
         optional(seq("fallthrough", repeat(choice($.directive, $.diagnostic))))
       ),
+    _switch_entry_attributes: ($) =>
+      repeat1(seq($.attribute, repeat($.directive))),
     switch_pattern: ($) => alias($._binding_pattern_with_expr, $.pattern),
     do_statement: ($) =>
       prec.right(
@@ -2505,7 +2505,7 @@ module.exports = grammar({
     _for_statement_collection: ($) =>
       // `repeat` prefers a closure to the loop's body, so it has its own `_pack_expansion_before_body` here.
       choice(
-        whole_value($),
+        $._expression,
         $._effect_before_block,
         alias($._pack_expansion_before_body, $.value_pack_expansion)
       ),
@@ -2531,7 +2531,7 @@ module.exports = grammar({
           // Make sure we make it to the `while` before assuming this is a parameter pack.
           repeat($._implicit_semi),
           "while",
-          sep1(field("condition", $._plain_condition_sequence_item), ",")
+          field("condition", $._expression)
         )
       ),
     control_transfer_statement: ($) =>
@@ -2873,7 +2873,7 @@ module.exports = grammar({
     macro_definition: ($) =>
       seq(
         $._equal_sign,
-        field("body", choice(whole_value($), $.external_macro_definition))
+        field("body", choice($._expression, $.external_macro_definition))
       ),
 
     external_macro_definition: ($) =>
@@ -2999,7 +2999,7 @@ module.exports = grammar({
       seq(
         repeat($._conditional_attribute),
         $.parameter,
-        optional(seq($._equal_sign, field("default_value", whole_value($))))
+        optional(seq($._equal_sign, field("default_value", $._expression)))
       ),
     parameter: ($) =>
       seq(
@@ -3082,7 +3082,7 @@ module.exports = grammar({
     _enum_entry_suffix: ($) =>
       choice(
         field("data_contents", $.enum_type_parameters),
-        seq($._equal_sign, field("raw_value", whole_value($)))
+        seq($._equal_sign, field("raw_value", $._expression))
       ),
     enum_type_parameters: ($) =>
       seq(
@@ -3094,7 +3094,7 @@ module.exports = grammar({
                 seq(optional($.wildcard_pattern), $.simple_identifier, ":")
               ),
               $._type,
-              optional(seq($._equal_sign, whole_value($)))
+              optional(seq($._equal_sign, $._expression))
             ),
             ","
           )
@@ -3303,9 +3303,9 @@ module.exports = grammar({
     _attribute_argument: ($) =>
       choice(
         // labeled function parameters, used in custom property wrappers
-        seq($.simple_identifier, ":", whole_value($)),
+        seq($.simple_identifier, ":", $._expression),
         // Unlabeled function parameters, simple identifiers, or `*`
-        whole_value($),
+        $._expression,
         // References to param names (used in `@objc(foo:bar:)`)
         repeat1(seq($.simple_identifier, ":")),
         // Version restrictions (iOS 3.4.5, Swift 5.0.0)
@@ -3764,7 +3764,7 @@ function operator_rules(last, names) {
         seq(
           field("condition", $._expression),
           $._quest,
-          field("if_true", whole_value($)),
+          field("if_true", $._expression),
           ":",
           field("if_false", last($))
         )
@@ -4085,7 +4085,7 @@ function before_block($) {
 
 // What a prefix operator applies to. Inlined (not a rule of its own) so that it adds no reduction.
 function prefix_target($) {
-  return choice(whole_value($), alias(choice("if", "switch"), $._expression));
+  return choice($._expression, alias(choice("if", "switch"), $._expression));
 }
 
 function sep1(rule, separator) {
@@ -4114,7 +4114,7 @@ function tree_sitter_version_supports_emoji() {
 function tuple_element($) {
   return seq(
     optional(seq(field("name", $.simple_identifier), ":")),
-    field("value", whole_value($))
+    field("value", $._expression)
   );
 }
 
