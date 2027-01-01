@@ -51,7 +51,7 @@ enum TokenType {
     TRAILING_CLOSURE_MARKER,
     BEFORE_BLOCK_MARKER,
     CLOSING_BRACE_MARKER,
-    IMPLICIT_SEMI_BEFORE_BRACE,
+    BRACE_STATEMENT_MARKER,
     POSTFIX_THREE_DOT,
     POSTFIX_OPERATOR,
     NEVER,
@@ -546,12 +546,6 @@ static bool is_declaration_word(TSLexer *lexer, const char *word, bool or_statem
     }
     skip_spaces(lexer);
     return iswalpha(lexer->lookahead) || lexer->lookahead == '@';
-}
-
-static bool is_at_declaration_word(TSLexer *lexer) {
-    char word[WORD_SIZE];
-    read_word(lexer, word);
-    return is_declaration_word(lexer, word, /* or_statement */ true);
 }
 
 /// Finds the fixed token with this text, if it can come here.
@@ -1319,16 +1313,8 @@ static bool ends_after_modifier(struct Scan *scan) {
     if (continues_word(lexer->lookahead)) {
         return emit(scan, IMPLICIT_SEMI);
     }
-    if (strcmp(word, "is") == 0) {
-        // `is` is read as the keyword wherever a cast can come, so what follows it tells.
-        read_gap(lexer, false);
-        int32_t next = lexer->lookahead;
-        bool is_name = (is_label_start(next) || next == '(' || next == '[') && !is_at_declaration_word(lexer);
-        return emit(scan, is_name ? IMPLICIT_SEMI_BEFORE_BRACE : IMPLICIT_SEMI);
-    }
-    // `async` may be cast, or be the name of a value ahead of one named `as`.
-    if (strcmp(word, "as") == 0) {
-        return emit(scan, IMPLICIT_SEMI_BEFORE_BRACE);
+    if (is_one_of(word, "as is")) {
+        return scan_keyword(scan, word, /* starts_line */ true);
     }
     bool continues = is_one_of(word, "let var");
     if (valid[ARROW_OPERATOR]) {
@@ -1845,7 +1831,7 @@ static bool scan_quest_at_line_start(struct Scan *scan) {
         return length == 1 ? scan->after_comment && valid[QUEST_AFTER_COMMENT] && emit(scan, QUEST_AFTER_COMMENT)
                            : valid[NIL_COALESCING_OPERATOR] && emit(scan, NIL_COALESCING_OPERATOR);
     }
-    bool begins_statement = !ends_at_comment && valid[IMPLICIT_SEMI_BEFORE_BRACE] &&
+    bool begins_statement = !ends_at_comment && valid[IMPLICIT_SEMI] &&
                             regex_scan.outcome != REGEX_CLOSED && !iswspace(lexer->lookahead) &&
                             lexer->lookahead != '\0';
     // After a prefix operator these are names, as `x` in `!x`, so that `?+await x` is no statement.
@@ -1920,7 +1906,7 @@ static bool is_after_statement(const bool *valid) {
     for (int symbol = 0; symbol < TOKEN_COUNT; symbol++) {
         if (
             valid[symbol] && symbol != BLOCK_COMMENT && symbol != IMPLICIT_SEMI && symbol != EXPLICIT_SEMI &&
-            symbol != IMPLICIT_SEMI_BEFORE_BRACE && symbol != DEFAULT_KEYWORD
+            symbol != DEFAULT_KEYWORD
         ) {
             return false;
         }
@@ -1932,6 +1918,10 @@ static bool is_after_statement(const bool *valid) {
 static bool scan_brace(struct Scan *scan) {
     TSLexer *lexer = scan->lexer;
     const bool *valid = scan->valid;
+    // The marker comes only after a semicolon. During error recovery, both are valid.
+    if (valid[BRACE_STATEMENT_MARKER] && !valid[IMPLICIT_SEMI]) {
+        return emit(scan, BRACE_STATEMENT_MARKER);
+    }
     // Where an operand may begin, as after a prefix operator, the brace opens a closure.
     if (valid[RAW_STR_END_PART]) {
         return false;
@@ -1947,14 +1937,14 @@ static bool scan_brace(struct Scan *scan) {
 
     // On the line after a statement that ends in a brace, or after a value that takes no closure, a brace begins a new
     // statement. Where an operator may follow but no closure, a whole operation ends here, such as an assignment.
-    bool begins_statement = scan->line_break && valid[IMPLICIT_SEMI_BEFORE_BRACE] &&
+    bool begins_statement = scan->line_break && valid[IMPLICIT_SEMI] &&
                             (valid[CLOSING_BRACE_MARKER] || valid[NOT_CALLABLE_MARKER] ||
                              (valid[AS_KEYWORD] && !valid[LINE_END_BRACE_MARKER]) || is_after_statement(valid));
     // Swift never takes the observers of a property for a closure.
     if (valid[OBSERVERS_MARKER] && opens_observers(lexer)) {
         return emit(scan, OBSERVERS_MARKER);
     }
-    return begins_statement && emit(scan, IMPLICIT_SEMI_BEFORE_BRACE);
+    return begins_statement && emit(scan, IMPLICIT_SEMI);
 }
 
 /// Whether the word that comes next ends a type before it, with the line break there may be between them.
@@ -2186,8 +2176,7 @@ static bool scan_token(struct Scan *scan) {
                 return false;
             }
             emit_to_here(scan, BLOCK_COMMENT);
-            remember_comment(scan, valid[IMPLICIT_SEMI] || valid[IMPLICIT_SEMI_BEFORE_BRACE] ||
-                                       valid[TRAILING_CLOSURE_MARKER]);
+            remember_comment(scan, valid[IMPLICIT_SEMI] || valid[TRAILING_CLOSURE_MARKER]);
             return true;
         }
     }

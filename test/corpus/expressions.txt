@@ -2021,6 +2021,34 @@ b()
       (value_arguments))))
 
 ================================================================================
+Casting `async` on the next line
+================================================================================
+
+async
+as? (A)
+async
+is A
+async
+b
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (as_expression
+    (simple_identifier)
+    (as_operator)
+    (tuple_type
+      (tuple_type_item
+        (user_type
+          (type_identifier)))))
+  (check_expression
+    (simple_identifier)
+    (user_type
+      (type_identifier)))
+  (simple_identifier)
+  (simple_identifier))
+
+================================================================================
 Calling `async` in positions where it could be a keyword
 ================================================================================
 async(async: async, qos: qos, flags: flags) {
