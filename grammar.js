@@ -146,8 +146,6 @@ module.exports = grammar({
     [$._if_let_binding, $._unbound_expression_pattern, $._final_case_keyword],
     // `if case nil as T = x`: a cast in a pattern, or an expression
     [$._primary_expression, $._direct_or_indirect_binding],
-    [$.as_expression, $.check_expression, $._top_level_statement],
-    [$.as_expression, $.check_expression, $._local_statement],
     // `f(x) {`: the closure is passed along with the arguments, or to what the call returns, or the brace opens a body.
     [
       $._call_suffix_arguments,
@@ -452,9 +450,8 @@ module.exports = grammar({
     $._before_block_marker,
     // Never produced. Valid after the brace that ends a statement.
     $._closing_brace_marker,
-    // A semicolon between a statement and a closure on the next line, which is not passed to what the statement ends
-    // in.
-    $._implicit_semi_before_brace,
+    // Produced, with no width, between an `_implicit_semi` and the brace of a closure that begins a statement.
+    $._brace_statement_marker,
     // `...` where Swift reads a postfix operator: right after an operand, with whitespace or a closing delimiter after
     // it.
     $._postfix_three_dot_custom,
@@ -493,8 +490,8 @@ module.exports = grammar({
     // A regex literal delimited by two or more `#`, which the scanner reads whole in order to match their number.
     $._multi_hash_regex_literal,
     // Never produced. Valid where a declaration's header may go on: after the parameters of a function, where `async`
-    // may be on the next line, and after the `!` of an implicitly unwrapped type, where a body may be. To the scanner,
-    // a place with no external token but a statement's end would otherwise look like the end of a statement.
+    // may be on the next line, and after `throws` and the `!` of an implicitly unwrapped type, where a body may be. To
+    // the scanner, a place with no external token but a statement's end would otherwise look like the end of a statement.
     $._header_marker,
   ],
   inline: ($) => [$._locally_permitted_modifiers, $._condition_operator],
@@ -514,7 +511,11 @@ module.exports = grammar({
                 // `while a { }` NEWLINE `{ }` is one loop whose condition ends in a closure, as Swift reads it.
                 prec.dynamic(
                   -12,
-                  seq($._implicit_semi_before_brace, $._top_level_statement)
+                  seq(
+                    $._implicit_semi,
+                    $._brace_statement_marker,
+                    $._top_level_statement
+                  )
                 )
               )
             ),
@@ -2434,7 +2435,11 @@ module.exports = grammar({
             // `while a { }` NEWLINE `{ }` is one loop whose condition ends in a closure, as Swift reads it.
             prec.dynamic(
               -12,
-              seq($._implicit_semi_before_brace, $._local_statement)
+              seq(
+                $._implicit_semi,
+                $._brace_statement_marker,
+                $._local_statement
+              )
             )
           )
         ),
@@ -3066,9 +3071,19 @@ module.exports = grammar({
     bang: ($) => choice($._bang_custom, "!"),
     _async_keyword: ($) => alias($._async_keyword_custom, "async"),
     _async_modifier: ($) => token("async"),
-    throws: ($) => choice($._throws_keyword, $._rethrows_keyword),
+    throws: ($) =>
+      seq(
+        choice($._throws_keyword, $._rethrows_keyword),
+        optional($._header_marker)
+      ),
     throws_clause: ($) =>
-      seq($._throws_keyword, "(", field("type", $._unannotated_type), ")"),
+      seq(
+        $._throws_keyword,
+        "(",
+        field("type", $._unannotated_type),
+        ")",
+        optional($._header_marker)
+      ),
     enum_class_body: ($) =>
       seq("{", optional($._enum_member_declarations), "}"),
     _enum_member_declarations: ($) =>
@@ -3885,11 +3900,7 @@ function cast($, precedence, operand_name, operand, operator) {
   );
   return choice(
     prec.left(precedence, seq(field(operand_name, operand), type)),
-    seq(
-      field(operand_name, $._async_before_cast),
-      $._implicit_semi_before_brace,
-      type
-    )
+    seq(field(operand_name, $._async_before_cast), type)
   );
 }
 

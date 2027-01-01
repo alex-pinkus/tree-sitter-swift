@@ -683,6 +683,79 @@ async let b = c
     (simple_identifier)))
 
 ================================================================================
+Initializer with its body on the line after its effects
+================================================================================
+
+class C {
+    init() throws
+    {
+        a()
+    }
+
+    init(b: B) async throws(E)
+    {
+        a()
+    }
+
+    init?<T>(c: T) rethrows where T: A
+    {
+        a()
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (class_body
+      (init_declaration
+        (throws)
+        (function_body
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (init_declaration
+        (parameter
+          (simple_identifier)
+          (user_type
+            (type_identifier)))
+        (throws_clause
+          (user_type
+            (type_identifier)))
+        (function_body
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments))))))
+      (init_declaration
+        (type_parameters
+          (type_parameter
+            (type_identifier)))
+        (parameter
+          (simple_identifier)
+          (user_type
+            (type_identifier)))
+        (throws)
+        (type_constraints
+          (where_keyword)
+          (type_constraint
+            (inheritance_constraint
+              (identifier
+                (simple_identifier))
+              (user_type
+                (type_identifier)))))
+        (function_body
+          (statements
+            (call_expression
+              (simple_identifier)
+              (call_suffix
+                (value_arguments)))))))))
+
+================================================================================
 Higher-order functions - pt 1
 ================================================================================
 
