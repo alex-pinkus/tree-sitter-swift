@@ -29,14 +29,8 @@ git reset HEAD@{1}
 npm install
 npm run test-ci
 
-# Now that we know the parser works generate grammar files explicitly for each relatively recent ABI. Although there are
-# no known use cases that still depend on ABI 13, it does no harm to keep it around in case such a use case exists.
-# tree-sitter-cli 0.25 and later cannot generate ABI 13, so that one comes from the last CLI that could.
-npx --yes tree-sitter-cli@0.23.0 generate --no-bindings --abi 13
-mv src/parser.c src/parser_abi13.c
+# Swift and Go users get the code straight from git, so `parser.c` has to be checked in for them.
 npx tree-sitter generate --abi 14
-# Leave the ABI 14 parser in place as the default, since it gives significant speed improvements over ABI 13.
-cp src/parser.c src/parser_abi14.c
 
 # Commit everything in the tagged commit plus the generated files, attributing the changes to the primary maintainer of
 # this grammar. Staging from `$ref` rather than the working tree leaves out whatever the build above produced or changed.
@@ -60,12 +54,6 @@ tag_name=$version-with-generated-files
 git tag $tag_name
 git push dest $tag_name
 echo "Checkin complete!"
-
-# Pushes made with the default GITHUB_TOKEN do not trigger workflows
-# (https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-when-your-workflow-runs/triggering-a-workflow),
-# so the push above never starts publish-prebuilt.yml. workflow_dispatch is
-# exempt from that restriction, so dispatch the publish explicitly.
-gh workflow run publish-prebuilt.yml --ref $branch_name
 
 # Go resolves versions of the module in `bindings/go` only from `bindings/go/vX.Y.Z` tags, which SwiftPM does not
 # read as versions. Such a tag must never move, because the Go module proxy caches its contents permanently.

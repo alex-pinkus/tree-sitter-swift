@@ -108,10 +108,11 @@ With this package checked out, a common workflow for editing the grammar will lo
 
 ## Releasing
 
-Set the version in the package manifests, then push a `release-X.Y.Z` tag. The workflows publish the packages and
-create the `X.Y.Z-with-generated-files` and `bindings/go/vX.Y.Z` tags. The npm package is only staged: approve it with
-2FA under "Staged Packages" on npmjs.com, or with `npm stage approve`. Do not push a tag that SwiftPM reads as a
-version, such as `X.Y.Z` or `vX.Y.Z`: it would take precedence over the suffixed releases.
+Set the version in the package manifests, then push a `release-X.Y.Z` tag. The workflows publish the packages. They
+also create the `X.Y.Z-with-generated-files` and `bindings/go/vX.Y.Z` tags, which have `parser.c` checked in for Swift
+and Go. The npm package is only staged: approve it with 2FA under "Staged Packages" on npmjs.com, or with
+`npm stage approve`. Do not push a tag that SwiftPM reads as a version, such as `X.Y.Z` or `vX.Y.Z`: it would take
+precedence over the suffixed releases.
 
 ## Contributions
 
