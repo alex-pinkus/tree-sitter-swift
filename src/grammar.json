@@ -13114,6 +13114,10 @@
       "type": "STRING",
       "value": "where"
     },
+    "default_keyword": {
+      "type": "STRING",
+      "value": "default"
+    },
     "else": {
       "type": "STRING",
       "value": "else"
@@ -14235,7 +14239,7 @@
         "members": [
           {
             "type": "PATTERN",
-            "value": "([a-z]|(_|[^a-z\\P{XID_Start}]|[^0-9#*\\P{Emoji}]))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*"
+            "value": "([abcefghijklmnopqrstuvwxyz]|(_|[^a-z\\P{XID_Start}]|[^0-9#*\\P{Emoji}]))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*|d(([abcdfghijklmnopqrstuvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|de(([abcdeghijklmnopqrstuvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|def(([bcdefghijklmnopqrstuvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|defa(([abcdefghijklmnopqrstvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|defau(([abcdefghijkmnopqrstuvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|defaul(([abcdefghijklmnopqrsuvwxyz]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*)?|default([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?(([a-z]|([^a-z\\P{XID_Continue}]|[^#*\\P{Emoji}]|\\x{200D}))(\\p{EMod}|\\x{FE0F}\\x{20E3}?)?)*"
           },
           {
             "type": "STRING",
@@ -23125,10 +23129,6 @@
     {
       "type": "SYMBOL",
       "name": "_rethrows_keyword"
-    },
-    {
-      "type": "SYMBOL",
-      "name": "default_keyword"
     },
     {
       "type": "SYMBOL",
