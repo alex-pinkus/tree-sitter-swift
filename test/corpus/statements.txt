@@ -8211,6 +8211,85 @@ func t() { switch unsafe Box<Int>(x) { 1 } { default: break } }
               (control_transfer_statement))))))))
 
 ================================================================================
+Statement labels that resemble `default`
+================================================================================
+
+switch a {
+case 1: b(); default_: while c { }
+case 2: b(); defaul: while c { }
+case 3: b() default: d: while c { }
+}
+switch a {
+case 1: b();
+default: { c }()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (statement_label)
+        (while_statement
+          (simple_identifier))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))
+        (statement_label)
+        (while_statement
+          (simple_identifier))))
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (statement_label)
+        (while_statement
+          (simple_identifier)))))
+  (switch_statement
+    (simple_identifier)
+    (switch_entry
+      (switch_pattern
+        (pattern
+          (integer_literal)))
+      (statements
+        (call_expression
+          (simple_identifier)
+          (call_suffix
+            (value_arguments)))))
+    (switch_entry
+      (default_keyword)
+      (statements
+        (call_expression
+          (lambda_literal
+            (statements
+              (simple_identifier)))
+          (call_suffix
+            (value_arguments)))))))
+
+================================================================================
 Statement labels with non-ASCII names
 ================================================================================
 

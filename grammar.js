@@ -120,6 +120,19 @@ const NON_LOWER_CONTINUE = EMOJI
 const MODIFIER = EMOJI ? String.raw`(\p{EMod}|\x{FE0F}\x{20E3}?)?` : "";
 const ID_TAIL = `${MODIFIER}(([a-z]|${NON_LOWER_CONTINUE})${MODIFIER})*`;
 const LEXICAL_IDENTIFIER = new RegExp(`([a-z]|${NON_LOWER_START})${ID_TAIL}`);
+// Any identifier but `default`. Otherwise the `default:` of a `switch` would be read as a label, which is the longer
+// token. Each alternative is for the identifiers that first differ from the word at one of its letters.
+const LABEL = new RegExp(
+  [..."default"]
+    .map((letter, i) => {
+      const others = "abcdefghijklmnopqrstuvwxyz".replace(letter, "");
+      return i === 0
+        ? `([${others}]|${NON_LOWER_START})${ID_TAIL}`
+        : `${"default".slice(0, i)}(([${others}]|${NON_LOWER_CONTINUE})${ID_TAIL})?`;
+    })
+    .concat(`default([a-z]|${NON_LOWER_CONTINUE})${ID_TAIL}`)
+    .join("|")
+);
 const RESERVED_WORDS = (
   "as associatedtype break case catch class continue default defer deinit do " +
   "else enum extension fallthrough false fileprivate for func guard if import " +
@@ -396,7 +409,6 @@ module.exports = grammar({
     $._bang_custom,
     $._throws_keyword,
     $._rethrows_keyword,
-    $.default_keyword,
     $.catch_keyword,
     $._as_custom,
     $._as_quest_custom,
@@ -2332,6 +2344,7 @@ module.exports = grammar({
     // These are keywords of the grammar's own, not external tokens, so that states which differ only in whether one of
     // them may come next can be merged. The custom scanner only has to keep from ending a statement before them.
     where_keyword: ($) => "where",
+    default_keyword: ($) => "default",
     else: ($) => "else",
     where_clause: ($) => prec.left(seq($.where_keyword, $._condition_value)),
     key_path_expression: ($) =>
@@ -2495,7 +2508,7 @@ module.exports = grammar({
         $._postfix_if_marker,
         $.directive
       ),
-    statement_label: ($) => token(seq(LEXICAL_IDENTIFIER, ":")),
+    statement_label: ($) => token(seq(LABEL, ":")),
     for_statement: ($) =>
       prec(
         PRECS.loop,

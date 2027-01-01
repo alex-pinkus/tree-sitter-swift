@@ -3,8 +3,6 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TOKEN_COUNT 63
-
 enum TokenType {
     BLOCK_COMMENT,
     RAW_STR_PART,
@@ -25,7 +23,6 @@ enum TokenType {
     BANG,
     THROWS_KEYWORD,
     RETHROWS_KEYWORD,
-    DEFAULT_KEYWORD,
     CATCH_KEYWORD,
     AS_KEYWORD,
     AS_QUEST,
@@ -68,7 +65,8 @@ enum TokenType {
     INFIX_OPERATOR_MARKER,
     RESERVED_NAME,
     MULTI_HASH_REGEX_LITERAL,
-    HEADER_MARKER
+    HEADER_MARKER,
+    TOKEN_COUNT,
 };
 
 /// Tokens with a fixed spelling, apart from `as?` and `as!`.
@@ -90,7 +88,6 @@ static const struct {
     {"...", POSTFIX_THREE_DOT},
     {"throws", THROWS_KEYWORD},
     {"rethrows", RETHROWS_KEYWORD},
-    {"default", DEFAULT_KEYWORD},
     {"catch", CATCH_KEYWORD},
     {"as", AS_KEYWORD},
     {"async", ASYNC_KEYWORD},
@@ -1377,11 +1374,8 @@ static bool scan_word_at_line_start(struct Scan *scan) {
         return false;
     } else if (!continues_word(lexer->lookahead)) {
         // These are reserved, and only belong to what is before them.
-        if (is_one_of(word, "where else")) {
+        if (is_one_of(word, "where else default")) {
             return false;
-        }
-        if (strcmp(word, "default") == 0) {
-            return emit(scan, IMPLICIT_SEMI);
         }
     }
     return !is_at_labeled_closure(lexer) && emit(scan, IMPLICIT_SEMI);
@@ -1905,8 +1899,7 @@ static bool opens_observers(TSLexer *lexer) {
 static bool is_after_statement(const bool *valid) {
     for (int symbol = 0; symbol < TOKEN_COUNT; symbol++) {
         if (
-            valid[symbol] && symbol != BLOCK_COMMENT && symbol != IMPLICIT_SEMI && symbol != EXPLICIT_SEMI &&
-            symbol != DEFAULT_KEYWORD
+            valid[symbol] && symbol != BLOCK_COMMENT && symbol != IMPLICIT_SEMI && symbol != EXPLICIT_SEMI
         ) {
             return false;
         }
